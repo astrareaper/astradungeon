@@ -38,7 +38,7 @@ export async function vistaInicioJugador(vista) {
         return `<a class="tarjeta campana" href="#/jugador/p/${esc(p.id)}">
           <h3>${esc(h.historia.nombre || "Sin nombre")}</h3>
           <p>${esc(especie?.nombre || "")} · ${esc(clase?.nombre || "")} ${h.identidad.nivel}</p>
-          <div class="meta"><span>${p.campaigns?.length ? `🏰 ${esc(p.campaigns.map(c => c.campaignName).join(", "))}` : "Sin campaña"}</span></div>
+          <div class="meta"><span>${p.campaigns?.length ? `${esc(p.campaigns.map(c => c.campaignName).join(", "))}` : "Sin campaña"}</span></div>
         </a>`;
       }).join("")}</div>` : `<p>Aún no tienes personajes. El creador te guía paso a paso, aunque sea tu primera vez jugando.</p>`}
     </section>

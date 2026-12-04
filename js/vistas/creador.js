@@ -83,13 +83,11 @@ function pasoInicio() {
     <h1>Nuevo personaje</h1>
     <div class="rejilla">
       <button class="tarjeta opcion-grande" id="con-encuesta">
-        <span class="icono-grande">🧭</span>
-        <h3>Ayúdame a elegir</h3>
+                <h3>Ayúdame a elegir</h3>
         <p>Responde 8 preguntas rápidas y te recomendamos las clases que mejor encajan contigo. Ideal si es tu primera vez.</p>
       </button>
       <button class="tarjeta opcion-grande" id="manual">
-        <span class="icono-grande">📜</span>
-        <h3>Ya sé lo que quiero</h3>
+                <h3>Ya sé lo que quiero</h3>
         <p>Elige tú la clase, la especie y el trasfondo. Puedes ajustar todo o escribir tus propios valores.</p>
       </button>
     </div>`;
@@ -316,7 +314,7 @@ function pasoRevision() {
       </div>
       <div class="acciones">
         <button class="btn" id="usar-matriz">Usar los sugeridos</button>
-        <button class="btn" id="tirar">🎲 Tirar dados (4d6)</button>
+        <button class="btn" id="tirar">Tirar dados (4d6)</button>
       </div>
       <p class="nota">${costo != null ? `Compra de puntos: ${costo} de 27.` : "Valores personalizados (fuera de la compra de puntos)."}</p>
       <h3>Bonos del trasfondo (${esc(trasfondo.nombre)})</h3>

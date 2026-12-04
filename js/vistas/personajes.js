@@ -1,8 +1,8 @@
 // Player: character detail page (sheet + actions: send to campaign, copy, delete).
 import { cargarSrd } from "../srd.js";
-import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista } from "../personajes.js";
+import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana } from "../personajes.js";
 import { misCampanasJugador } from "../datos.js";
-import { htmlHoja, activarPestanas } from "./hoja.js";
+import { montarHojaJugable } from "./hoja.js";
 import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js";
 import { estado } from "../estado.js";
 
@@ -23,12 +23,13 @@ export async function vistaPersonaje(vista, id) {
 
   vista.innerHTML = `
     <a href="#/jugador" class="migas">← Mis personajes</a>
-    ${htmlHoja(srd, p.sheet)}
+    ${enCampanas.some(c => c.status === "activo") ? `<p class="nota">En una campaña juega con la hoja de esa campaña: ${enCampanas.filter(c => c.status === "activo").map(c => `<a href="#/jugador/c/${esc(c.campaignId)}/h/${esc(c.sheetId)}">${esc(c.campaignName)}</a>`).join(", ")}. Esta es tu copia personal.</p>` : ""}
+    <div id="hoja"></div>
     <section class="tarjeta">
       <h2>Campañas</h2>
       ${enCampanas.length ? `<ul class="lista">${enCampanas.map(c => {
         const [texto, clase] = ESTADOS[c.status] || ESTADOS.desconocido;
-        return `<li data-cid="${esc(c.campaignId)}"><div><strong>${esc(c.campaignName)}</strong><small>Principal</small></div>
+        return `<li data-cid="${esc(c.campaignId)}"><div><strong>${c.status === "activo" ? `<a href="#/jugador/c/${esc(c.campaignId)}/h/${esc(c.sheetId)}">${esc(c.campaignName)}</a>` : esc(c.campaignName)}</strong><small>Principal</small></div>
           <div class="acciones"><span class="estado ${clase}">${texto}</span>${c.status === "rechazado" ? `<button class="btn btn-chico quitar">Quitar</button>` : ""}</div></li>`;
       }).join("")}</ul>` : `<p class="nota">Este personaje aún no está en ninguna campaña.</p>`}
       ${disponibles.length ? `<form id="form-enviar" class="formulario en-linea">
@@ -41,7 +42,7 @@ export async function vistaPersonaje(vista, id) {
       <button id="copiar" class="btn">Copiar personaje</button>
       <button id="eliminar" class="btn btn-peligro">Eliminar</button>
     </div>`;
-  activarPestanas(vista);
+  montarHojaJugable(vista.querySelector("#hoja"), srd, p.sheet, (hoja) => guardarPersonaje(p.id, hoja), toast);
 
   vista.querySelector("#form-enviar")?.addEventListener("submit", (ev) => {
     ev.preventDefault();
@@ -68,4 +69,22 @@ export async function vistaPersonaje(vista, id) {
       location.hash = "#/jugador";
     });
   };
+}
+
+// Player: the official sheet of a character inside a campaign.
+export async function vistaHojaCampanaJugador(vista, cid, sid) {
+  cargando(vista);
+  let srd, h;
+  try {
+    [srd, h] = await Promise.all([cargarSrd(), leerHojaCampana(cid, sid)]);
+    if (!h) throw new Error("No encontramos esta hoja.");
+  } catch (e) {
+    vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p><a href="#/jugador" class="btn">Volver</a>`;
+    return;
+  }
+  vista.innerHTML = `
+    <a href="#/jugador/p/${esc(h.characterId)}" class="migas">← Copia personal</a>
+    <p class="nota">Hoja oficial en la campaña. Tu DM ve estos cambios.</p>
+    <div id="hoja"></div>`;
+  montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, (hoja) => guardarHojaCampana(cid, sid, hoja), toast);
 }

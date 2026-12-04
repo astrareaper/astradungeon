@@ -7,7 +7,7 @@ const PESTANAS = [
   ["rasgos", "Rasgos"], ["inventario", "Inventario"], ["historia", "Historia"]
 ];
 
-export function htmlHoja(srd, hoja) {
+export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas" } = {}) {
   const r = calcular(srd, hoja);
   const clase = srd.clases[hoja.identidad.clase];
   const especie = srd.especies[hoja.identidad.especie];
@@ -15,6 +15,8 @@ export function htmlHoja(srd, hoja) {
   const pg = hoja.estado?.pg ?? r.pgMax;
   const pct = Math.max(0, Math.min(100, Math.round((pg / r.pgMax) * 100)));
   const tieneMagia = !!r.magia.clase || r.magia.otros.length > 0;
+  const est = hoja.estado || {};
+  const usados = est.usos || {};
 
   return `
   <div class="hoja">
@@ -24,9 +26,18 @@ export function htmlHoja(srd, hoja) {
         <p class="sub">${esc(especie.nombre)} · ${esc(clase.nombre)} ${r.nivel} · ${esc(trasfondo.nombre)}</p>
       </div>
       <div class="hoja-vida">
-        <div class="barra-pg"><span style="--pct:${pct}%"></span></div>
-        <small>PG ${pg} / ${r.pgMax}${hoja.estado?.pgTemp ? ` (+${hoja.estado.pgTemp} temp.)` : ""}</small>
+        ${jugable ? `<button class="btn ajuste-pg" data-pg="-1" aria-label="Recibir daño">−</button>` : ""}
+        <div class="vida-centro">
+          <div class="vida-texto"><span>Puntos de golpe</span><strong>${pg} / ${r.pgMax}${est.pgTemp ? ` <small>+${est.pgTemp} temp.</small>` : ""}</strong></div>
+          <div class="barra-pg"><span style="--pct:${pct}%"></span></div>
+        </div>
+        ${jugable ? `<button class="btn ajuste-pg" data-pg="1" aria-label="Curar">+</button>` : ""}
       </div>
+      ${jugable ? `<div class="vida-cantidad">
+        <label>Cantidad <input type="number" id="cantidad-pg" min="1" max="999" value="1" inputmode="numeric"></label>
+        <button class="btn btn-chico" id="pg-temp">Dar PG temporales</button>
+        <label class="casilla"><input type="checkbox" id="inspiracion" ${est.inspiracion ? "checked" : ""}> Inspiración heroica</label>
+      </div>` : ""}
       <div class="hoja-resumen">
         ${dato("CA", r.ca, r.caDetalle)}
         ${dato("Iniciativa", conSigno(r.iniciativa))}
@@ -34,14 +45,18 @@ export function htmlHoja(srd, hoja) {
         ${dato("Competencia", conSigno(r.competencia))}
         ${dato("Percepción pasiva", r.percepcionPasiva)}
       </div>
+      ${jugable ? `<div class="acciones descansos">
+        <button class="btn" id="descanso-corto">Descanso corto</button>
+        <button class="btn btn-primario" id="descanso-largo">Descanso largo</button>
+      </div>` : ""}
     </header>
 
     <nav class="pestanas" role="tablist">
-      ${PESTANAS.filter(([id]) => id !== "conjuros" || tieneMagia).map(([id, nombre], i) =>
-        `<button role="tab" data-pestana="${id}" class="${i === 0 ? "activa" : ""}">${nombre}</button>`).join("")}
+      ${PESTANAS.filter(([id]) => id !== "conjuros" || tieneMagia).map(([id, nombre]) =>
+        `<button role="tab" data-pestana="${id}" class="${id === pestana ? "activa" : ""}">${nombre}</button>`).join("")}
     </nav>
 
-    <section class="panel-pestana" data-panel="estadisticas">
+    <section class="panel-pestana" data-panel="estadisticas" ${pestana === "estadisticas" ? "" : "hidden"}>
       <div class="caracteristicas">
         ${CARS.map(c => {
           const v = r.caracteristicas[c];
@@ -64,7 +79,7 @@ export function htmlHoja(srd, hoja) {
       <p class="nota">● competencia · ◆ pericia</p>
     </section>
 
-    <section class="panel-pestana" data-panel="combate" hidden>
+    <section class="panel-pestana" data-panel="combate" ${pestana === "combate" ? "" : "hidden"}>
       <div class="hoja-resumen">
         ${dato("Dado de golpe", `1${r.dadoGolpe}`)}
         ${dato("Visión en la oscuridad", r.vision ? `${r.vision} pies` : "—")}
@@ -85,13 +100,14 @@ export function htmlHoja(srd, hoja) {
       <p><strong>Idiomas:</strong> ${esc(r.competencias.idiomas.join(", "))}</p>
     </section>
 
-    ${tieneMagia ? `<section class="panel-pestana" data-panel="conjuros" hidden>
+    ${tieneMagia ? `<section class="panel-pestana" data-panel="conjuros" ${pestana === "conjuros" ? "" : "hidden"}>
       ${r.magia.clase ? `
         <div class="hoja-resumen">
           ${dato("CD de salvación", r.magia.clase.cd)}
           ${dato("Ataque de conjuro", conSigno(r.magia.clase.ataque))}
           ${dato(r.magia.clase.pacto ? "Espacios de pacto" : "Espacios", espaciosTexto(r.magia.clase.espacios))}
         </div>
+        ${filasEspacios(r.magia.clase.espacios, est.espaciosUsados || [], jugable)}
         ${listaConjuros(srd, "Trucos", r.magia.clase.trucos)}
         ${listaConjuros(srd, "Siempre preparados", r.magia.clase.siempre)}
         ${listaConjuros(srd, "Conjuros preparados", r.magia.clase.preparados)}
@@ -102,15 +118,17 @@ export function htmlHoja(srd, hoja) {
         ${listaConjuros(srd, "Trucos", o.trucos)}${listaConjuros(srd, "Conjuros", o.conjuros)}`).join("")}
     </section>` : ""}
 
-    <section class="panel-pestana" data-panel="rasgos" hidden>
+    <section class="panel-pestana" data-panel="rasgos" ${pestana === "rasgos" ? "" : "hidden"}>
       ${r.rasgos.map(x => `<details class="rasgo">
         <summary><strong>${esc(x.nombre)}</strong> <small>${esc(x.fuente)}</small>
-          ${x.usos ? `<span class="usos">${x.usos} uso${x.usos === 1 ? "" : "s"}</span>` : ""}
+          ${x.usos ? `<span class="pentagramas en-resumen">${pentagramas(x.usos, usados[claveRasgo(x)] || 0, jugable, `uso:${claveRasgo(x)}`)}</span>` : ""}
           ${x.reserva ? `<span class="usos">${x.reserva} PG</span>` : ""}</summary>
-        <p>${esc(x.texto)}</p></details>`).join("")}
+        <p>${esc(x.texto)}</p>
+        ${x.usos ? `<p class="nota">${esc(textoRecarga(x.recarga))}</p>` : ""}
+        </details>`).join("")}
     </section>
 
-    <section class="panel-pestana" data-panel="inventario" hidden>
+    <section class="panel-pestana" data-panel="inventario" ${pestana === "inventario" ? "" : "hidden"}>
       <p><strong>Oro:</strong> ${hoja.inventario.oro} PO</p>
       <ul class="lista">
         ${hoja.inventario.objetos.map(o => {
@@ -122,7 +140,7 @@ export function htmlHoja(srd, hoja) {
       </ul>
     </section>
 
-    <section class="panel-pestana" data-panel="historia" hidden>
+    <section class="panel-pestana" data-panel="historia" ${pestana === "historia" ? "" : "hidden"}>
       ${bloque("Trasfondo", trasfondo.nombre + ". " + trasfondo.resumen)}
       ${bloque("Historia", hoja.historia.trasfondo)}
       ${bloque("Personalidad", hoja.historia.personalidad)}
@@ -174,4 +192,131 @@ export function tarjetaConjuro(srd, id, extra = "") {
 function listaConjuros(srd, titulo, ids) {
   if (!ids?.length) return "";
   return `<h3>${esc(titulo)}</h3>${ids.map(id => tarjetaConjuro(srd, id)).join("")}`;
+}
+
+// ---------- In-play helpers ----------
+
+const PENTAGRAMA = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4.5 L29.11 32.5 L5.26 15.2 L34.74 15.2 L10.89 32.5 Z"/></svg>`;
+
+export const claveRasgo = (x) => `${x.fuente}:${x.nombre}`;
+
+function textoRecarga(r) {
+  return { largo: "Se recupera con un descanso largo.", corto: "Se recupera con un descanso corto o largo.",
+    corto1_largo: "Recuperas 1 con un descanso corto y todos con uno largo." }[r] || "";
+}
+
+function pentagramas(total, gastados, jugable, clave) {
+  return Array.from({ length: total }, (_, i) => {
+    const disponible = i < total - gastados;
+    const etiqueta = `${disponible ? "Disponible" : "Gastado"} (${i + 1} de ${total})`;
+    return jugable
+      ? `<button class="pentagrama ${disponible ? "disponible" : ""}" data-gastar="${esc(clave)}" data-disponible="${disponible}" aria-label="${etiqueta}">${PENTAGRAMA}</button>`
+      : `<span class="pentagrama ${disponible ? "disponible" : ""}" role="img" aria-label="${etiqueta}">${PENTAGRAMA}</span>`;
+  }).join("");
+}
+
+function filasEspacios(espacios, usados, jugable) {
+  return espacios.map((n, i) => n ? `<div class="fila-espacios"><span>Nivel ${i + 1}</span>
+    <div class="pentagramas">${pentagramas(n, usados[i] || 0, jugable, `espacio:${i}`)}</div></div>` : "").join("");
+}
+
+// Applies a rest to a sheet's state. Returns the new state.
+export function descansar(srd, hoja, tipo) {
+  const r = calcular(srd, hoja);
+  const est = structuredClone(hoja.estado || {});
+  est.usos = est.usos || {};
+  const pacto = r.magia.clase?.pacto;
+  if (tipo === "largo") {
+    est.pg = r.pgMax;
+    est.pgTemp = 0;
+    est.espaciosUsados = [];
+    est.usos = {};
+    if (hoja.identidad.especie === "humano") est.inspiracion = true;
+  } else {
+    if (pacto) est.espaciosUsados = [];
+    for (const x of r.rasgos) {
+      const k = claveRasgo(x);
+      if (!est.usos[k]) continue;
+      if (x.recarga === "corto") est.usos[k] = 0;
+      if (x.recarga === "corto1_largo") est.usos[k] = Math.max(0, est.usos[k] - 1);
+    }
+  }
+  return est;
+}
+
+// Wires up the in-play controls. `cambiar(nuevoEstado)` must save and re-render.
+export function activarJuego(raiz, srd, hoja, cambiar) {
+  const r = calcular(srd, hoja);
+  const est = () => structuredClone(hoja.estado || {});
+  const cantidad = () => Math.max(1, Number(raiz.querySelector("#cantidad-pg")?.value) || 1);
+
+  raiz.querySelectorAll(".ajuste-pg").forEach(b => {
+    b.onclick = () => {
+      const e = est();
+      let pg = e.pg ?? r.pgMax;
+      let n = cantidad();
+      if (b.dataset.pg === "-1") {
+        const temp = e.pgTemp || 0;
+        const deTemp = Math.min(temp, n);
+        e.pgTemp = temp - deTemp;
+        pg = Math.max(0, pg - (n - deTemp));
+      } else {
+        pg = Math.min(r.pgMax, pg + n);
+      }
+      e.pg = pg;
+      cambiar(e);
+    };
+  });
+  raiz.querySelector("#pg-temp")?.addEventListener("click", () => {
+    const e = est();
+    e.pgTemp = Math.max(e.pgTemp || 0, cantidad()); // temporary HP don't stack: keep the higher
+    cambiar(e);
+  });
+  raiz.querySelector("#inspiracion")?.addEventListener("change", (ev) => {
+    const e = est(); e.inspiracion = ev.target.checked; cambiar(e);
+  });
+  raiz.querySelectorAll("[data-gastar]").forEach(b => {
+    b.onclick = (ev) => {
+      ev.preventDefault();
+      const e = est();
+      const [tipo, ...resto] = b.dataset.gastar.split(":");
+      const delta = b.dataset.disponible === "true" ? 1 : -1;
+      if (tipo === "espacio") {
+        const i = Number(resto[0]);
+        e.espaciosUsados = e.espaciosUsados || [];
+        e.espaciosUsados[i] = Math.max(0, Math.min(r.magia.clase.espacios[i], (e.espaciosUsados[i] || 0) + delta));
+      } else {
+        const k = resto.join(":");
+        const rasgo = r.rasgos.find(x => claveRasgo(x) === k);
+        e.usos = e.usos || {};
+        e.usos[k] = Math.max(0, Math.min(rasgo?.usos || 0, (e.usos[k] || 0) + delta));
+      }
+      cambiar(e);
+    };
+  });
+  raiz.querySelector("#descanso-corto")?.addEventListener("click", () => cambiar(descansar(srd, hoja, "corto"), "Descanso corto: recuperaste tus usos de descanso corto."));
+  raiz.querySelector("#descanso-largo")?.addEventListener("click", () => cambiar(descansar(srd, hoja, "largo"), "Descanso largo: PG, espacios y usos recuperados."));
+}
+
+export function pestanaActiva(raiz) {
+  return raiz.querySelector("[data-pestana].activa")?.dataset.pestana || "estadisticas";
+}
+
+// Mounts a playable sheet in `contenedor`: re-renders on every change and saves with a short delay.
+export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}) {
+  let pestana = "estadisticas";
+  let temporizador = null;
+  const dibujar = () => {
+    contenedor.innerHTML = htmlHoja(srd, hoja, { jugable: true, pestana });
+    activarPestanas(contenedor);
+    contenedor.querySelectorAll("[data-pestana]").forEach(b => b.addEventListener("click", () => { pestana = b.dataset.pestana; }));
+    activarJuego(contenedor, srd, hoja, (nuevo, mensaje) => {
+      hoja.estado = nuevo;
+      dibujar();
+      if (mensaje) avisar(mensaje);
+      clearTimeout(temporizador);
+      temporizador = setTimeout(() => guardar(hoja).catch(e => avisar(`No se pudo guardar: ${e.message}`, "error")), 600);
+    });
+  };
+  dibujar();
 }

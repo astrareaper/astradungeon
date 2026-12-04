@@ -55,6 +55,25 @@ with sync_playwright() as p:
     pag.screenshot(path="/tmp/ad_hoja.png", full_page=True)
     personaje_url = pag.url
 
+    # ---- in-play: damage, heal, spend a slot or use, rests
+    antes = pag.inner_text(".vida-texto strong")
+    pag.fill("#cantidad-pg", "3"); pag.click(".ajuste-pg[data-pg='-1']")
+    despues = pag.inner_text(".vida-texto strong")
+    if antes == despues: errores.append(f"HP did not change: {antes}")
+    if pag.locator("[data-pestana=conjuros]").count():
+        pag.click("[data-pestana=conjuros]")
+        n0 = pag.locator("[data-gastar^='espacio'].disponible").count()
+        if n0: 
+            pag.locator("[data-gastar^='espacio'].disponible").first.click()
+            if pag.locator("[data-gastar^='espacio'].disponible").count() != n0 - 1: errores.append("slot not spent")
+    pag.click("#descanso-largo")
+    if pag.inner_text(".vida-texto strong") != antes: errores.append(f"long rest did not restore HP: {pag.inner_text('.vida-texto strong')} vs {antes}")
+    pag.wait_for_timeout(900)
+    pag.fill("#cantidad-pg", "2"); pag.click(".ajuste-pg[data-pg='-1']"); pag.wait_for_timeout(900)
+    guardado = pag.evaluate("() => [...window.__db.entries()].filter(([k]) => k.startsWith('characters/')).map(([,v]) => v.sheet.estado.pg)")
+    paso(f"in-play controls work, saved HP values: {guardado}")
+    pag.screenshot(path="/tmp/ad_hoja_juego.png", full_page=True)
+
     # ---- builder manual for each class (quick smoke)
     for clase in ["barbaro", "mago", "picaro", "brujo", "clerigo"]:
         pag.goto(URL + "#/jugador/crear")

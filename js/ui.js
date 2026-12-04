@@ -15,6 +15,7 @@ export function toast(mensaje, tipo = "ok") {
   el.className = `aviso aviso-${tipo}`;
   el.textContent = mensaje;
   zona.appendChild(el);
+  while (zona.children.length > 2) zona.firstElementChild.remove(); // keep at most two on screen
   setTimeout(() => el.classList.add("salir"), 3200);
   setTimeout(() => el.remove(), 3700);
 }
@@ -45,7 +46,7 @@ export function mensajeError(e) {
 }
 
 export function cargando(vista, texto = "Cargando…") {
-  vista.innerHTML = `<div class="cargando"><span class="dado">🎲</span> ${esc(texto)}</div>`;
+  vista.innerHTML = `<div class="cargando"><svg class="giro" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4.5 L29.11 32.5 L5.26 15.2 L34.74 15.2 L10.89 32.5 Z"/></svg> ${esc(texto)}</div>`;
 }
 
 export function fecha(ts) {

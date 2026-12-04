@@ -7,15 +7,16 @@ import { vistaLogin, vistaBienvenida } from "./vistas/inicio.js";
 import { vistaInicioDM, vistaCampanaDM } from "./vistas/dm.js";
 import { vistaInicioJugador, vistaUnirse } from "./vistas/jugador.js";
 import { vistaCreador } from "./vistas/creador.js";
-import { vistaPersonaje } from "./vistas/personajes.js";
+import { vistaPersonaje, vistaHojaCampanaJugador } from "./vistas/personajes.js";
 import { vistaHojaDM } from "./vistas/dm.js";
 
+const MARCA = (ruta) => `<a href="${ruta}" class="marca" aria-label="Astra Dungeon, inicio"><img src="img/astra-estrella.png" alt=""><span>Dungeon</span></a>`;
 const vista = document.getElementById("vista");
 const barra = document.getElementById("barra");
 
 function dibujarBarra() {
   if (!estado.user || !estado.usuario) {
-    barra.innerHTML = `<a href="#/" class="marca">⚔️ AstraDungeon</a>`;
+    barra.innerHTML = MARCA("#/");
     return;
   }
   const actual = perfilActivo();
@@ -25,7 +26,7 @@ function dibujarBarra() {
     : `Activar perfil de ${PERFILES[otro].nombre}`;
 
   barra.innerHTML = `
-    <a href="${PERFILES[actual].ruta}" class="marca">⚔️ AstraDungeon</a>
+    ${MARCA(PERFILES[actual].ruta)}
     <div class="barra-derecha">
       <span class="modo modo-${actual}">Modo ${PERFILES[actual].nombre}</span>
       <button id="cambiar" class="btn btn-chico">${esc(textoCambio)}</button>
@@ -86,6 +87,7 @@ async function render() {
       if (!(await asegurarPerfil("player"))) return;
       if (partes[1] === "crear") return await vistaCreador(vista);
       if (partes[1] === "p" && partes[2]) return await vistaPersonaje(vista, partes[2]);
+      if (partes[1] === "c" && partes[2] && partes[3] === "h" && partes[4]) return await vistaHojaCampanaJugador(vista, partes[2], partes[4]);
       return await vistaInicioJugador(vista);
     }
     // Any other route: go to the active profile's home.

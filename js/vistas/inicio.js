@@ -8,8 +8,8 @@ export function vistaLogin(vista) {
   const invitado = location.hash.startsWith("#/unirse/");
   vista.innerHTML = `
     <section class="portada">
-      <div class="sello">⚔️</div>
-      <h1>AstraDungeon</h1>
+      <div class="sello"><img src="img/astra-estrella.png" alt=""></div>
+      <h1>Dungeon</h1>
       <p class="lema">Personajes, campañas y biblioteca de tu mesa de D&amp;D, en un solo lugar.</p>
       ${invitado ? `<p class="nota">Te invitaron a una campaña. Inicia sesión para unirte.</p>` : ""}
       <button id="entrar" class="btn btn-primario btn-grande">Iniciar sesión con Google</button>
@@ -30,7 +30,7 @@ export function vistaBienvenida(vista) {
   vista.innerHTML = `
     <section class="tarjeta angosta">
       <h1>¡Bienvenido, aventurero!</h1>
-      <p>Antes de empezar, dinos cómo quieres que te llamen y cómo vas a usar AstraDungeon.</p>
+      <p>Antes de empezar, dinos cómo quieres que te llamen y cómo vas a usar Astra Dungeon.</p>
       <form id="form-bienvenida" class="formulario">
         <label>Tu nombre
           <input name="nombre" required maxlength="40" value="${esc(estado.user.displayName || "")}">
@@ -40,14 +40,14 @@ export function vistaBienvenida(vista) {
           <label class="opcion">
             <input type="radio" name="perfil" value="player" checked>
             <span class="opcion-cuerpo">
-              <strong>🧝 Jugador</strong>
+              <strong>Jugador</strong>
               <small>Crea personajes y únete a campañas.</small>
             </span>
           </label>
           <label class="opcion">
             <input type="radio" name="perfil" value="dm">
             <span class="opcion-cuerpo">
-              <strong>📜 DM</strong>
+              <strong>DM</strong>
               <small>Crea campañas, invita jugadores y lleva la historia.</small>
             </span>
           </label>

@@ -7,7 +7,7 @@ import {
 import { hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana } from "../personajes.js";
 import { cargarSrd } from "../srd.js";
 import { calcular, conSigno } from "../reglas.js";
-import { htmlHoja, activarPestanas } from "./hoja.js";
+import { montarHojaJugable } from "./hoja.js";
 import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js";
 
 export async function vistaInicioDM(vista) {
@@ -48,8 +48,8 @@ export async function vistaInicioDM(vista) {
           <h3>${esc(c.name)}</h3>
           <p>${esc(c.description || "Sin descripción")}</p>
           <div class="meta">
-            <span>👥 ${c.memberUids.length} jugador${c.memberUids.length === 1 ? "" : "es"}</span>
-            <span>📅 ${esc(fecha(c.createdAt))}</span>
+            <span>${c.memberUids.length} jugador${c.memberUids.length === 1 ? "" : "es"}</span>
+            <span>${esc(fecha(c.createdAt))}</span>
           </div>
         </a>`).join("") : `
         <div class="vacio">
@@ -271,7 +271,7 @@ export async function vistaHojaDM(vista, cid, sid) {
         <button id="rechazar" class="btn btn-peligro">Rechazar</button>
       </div>
     </section>` : `<p class="nota">Estado: ${esc(h.status)}</p>`}
-    ${htmlHoja(srd, h.sheet)}
+    <div id="hoja"></div>
     <section class="tarjeta">
       <h2>Añadir rasgo personalizado</h2>
       <p class="nota">Por ejemplo, algo que nace de su historia. Aparece en la pestaña Rasgos de esta campaña.</p>
@@ -286,7 +286,7 @@ export async function vistaHojaDM(vista, cid, sid) {
         <button class="btn btn-primario" type="submit">Añadir rasgo</button>
       </form>
     </section>`;
-  activarPestanas(vista);
+  montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, (hoja) => guardarHojaCampana(cid, sid, hoja), toast);
 
   const solicitudId = `pj_${sid}`;
   vista.querySelector("#aprobar")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {
