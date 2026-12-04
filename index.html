@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AstraDungeon · Prueba de conexión</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #1b1714; color: #eee4d6; max-width: 560px; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
+    h1 { font-size: 1.6rem; margin-bottom: .2rem; }
+    p.sub { color: #b8a993; margin-top: 0; }
+    button { background: #8b2e1f; color: #fff; border: 0; padding: .7rem 1.2rem; border-radius: 8px; font-size: 1rem; cursor: pointer; margin: .3rem .3rem .3rem 0; }
+    button.sec { background: #3a322b; }
+    button[hidden] { display: none; }
+    ol { padding-left: 1.2rem; }
+    li { margin: .4rem 0; }
+    .ok { color: #8fd18b; }
+    .err { color: #ff8a7a; }
+    .pend { color: #b8a993; }
+  </style>
+</head>
+<body>
+  <h1>⚔️ AstraDungeon</h1>
+  <p class="sub">Prueba de conexión con Firebase</p>
+
+  <button id="entrar">Iniciar sesión con Google</button>
+  <button id="salir" class="sec" hidden>Cerrar sesión</button>
+
+  <ol>
+    <li id="p1" class="ok">Firebase cargado</li>
+    <li id="p2" class="pend">Inicio de sesión: pendiente</li>
+    <li id="p3" class="pend">Guardar registro de prueba: pendiente</li>
+    <li id="p4" class="pend">Leer registro de prueba: pendiente</li>
+  </ol>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+
+    // These values identify the project; access is controlled by the Firestore security rules.
+    const firebaseConfig = {
+      apiKey: "AIzaSyDoooxC07XNKlkFeIxuFJ2FSSY13r1G3NI",
+      authDomain: "astradungeon.firebaseapp.com",
+      projectId: "astradungeon",
+      storageBucket: "astradungeon.firebasestorage.app",
+      messagingSenderId: "772031353555",
+      appId: "1:772031353555:web:1a1e563651022af46b7a26"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const paso = (id, clase, texto) => {
+      const el = document.getElementById(id);
+      el.className = clase;
+      el.textContent = texto;
+    };
+
+    document.getElementById("entrar").onclick = async () => {
+      try {
+        await signInWithPopup(auth, new GoogleAuthProvider());
+      } catch (e) {
+        paso("p2", "err", "Inicio de sesión falló: " + e.code);
+      }
+    };
+    document.getElementById("salir").onclick = () => signOut(auth);
+
+    onAuthStateChanged(auth, async (usuario) => {
+      document.getElementById("entrar").hidden = !!usuario;
+      document.getElementById("salir").hidden = !usuario;
+      if (!usuario) {
+        paso("p2", "pend", "Inicio de sesión: pendiente");
+        paso("p3", "pend", "Guardar registro de prueba: pendiente");
+        paso("p4", "pend", "Leer registro de prueba: pendiente");
+        return;
+      }
+      paso("p2", "ok", "Sesión iniciada como " + (usuario.displayName || usuario.email));
+
+      const ref = doc(db, "pruebas", usuario.uid);
+      try {
+        await setDoc(ref, { nombre: usuario.displayName || "", hora: serverTimestamp() });
+        paso("p3", "ok", "Registro de prueba guardado");
+      } catch (e) {
+        paso("p3", "err", "No se pudo guardar: " + e.code);
+        return;
+      }
+      try {
+        const leido = await getDoc(ref);
+        const hora = leido.data().hora?.toDate().toLocaleString("es-MX");
+        paso("p4", "ok", "Registro leído (guardado " + hora + "). ¡La conexión funciona! 🎉");
+      } catch (e) {
+        paso("p4", "err", "No se pudo leer: " + e.code);
+      }
+    });
+  </script>
+</body>
+</html>
