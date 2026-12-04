@@ -4,6 +4,10 @@ import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, nuevoCodigo, desactivarCodigo,
   enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana
 } from "../datos.js";
+import { hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana } from "../personajes.js";
+import { cargarSrd } from "../srd.js";
+import { calcular, conSigno } from "../reglas.js";
+import { htmlHoja, activarPestanas } from "./hoja.js";
 import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js";
 
 export async function vistaInicioDM(vista) {
@@ -71,14 +75,14 @@ export async function vistaInicioDM(vista) {
 
 export async function vistaCampanaDM(vista, id) {
   cargando(vista);
-  let c, pendientes;
+  let c, pendientes, hojas, srd;
   try {
     c = await leerCampana(id);
     if (!c || c.dmUid !== estado.user.uid) {
       vista.innerHTML = `<p class="error">Esta campaña no existe o no eres su DM.</p><a href="#/dm" class="btn">Volver</a>`;
       return;
     }
-    pendientes = await solicitudesPendientes(id);
+    [pendientes, hojas, srd] = await Promise.all([solicitudesPendientes(id), hojasDeCampana(id), cargarSrd()]);
   } catch (e) {
     vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p><a href="#/dm" class="btn">Volver</a>`;
     return;
@@ -130,15 +134,23 @@ export async function vistaCampanaDM(vista, id) {
         ${pendientes.length ? `<ul class="lista">
           ${pendientes.map(s => `
             <li data-id="${esc(s.id)}">
-              <div><strong>${esc(s.fromName)}</strong><small>Quiere unirse · ${esc(fecha(s.createdAt))}</small></div>
+              <div><strong>${esc(s.fromName)}</strong><small>${s.type === "nuevo_personaje"
+                ? `Nuevo personaje: ${esc(s.characterName || "")}`
+                : "Quiere unirse"} · ${esc(fecha(s.createdAt))}</small></div>
               <div class="acciones">
+                ${s.type === "nuevo_personaje" ? `<a class="btn" href="#/dm/c/${esc(id)}/h/${esc(s.sheetId)}">Revisar hoja</a>` : `
                 <button class="btn btn-primario aprobar">Aprobar</button>
-                <button class="btn rechazar">Rechazar</button>
+                <button class="btn rechazar">Rechazar</button>`}
               </div>
             </li>`).join("")}
         </ul>` : `<p class="nota">No hay solicitudes pendientes.</p>`}
       </section>
     </div>
+
+    <section class="tarjeta">
+      <h2>Panel del grupo</h2>
+      ${panelGrupo(srd, id, hojas.filter(h => h.status === "activo"))}
+    </section>
 
     <section class="tarjeta">
       <h2>Jugadores (${miembros.length})</h2>
@@ -149,7 +161,6 @@ export async function vistaCampanaDM(vista, id) {
             <button class="btn btn-peligro quitar">Quitar</button>
           </li>`).join("")}
       </ul>` : `<p class="nota">Todavía no hay jugadores. Comparte el código de invitación.</p>`}
-      <p class="nota">Los personajes y el panel del grupo llegan con el creador de personajes.</p>
     </section>`;
 
   // Edit name and description
@@ -196,6 +207,7 @@ export async function vistaCampanaDM(vista, id) {
   // Requests
   vista.querySelectorAll("li[data-id]").forEach(li => {
     const solicitud = pendientes.find(s => s.id === li.dataset.id);
+    if (solicitud.type === "nuevo_personaje") return;
     li.querySelector(".aprobar").onclick = (ev) => conCarga(ev.currentTarget, async () => {
       await responderSolicitud(id, solicitud, true);
       toast(`${solicitud.fromName} se unió a la campaña`);
@@ -221,4 +233,89 @@ export async function vistaCampanaDM(vista, id) {
       });
     };
   });
+}
+
+function panelGrupo(srd, cid, hojas) {
+  if (!hojas.length) return `<p class="nota">Aún no hay personajes aprobados. Cuando un jugador te envíe su personaje, aparecerá en Solicitudes.</p>`;
+  return `<div class="tabla-desplazable"><table class="tabla">
+    <thead><tr><th>Personaje</th><th>Jugador</th><th>PG</th><th>CA</th><th>Perc. pasiva</th><th></th></tr></thead>
+    <tbody>${hojas.map(h => {
+      const r = calcular(srd, h.sheet);
+      const clase = srd.clases[h.sheet.identidad.clase];
+      return `<tr><td><strong>${esc(h.name)}</strong><br><small>${esc(clase.nombre)} ${r.nivel}</small></td>
+        <td>${esc(h.ownerName || "")}</td><td>${h.sheet.estado?.pg ?? r.pgMax} / ${r.pgMax}</td><td>${r.ca}</td><td>${r.percepcionPasiva}</td>
+        <td><a class="btn btn-chico" href="#/dm/c/${esc(cid)}/h/${esc(h.id)}">Ver hoja</a></td></tr>`;
+    }).join("")}</tbody></table></div>`;
+}
+
+// DM: review a character sheet in their campaign, approve or reject it, and add custom traits.
+export async function vistaHojaDM(vista, cid, sid) {
+  cargando(vista);
+  let srd, h, c;
+  try {
+    [srd, h, c] = await Promise.all([cargarSrd(), leerHojaCampana(cid, sid), leerCampana(cid)]);
+    if (!h || !c || c.dmUid !== estado.user.uid) throw new Error("No encontramos esta hoja o no eres el DM de la campaña.");
+  } catch (e) {
+    vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p><a href="#/dm/c/${esc(cid)}" class="btn">Volver</a>`;
+    return;
+  }
+  const pendiente = h.status === "pendiente";
+  vista.innerHTML = `
+    <a href="#/dm/c/${esc(cid)}" class="migas">← ${esc(c.name)}</a>
+    ${pendiente ? `<section class="tarjeta destacada">
+      <h2>Revisión de personaje</h2>
+      <p><strong>${esc(h.ownerName || "Un jugador")}</strong> quiere jugar con este personaje en tu campaña. Revisa la hoja, añade rasgos por su historia si quieres, y apruébalo.</p>
+      <label class="campo">Nota para el jugador (opcional) <input id="nota" maxlength="300"></label>
+      <div class="acciones">
+        <button id="aprobar" class="btn btn-primario">Aprobar personaje</button>
+        <button id="rechazar" class="btn btn-peligro">Rechazar</button>
+      </div>
+    </section>` : `<p class="nota">Estado: ${esc(h.status)}</p>`}
+    ${htmlHoja(srd, h.sheet)}
+    <section class="tarjeta">
+      <h2>Añadir rasgo personalizado</h2>
+      <p class="nota">Por ejemplo, algo que nace de su historia. Aparece en la pestaña Rasgos de esta campaña.</p>
+      <form id="form-rasgo" class="formulario">
+        <label>Nombre <input name="nombre" required maxlength="60"></label>
+        <label>Descripción <textarea name="texto" rows="3" required maxlength="1000"></textarea></label>
+        <div class="formulario en-linea">
+          <label>Usos <input name="usos" type="number" min="0" max="20" placeholder="Sin límite"></label>
+          <label>Se recupera con
+            <select name="recarga"><option value="">—</option><option value="corto">Descanso corto</option><option value="largo">Descanso largo</option></select></label>
+        </div>
+        <button class="btn btn-primario" type="submit">Añadir rasgo</button>
+      </form>
+    </section>`;
+  activarPestanas(vista);
+
+  const solicitudId = `pj_${sid}`;
+  vista.querySelector("#aprobar")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {
+    await responderPersonaje(cid, { id: solicitudId, sheetId: sid }, true, vista.querySelector("#nota").value);
+    toast(`${h.name} se unió a ${c.name}`);
+    location.hash = `#/dm/c/${cid}`;
+  }));
+  vista.querySelector("#rechazar")?.addEventListener("click", (ev) => {
+    if (!confirm("¿Rechazar este personaje? El jugador podrá corregirlo y enviarlo de nuevo.")) return;
+    conCarga(ev.currentTarget, async () => {
+      await responderPersonaje(cid, { id: solicitudId, sheetId: sid }, false, vista.querySelector("#nota").value);
+      toast("Personaje rechazado");
+      location.hash = `#/dm/c/${cid}`;
+    });
+  });
+  const form = vista.querySelector("#form-rasgo");
+  form.onsubmit = (ev) => {
+    ev.preventDefault();
+    const d = new FormData(form);
+    const hoja = structuredClone(h.sheet);
+    hoja.rasgosPropios = hoja.rasgosPropios || [];
+    hoja.rasgosPropios.push({
+      nombre: d.get("nombre").trim(), texto: d.get("texto").trim(), fuente: "Rasgo del DM",
+      usos: d.get("usos") ? Number(d.get("usos")) : null, recarga: d.get("recarga") || null
+    });
+    conCarga(form.querySelector("button"), async () => {
+      await guardarHojaCampana(cid, sid, hoja);
+      toast("Rasgo añadido");
+      estado.render();
+    });
+  };
 }

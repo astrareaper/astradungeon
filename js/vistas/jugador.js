@@ -3,6 +3,8 @@ import { estado, tienePerfil } from "../estado.js";
 import {
   misCampanasJugador, misSolicitudes, leerInvitacion, enviarSolicitud, salirDeCampana, cambiarPerfil
 } from "../datos.js";
+import { misPersonajes } from "../personajes.js";
+import { cargarSrd } from "../srd.js";
 import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js";
 
 const ESTADOS = {
@@ -14,20 +16,31 @@ const ESTADOS = {
 
 export async function vistaInicioJugador(vista) {
   cargando(vista);
-  let campanas, solicitudes;
+  let campanas, solicitudes, personajes, srd;
   try {
-    [campanas, solicitudes] = await Promise.all([misCampanasJugador(), misSolicitudes()]);
+    [campanas, solicitudes, personajes, srd] = await Promise.all([misCampanasJugador(), misSolicitudes(), misPersonajes(), cargarSrd()]);
   } catch (e) {
     vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p>`;
     return;
   }
   const idsMiembro = new Set(campanas.map(c => c.id));
-  const visibles = solicitudes.filter(s => !(s.status === "aprobada" && idsMiembro.has(s.campaignId)));
+  const visibles = solicitudes.filter(s => !(s.status === "aprobada" && (s.type === "nuevo_personaje" || idsMiembro.has(s.campaignId))));
 
   vista.innerHTML = `
     <section class="tarjeta destacada">
-      <h2>Mis personajes</h2>
-      <p>El creador de personajes con encuesta llega en la siguiente actualización. Aquí verás a todos tus personajes.</p>
+      <header class="encabezado">
+        <h2>Mis personajes</h2>
+        <a href="#/jugador/crear" class="btn btn-primario">+ Crear personaje</a>
+      </header>
+      ${personajes.length ? `<div class="rejilla-3">${personajes.map(p => {
+        const h = p.sheet;
+        const clase = srd.clases[h.identidad.clase], especie = srd.especies[h.identidad.especie];
+        return `<a class="tarjeta campana" href="#/jugador/p/${esc(p.id)}">
+          <h3>${esc(h.historia.nombre || "Sin nombre")}</h3>
+          <p>${esc(especie?.nombre || "")} · ${esc(clase?.nombre || "")} ${h.identidad.nivel}</p>
+          <div class="meta"><span>${p.campaigns?.length ? `🏰 ${esc(p.campaigns.map(c => c.campaignName).join(", "))}` : "Sin campaña"}</span></div>
+        </a>`;
+      }).join("")}</div>` : `<p>Aún no tienes personajes. El creador te guía paso a paso, aunque sea tu primera vez jugando.</p>`}
     </section>
 
     <div class="columnas">
@@ -46,7 +59,7 @@ export async function vistaInicioJugador(vista) {
                 ? { texto: "Ya no eres miembro", clase: "" }
                 : (ESTADOS[s.status] || ESTADOS.desconocido);
               return `<li>
-                <div><strong>${esc(s.campaignName)}</strong><small>DM: ${esc(s.dmName || "—")} · ${esc(fecha(s.createdAt))}</small></div>
+                <div><strong>${esc(s.campaignName)}</strong><small>${s.type === "nuevo_personaje" ? `Personaje: ${esc(s.characterName || "")}` : "Unirme"} · DM: ${esc(s.dmName || "—")} · ${esc(fecha(s.createdAt))}</small></div>
                 <span class="estado ${e.clase}">${esc(e.texto)}</span>
               </li>`;
             }).join("")}

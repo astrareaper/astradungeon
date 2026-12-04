@@ -1,0 +1,94 @@
+# End-to-end test of the whole player/DM flow in headless Chromium, with Firebase replaced by in-memory stand-ins.
+# Usage: python3 pruebas/simulacion/prueba_flujo.py   (from the repo root)
+import http.server, threading, socketserver, os, sys, re, functools
+from playwright.sync_api import sync_playwright
+
+RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+SIM = os.path.dirname(os.path.abspath(__file__))
+Handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=RAIZ)
+Handler.log_message = lambda *a: None
+srv = socketserver.TCPServer(("127.0.0.1", 0), Handler); puerto = srv.server_address[1]
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = f"http://127.0.0.1:{puerto}/index.html"
+errores, pasos = [], []
+
+def paso(t): pasos.append(t); print("·", t, flush=True)
+
+with sync_playwright() as p:
+    nav = p.chromium.launch(executable_path="/opt/pw-browsers/chromium-1243/chrome-linux64/chrome")
+    pag = nav.new_page(viewport={"width": 420, "height": 900})
+    pag.on("pageerror", lambda e: errores.append(f"pageerror: {e}"))
+    pag.on("console", lambda m: m.type == "error" and "ERR_FAILED" not in m.text and errores.append(f"console: {m.text}"))
+    pag.on("dialog", lambda d: d.accept())
+    def stub(route):
+        nombre = route.request.url.split("/")[-1]
+        route.fulfill(path=os.path.join(SIM, nombre), content_type="application/javascript")
+    pag.route("https://www.gstatic.com/**", stub)
+    pag.route("https://fonts.googleapis.com/**", lambda r: r.abort())
+    pag.route("https://fonts.gstatic.com/**", lambda r: r.abort())
+
+    pag.goto(URL)
+    pag.click("#entrar"); paso("sign-in")
+    pag.fill("input[name=nombre]", "Erik"); pag.click("#form-bienvenida button[type=submit]")
+    pag.wait_for_selector("text=Mis personajes"); paso("welcome → player home")
+
+    # ---- builder with survey
+    pag.click("text=+ Crear personaje"); pag.click("#con-encuesta")
+    for i in range(8):
+        pag.locator(".respuesta").first.click()
+    pag.wait_for_selector("text=Tus clases recomendadas"); paso("survey → results")
+    pag.screenshot(path="/tmp/ad_resultados.png", full_page=True)
+    pag.locator("[data-clase]").first.click()
+    pag.wait_for_selector("text=Elige tu especie")
+    pag.locator("[data-especie='elfo']").click(); pag.click("#seguir"); paso("species")
+    pag.locator("[data-trasfondo]").first.click()
+    pag.wait_for_selector(".resumen-vivo"); paso("review screen")
+    pag.click("#tirar"); pag.wait_for_selector(".resumen-vivo")
+    pag.screenshot(path="/tmp/ad_revision.png", full_page=True)
+    pag.click("#seguir")
+    pag.fill("input[name=nombre]", "Thalia"); pag.fill("textarea[name=trasfondo]", "Creció en el bosque.")
+    pag.click("#form-detalles button[type=submit]")
+    pag.wait_for_selector(".hoja-cabecera"); paso("saved → sheet")
+    for t in ["combate", "rasgos", "inventario", "historia", "estadisticas"]:
+        pag.click(f"[data-pestana={t}]")
+    if pag.locator("[data-pestana=conjuros]").count(): pag.click("[data-pestana=conjuros]")
+    pag.screenshot(path="/tmp/ad_hoja.png", full_page=True)
+    personaje_url = pag.url
+
+    # ---- builder manual for each class (quick smoke)
+    for clase in ["barbaro", "mago", "picaro", "brujo", "clerigo"]:
+        pag.goto(URL + "#/jugador/crear")
+        if pag.locator("#nuevo").count(): pag.click("#nuevo")
+        pag.click("#manual"); pag.click(f"[data-clase={clase}]")
+        pag.locator("[data-especie='humano']").click(); pag.click("#seguir")
+        pag.locator("[data-trasfondo]").nth(1).click(); pag.wait_for_selector(".resumen-vivo")
+        pag.click("#seguir"); pag.fill("input[name=nombre]", f"PJ {clase}"); pag.click("#form-detalles button[type=submit]")
+        pag.wait_for_selector(".hoja-cabecera")
+    paso("manual builder for 5 classes")
+
+    # ---- DM: create campaign, invite code
+    pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Activar perfil de DM")
+    pag.click("#activar"); pag.wait_for_selector("text=Mis campañas")
+    pag.click("#nueva"); pag.fill("#form-nueva input[name=nombre]", "Icewind Dale"); pag.click("#form-nueva button[type=submit]")
+    pag.wait_for_selector(".codigo"); codigo = pag.inner_text(".codigo").strip(); paso(f"campaign created, code {codigo}")
+
+    # ---- player joins
+    pag.goto(URL + f"#/unirse/{codigo}"); pag.click("#enviar"); pag.wait_for_selector("text=Mis solicitudes"); paso("join request sent")
+    pag.goto(URL + "#/dm"); pag.locator("a.campana").first.click(); pag.wait_for_selector(".aprobar"); pag.click(".aprobar")
+    pag.wait_for_selector("text=Panel del grupo"); paso("DM approved join")
+
+    # ---- player sends character
+    pag.goto(personaje_url); pag.wait_for_selector("#form-enviar"); pag.click("#form-enviar button"); pag.wait_for_selector("text=Esperando al DM"); paso("character sent")
+    pag.goto(URL + "#/dm"); pag.locator("a.campana").first.click(); pag.click("text=Revisar hoja")
+    pag.fill("#form-rasgo input[name=nombre]", "Hija del bosque"); pag.fill("#form-rasgo textarea[name=texto]", "Ventaja para orientarse en bosques.")
+    pag.click("#form-rasgo button"); pag.wait_for_selector("#aprobar"); pag.click("#aprobar")
+    pag.wait_for_selector(".tabla"); paso("DM added trait and approved")
+    pag.screenshot(path="/tmp/ad_dm.png", full_page=True)
+    texto = pag.inner_text(".tabla")
+    if "Thalia" not in texto: errores.append("Thalia not in party panel")
+    pag.goto(personaje_url); pag.wait_for_selector("text=Aprobado"); paso("player sees approval")
+    nav.close()
+srv.shutdown()
+print(f"\n{len(pasos)} pasos OK, {len(errores)} errores")
+for e in errores[:20]: print(" -", e)
+sys.exit(1 if errores else 0)

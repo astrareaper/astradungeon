@@ -6,6 +6,9 @@ import { esc, toast, cargando, mensajeError } from "./ui.js";
 import { vistaLogin, vistaBienvenida } from "./vistas/inicio.js";
 import { vistaInicioDM, vistaCampanaDM } from "./vistas/dm.js";
 import { vistaInicioJugador, vistaUnirse } from "./vistas/jugador.js";
+import { vistaCreador } from "./vistas/creador.js";
+import { vistaPersonaje } from "./vistas/personajes.js";
+import { vistaHojaDM } from "./vistas/dm.js";
 
 const vista = document.getElementById("vista");
 const barra = document.getElementById("barra");
@@ -75,11 +78,14 @@ async function render() {
     if (partes[0] === "unirse" && partes[1]) return await vistaUnirse(vista, partes[1]);
     if (partes[0] === "dm") {
       if (!(await asegurarPerfil("dm"))) return;
+      if (partes[1] === "c" && partes[2] && partes[3] === "h" && partes[4]) return await vistaHojaDM(vista, partes[2], partes[4]);
       if (partes[1] === "c" && partes[2]) return await vistaCampanaDM(vista, partes[2]);
       return await vistaInicioDM(vista);
     }
     if (partes[0] === "jugador") {
       if (!(await asegurarPerfil("player"))) return;
+      if (partes[1] === "crear") return await vistaCreador(vista);
+      if (partes[1] === "p" && partes[2]) return await vistaPersonaje(vista, partes[2]);
       return await vistaInicioJugador(vista);
     }
     // Any other route: go to the active profile's home.

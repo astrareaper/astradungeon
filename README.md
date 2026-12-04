@@ -31,3 +31,7 @@ How it was generated (`herramientas/`):
 2. `python3 herramientas/generar_conjuros.py spells_en.json`: merges in the Spanish names and summaries from `conjuros_es.py`
 3. `python3 herramientas/generar_equipo.py`: builds `equipo.json`
 `clases.json`, `origenes.json` and `reglas.json` were written by hand from the SRD.
+
+## Tests
+- `node pruebas/motor.test.mjs`: builds every class × species × background combination (432) and checks skills, AC, HP, spells and attacks.
+- `python3 pruebas/simulacion/prueba_flujo.py`: runs the whole flow (sign-in, survey, builder, campaign, invite, join, send character, DM review and approval) in headless Chromium, with Firebase replaced by the in-memory stand-ins in `pruebas/simulacion/`. Security rules are not tested there.

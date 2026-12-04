@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// AstraDungeon security rules — foundation version (profiles, campaigns, invites, join requests).
+// AstraDungeon security rules — profiles, campaigns, invites, requests, characters and campaign sheets.
 // Paste this whole file into Firebase console → Firestore Database → Rules, then click Publish.
 // Anything not explicitly allowed below is denied.
 service cloud.firestore {
@@ -13,6 +13,10 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/campaigns/$(cid))
         && campaignDoc(cid).data.dmUid == me();
     }
+    function isMember(cid) {
+      return exists(/databases/$(database)/documents/campaigns/$(cid))
+        && me() in campaignDoc(cid).data.memberUids;
+    }
     function validInvite(code, cid) {
       let path = /databases/$(database)/documents/invites/$(code);
       return code is string && exists(path)
@@ -24,7 +28,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow read, write: if signedIn() && me() == userId;
 
-      match /myRequests/{campaignId} {
+      match /myRequests/{pointerId} {
         allow read, write: if signedIn() && me() == userId;
       }
     }
@@ -60,12 +64,18 @@ service cloud.firestore {
       // ---------- Join requests ----------
       match /requests/{rid} {
         // A player creates their own join request, only with a valid active invite for this campaign.
-        allow create: if signedIn()
-          && rid == 'join_' + me()
-          && request.resource.data.fromUid == me()
-          && request.resource.data.type == 'unirse'
+        allow create: if signedIn() && request.resource.data.fromUid == me()
           && request.resource.data.status == 'pendiente'
-          && validInvite(request.resource.data.inviteCode, cid);
+          && (
+            // join request, only with a valid active invite for this campaign
+            (rid == 'join_' + me()
+              && request.resource.data.type == 'unirse'
+              && validInvite(request.resource.data.inviteCode, cid))
+            // a member sends one of their characters (its sheet is created in the same batch)
+            || (request.resource.data.type == 'nuevo_personaje'
+              && isMember(cid)
+              && rid == 'pj_' + request.resource.data.sheetId)
+          );
 
         // The sender can read their own request; the DM can read and list all of them.
         allow get: if signedIn() && (resource.data.fromUid == me() || isDm(cid));
@@ -84,6 +94,32 @@ service cloud.firestore {
           )
         );
       }
+
+      // ---------- Campaign copies of characters ----------
+      match /sheets/{sid} {
+        // A member adds their own character, always as pending for the DM to review.
+        allow create: if signedIn()
+          && request.resource.data.ownerUid == me()
+          && request.resource.data.status == 'pendiente'
+          && isMember(cid);
+        allow read: if signedIn() && (resource.data.ownerUid == me() || isDm(cid));
+        // The DM edits anything. The owner can edit the sheet but not its status, mode or owner.
+        allow update: if signedIn() && (
+          isDm(cid)
+          || (resource.data.ownerUid == me()
+            && request.resource.data.ownerUid == me()
+            && request.resource.data.status == resource.data.status
+            && request.resource.data.mode == resource.data.mode)
+        );
+        allow delete: if signedIn() && isDm(cid);
+      }
+    }
+
+    // ---------- Characters: only their owner sees and edits them ----------
+    match /characters/{charId} {
+      allow create: if signedIn() && request.resource.data.ownerUid == me();
+      allow read, delete: if signedIn() && resource.data.ownerUid == me();
+      allow update: if signedIn() && resource.data.ownerUid == me() && request.resource.data.ownerUid == me();
     }
 
     // ---------- Invite codes ----------
