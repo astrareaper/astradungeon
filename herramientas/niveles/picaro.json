@@ -1,0 +1,120 @@
+{
+  "id": "picaro",
+  "fuente": "SRD 5.2.1 págs. 61–64",
+  "rasgos": [
+    {
+      "nombre": "Ataque furtivo",
+      "nivel": 1,
+      "texto": "Una vez por turno, cuando golpeas a una criatura con un arma sutil o a distancia y tienes ventaja, sumas {ataqueFurtivo} de daño extra (del mismo tipo que el arma). No necesitas ventaja si un aliado no Incapacitado está a 5 pies del objetivo y no tienes desventaja."
+    },
+    {
+      "nombre": "Acción astuta",
+      "nivel": 2,
+      "texto": "En tu turno puedes Correr, Destrabarte o Esconderte como acción adicional."
+    },
+    {
+      "nombre": "Puntería firme",
+      "nivel": 3,
+      "texto": "Como acción adicional, te das ventaja en tu siguiente ataque de este turno. Solo si no te has movido en el turno; después, tu velocidad es 0 hasta el final del turno."
+    },
+    {
+      "nombre": "Golpe astuto",
+      "nivel": 5,
+      "texto": "Al hacer daño de Ataque furtivo puedes añadir un efecto renunciando a dados de daño antes de tirar (CD: 8 + mod. de Destreza + competencia). Veneno (1d6): salvación de Constitución o queda Envenenado 1 minuto, repitiendo al final de cada turno; necesitas un kit de envenenador. Zancadilla (1d6): si es Grande o menor, salvación de Destreza o queda Derribado. Retirada (1d6): justo después del ataque te mueves hasta la mitad de tu velocidad sin provocar ataques de oportunidad."
+    },
+    {
+      "nombre": "Esquiva asombrosa",
+      "nivel": 5,
+      "texto": "Cuando un atacante que ves te impacta, puedes usar tu reacción para reducir a la mitad el daño de ese ataque (redondeando hacia abajo)."
+    },
+    {
+      "nombre": "Pericia adicional",
+      "nivel": 6,
+      "eleccion": "pericia_picaro_6",
+      "texto": "Ganas pericia en dos habilidades más en las que seas competente."
+    },
+    {
+      "nombre": "Evasión",
+      "nivel": 7,
+      "texto": "Ante un efecto que permite una salvación de Destreza para recibir la mitad del daño, no recibes daño si la superas y solo la mitad si fallas. No funciona si estás Incapacitado."
+    },
+    {
+      "nombre": "Talento fiable",
+      "nivel": 7,
+      "texto": "En pruebas de característica que usen una habilidad o herramienta en la que eres competente, un 9 o menos en el d20 cuenta como 10."
+    },
+    {
+      "nombre": "Golpe astuto mejorado",
+      "nivel": 11,
+      "texto": "Puedes usar hasta dos efectos de Golpe astuto a la vez, pagando el coste de cada uno."
+    },
+    {
+      "nombre": "Golpes taimados",
+      "nivel": 14,
+      "texto": "Nuevos efectos de Golpe astuto. Aturdir (2d6): salvación de Constitución o en su siguiente turno solo puede moverse, realizar una acción o una acción adicional. Noquear (6d6): salvación de Constitución o queda Inconsciente 1 minuto o hasta recibir daño, repitiendo al final de cada turno. Cegar (3d6): salvación de Destreza o queda Cegado hasta el final de su siguiente turno."
+    },
+    {
+      "nombre": "Mente escurridiza",
+      "nivel": 15,
+      "texto": "Ganas competencia en las salvaciones de Sabiduría y Carisma.",
+      "efectos": [{ "tipo": "salvacion", "car": "sab" }, { "tipo": "salvacion", "car": "car" }]
+    },
+    {
+      "nombre": "Escurridizo",
+      "nivel": 18,
+      "texto": "Ninguna tirada de ataque contra ti puede tener ventaja, salvo que estés Incapacitado."
+    },
+    {
+      "nombre": "Golpe de suerte",
+      "nivel": 20,
+      "usos": 1,
+      "recarga": "corto",
+      "texto": "Si fallas una prueba d20, puedes convertir la tirada en un 20. Se recupera con un descanso corto o largo."
+    }
+  ],
+  "alSubir": [
+    { "nivel": 3, "tipo": "subclase" },
+    { "nivel": 4, "tipo": "dote" },
+    { "nivel": 6, "tipo": "pericia", "id": "pericia_picaro_6", "cantidad": 2 },
+    { "nivel": 8, "tipo": "dote" },
+    { "nivel": 10, "tipo": "dote" },
+    { "nivel": 12, "tipo": "dote" },
+    { "nivel": 16, "tipo": "dote" },
+    { "nivel": 19, "tipo": "dote_epica", "recomendada": "don_espiritu_nocturno" }
+  ],
+  "subclases": [
+    {
+      "id": "ladron",
+      "nombre": "Ladrón",
+      "en": "Thief",
+      "resumen": "El aventurero clásico: manos rápidas, trepa a cualquier sitio y saca el máximo partido a los objetos mágicos.",
+      "rasgos": [
+        {
+          "nombre": "Manos rápidas",
+          "nivel": 3,
+          "texto": "Como acción adicional puedes: hacer una prueba de Destreza (Juego de manos) para abrir una cerradura o desactivar una trampa con herramientas de ladrón, o para robar un bolsillo; o realizar la acción de Usar, o la acción mágica para activar un objeto mágico que la requiera."
+        },
+        {
+          "nombre": "Trabajo de altura",
+          "nivel": 3,
+          "texto": "Tienes velocidad de trepar igual a tu velocidad, y puedes usar Destreza en lugar de Fuerza para calcular la distancia de salto."
+        },
+        {
+          "nombre": "Sigilo supremo",
+          "nivel": 9,
+          "texto": "Nuevo efecto de Golpe astuto. Ataque sigiloso (1d6): si tienes la condición Invisible por Esconderte, este ataque no la termina si acabas el turno tras cobertura de tres cuartos o total."
+        },
+        {
+          "nombre": "Usar objeto mágico",
+          "nivel": 13,
+          "texto": "Puedes sintonizar hasta cuatro objetos mágicos. Al gastar cargas de un objeto, tira 1d6: con 6 no se gastan. Puedes usar cualquier pergamino de conjuro con Inteligencia: trucos y nivel 1 siempre funcionan; para niveles superiores necesitas una prueba de Inteligencia (Arcanos) CD 10 + nivel del conjuro, o el pergamino se deshace."
+        },
+        {
+          "nombre": "Reflejos de ladrón",
+          "nivel": 17,
+          "texto": "En la primera ronda de cada combate tienes dos turnos: uno en tu iniciativa normal y otro en tu iniciativa − 10."
+        }
+      ]
+    }
+  ]
+}

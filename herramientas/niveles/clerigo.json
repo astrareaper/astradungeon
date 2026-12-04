@@ -1,0 +1,105 @@
+{
+  "id": "clerigo",
+  "fuente": "SRD 5.2.1 págs. 36–41",
+  "progresion": {
+    "canalizarDivinidad": [0, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4],
+    "chispaDivina": [0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4]
+  },
+  "rasgos": [
+    {
+      "nombre": "Lanzamiento de conjuros",
+      "nivel": 1,
+      "texto": "Lanzas conjuros de clérigo usando Sabiduría. Conoces {trucos} trucos y preparas {preparados} conjuros de los niveles para los que tienes espacios; recuperas los espacios con un descanso largo. Al terminar un descanso largo puedes cambiar tu lista de preparados, y al subir de nivel puedes cambiar un truco. Usas un símbolo sagrado como foco."
+    },
+    {
+      "nombre": "Canalizar divinidad",
+      "nivel": 2,
+      "usos": "prog:canalizarDivinidad",
+      "recarga": "corto1_largo",
+      "icono": "luz",
+      "texto": "Canalizas energía divina ({canalizarDivinidad} usos; recuperas 1 con descanso corto y todos con descanso largo). Las salvaciones usan tu CD de conjuros. Chispa divina: como acción mágica, apuntas tu símbolo sagrado a una criatura a 30 pies y tiras {chispaDivina}d8 + mod. de Sabiduría; le curas ese total o le obligas a una salvación de Constitución: si falla recibe ese daño necrótico o radiante (tú eliges), y la mitad si la supera. Expulsar muertos vivientes: como acción mágica, cada muerto viviente que elijas a 30 pies hace una salvación de Sabiduría; si falla queda Asustado e Incapacitado 1 minuto e intenta alejarse de ti. Termina si recibe daño, si quedas Incapacitado o si mueres."
+    },
+    {
+      "nombre": "Abrasar muertos vivientes",
+      "nivel": 5,
+      "texto": "Al usar Expulsar muertos vivientes, tira tantos d8 como tu modificador de Sabiduría (mínimo 1d8): cada muerto viviente que falle la salvación recibe ese daño radiante. El daño no termina la expulsión."
+    },
+    {
+      "nombre": "Golpes bendecidos",
+      "nivel": 7,
+      "eleccion": "golpes_bendecidos",
+      "texto": "Eliges una opción. Golpe divino: una vez en cada turno, al impactar con un ataque con arma, añades 1d8 de daño necrótico o radiante. Conjuros potentes: sumas tu modificador de Sabiduría al daño de tus trucos de clérigo."
+    },
+    {
+      "nombre": "Intervención divina",
+      "nivel": 10,
+      "usos": 1,
+      "recarga": "largo",
+      "icono": "luz",
+      "texto": "Como acción mágica, eliges un conjuro de clérigo de nivel 5 o menor que no requiera reacción y lo lanzas sin gastar espacio ni componentes materiales. Una vez por descanso largo."
+    },
+    {
+      "nombre": "Golpes bendecidos mejorados",
+      "nivel": 14,
+      "texto": "Golpe divino: el daño extra sube a 2d8. Conjuros potentes: cuando un truco de clérigo hace daño a una criatura, puedes dar a ti o a otra criatura a 60 pies PG temporales iguales al doble de tu modificador de Sabiduría."
+    },
+    {
+      "nombre": "Intervención divina mayor",
+      "nivel": 20,
+      "texto": "Al usar Intervención divina puedes elegir Deseo. Si lo haces, no puedes volver a usar Intervención divina hasta terminar 2d4 descansos largos."
+    }
+  ],
+  "alSubir": [
+    { "nivel": 3, "tipo": "subclase" },
+    { "nivel": 4, "tipo": "dote" },
+    { "nivel": 7, "tipo": "opcion", "id": "golpes_bendecidos", "opciones": [
+      { "id": "golpe_divino", "nombre": "Golpe divino" },
+      { "id": "conjuros_potentes", "nombre": "Conjuros potentes" }
+    ] },
+    { "nivel": 8, "tipo": "dote" },
+    { "nivel": 12, "tipo": "dote" },
+    { "nivel": 16, "tipo": "dote" },
+    { "nivel": 19, "tipo": "dote_epica", "recomendada": "don_destino" }
+  ],
+  "subclases": [
+    {
+      "id": "vida",
+      "nombre": "Dominio de la Vida",
+      "en": "Life Domain",
+      "resumen": "El gran sanador: cura más, se cura al curar y reparte vida a todo el grupo con Canalizar divinidad.",
+      "rasgos": [
+        {
+          "nombre": "Discípulo de la vida",
+          "nivel": 3,
+          "texto": "Cuando un conjuro que lanzas con un espacio cura a una criatura, recupera además 2 + el nivel del espacio en PG ese turno."
+        },
+        {
+          "nombre": "Conjuros del Dominio de la Vida",
+          "nivel": 3,
+          "texto": "Siempre tienes preparados: Ayuda, Bendición, Curar heridas y Restablecimiento menor (nivel 3); Palabra curativa en masa y Revivir (5); Aura de vida y Custodia contra la muerte (7); Restablecimiento mayor y Curar heridas en masa (9).",
+          "efectos": [
+            { "tipo": "conjuros_siempre", "nivel": 3, "conjuros": ["aid", "bless", "cure-wounds", "lesser-restoration"] },
+            { "tipo": "conjuros_siempre", "nivel": 5, "conjuros": ["mass-healing-word", "revivify"] },
+            { "tipo": "conjuros_siempre", "nivel": 7, "conjuros": ["aura-of-life", "death-ward"] },
+            { "tipo": "conjuros_siempre", "nivel": 9, "conjuros": ["greater-restoration", "mass-cure-wounds"] }
+          ]
+        },
+        {
+          "nombre": "Preservar la vida",
+          "nivel": 3,
+          "texto": "Como acción mágica, gastas un uso de Canalizar divinidad y repartes {5xnivel} PG entre criaturas Maltrechas que elijas a 30 pies (puedes incluirte). No puedes curar a nadie por encima de la mitad de sus PG máximos."
+        },
+        {
+          "nombre": "Sanador bendecido",
+          "nivel": 6,
+          "texto": "Justo después de lanzar con un espacio un conjuro que cura a otras criaturas, recuperas 2 + el nivel del espacio en PG."
+        },
+        {
+          "nombre": "Curación suprema",
+          "nivel": 17,
+          "texto": "Cuando tirarías dados para curar con un conjuro o Canalizar divinidad, usas el máximo de cada dado en lugar de tirarlos (por ejemplo, 2d6 cura 12)."
+        }
+      ]
+    }
+  ]
+}

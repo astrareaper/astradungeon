@@ -1,0 +1,96 @@
+{
+  "id": "mago",
+  "fuente": "SRD 5.2.1 págs. 76–82",
+  "rasgos": [
+    {
+      "nombre": "Lanzamiento de conjuros",
+      "nivel": 1,
+      "texto": "Lanzas conjuros de mago usando Inteligencia. Conoces {trucos} trucos (al terminar un descanso largo puedes cambiar uno). Tu libro de conjuros empezó con 6 conjuros de nivel 1 y cada nivel de mago añades 2 de niveles para los que tengas espacios. Preparas {preparados} conjuros de tu libro y puedes cambiarlos al terminar un descanso largo. Copiar un conjuro encontrado cuesta 2 horas y 50 po por nivel. Puedes usar un foco arcano o tu libro como foco."
+    },
+    {
+      "nombre": "Recuperación arcana",
+      "nivel": 1,
+      "usos": 1,
+      "recarga": "largo",
+      "icono": "libro",
+      "texto": "Al terminar un descanso corto estudiando tu libro, recuperas espacios de conjuro gastados cuyo nivel total sea como máximo la mitad de tu nivel de mago (redondeando hacia arriba), sin espacios de nivel 6 o más. Una vez por descanso largo."
+    },
+    {
+      "nombre": "Erudito",
+      "nivel": 2,
+      "eleccion": "erudito",
+      "texto": "Ganas pericia en una habilidad en la que seas competente entre Arcanos, Historia, Investigación, Medicina, Naturaleza o Religión."
+    },
+    {
+      "nombre": "Memorizar conjuro",
+      "nivel": 5,
+      "texto": "Al terminar un descanso corto puedes estudiar tu libro y cambiar un conjuro preparado de nivel 1+ por otro de nivel 1+ de tu libro."
+    },
+    {
+      "nombre": "Maestría en conjuros",
+      "nivel": 18,
+      "eleccion": "maestria_conjuros",
+      "texto": "Eliges un conjuro de nivel 1 y uno de nivel 2 de tu libro con tiempo de lanzamiento de una acción: siempre los tienes preparados y puedes lanzarlos a su nivel más bajo sin gastar espacio. Al terminar un descanso largo puedes cambiar uno por otro del mismo nivel."
+    },
+    {
+      "nombre": "Conjuros distintivos",
+      "nivel": 20,
+      "eleccion": "conjuros_distintivos",
+      "usos": 2,
+      "recarga": "corto",
+      "icono": "libro",
+      "texto": "Eliges dos conjuros de nivel 3 de tu libro: siempre los tienes preparados y puedes lanzar cada uno una vez a nivel 3 sin gastar espacio; se recupera con un descanso corto o largo."
+    }
+  ],
+  "alSubir": [
+    { "nivel": 2, "tipo": "pericia", "id": "erudito", "cantidad": 1, "de": ["arcanos", "historia", "investigacion", "medicina", "naturaleza", "religion"] },
+    { "nivel": 3, "tipo": "subclase" },
+    { "nivel": 4, "tipo": "dote" },
+    { "nivel": 8, "tipo": "dote" },
+    { "nivel": 12, "tipo": "dote" },
+    { "nivel": 16, "tipo": "dote" },
+    { "nivel": 18, "tipo": "conjuros_extra", "id": "maestria_conjuros", "porNivel": { "1": 1, "2": 1 }, "de": "libro", "siemprePreparados": true },
+    { "nivel": 19, "tipo": "dote_epica", "recomendada": "don_recuerdo_conjuros" },
+    { "nivel": 20, "tipo": "conjuros_extra", "id": "conjuros_distintivos", "cantidad": 2, "nivelConjuro": 3, "de": "libro", "siemprePreparados": true },
+    { "cadaNivel": true, "desde": 2, "tipo": "libro", "cantidad": 2 }
+  ],
+  "subclases": [
+    {
+      "id": "evocador",
+      "nombre": "Evocador",
+      "en": "Evoker",
+      "resumen": "Artillería mágica: fuego, frío, rayo y trueno que dañan aunque fallen y respetan a los aliados.",
+      "rasgos": [
+        {
+          "nombre": "Sabio de la evocación",
+          "nivel": 3,
+          "texto": "Añades gratis a tu libro dos conjuros de mago de evocación de nivel 2 o menor. Además, cada vez que accedes a un nuevo nivel de espacios de conjuro, añades gratis un conjuro de mago de evocación de un nivel que puedas lanzar."
+        },
+        {
+          "nombre": "Truco potente",
+          "nivel": 3,
+          "texto": "Cuando fallas el ataque de un truco o el objetivo supera su salvación, recibe la mitad del daño del truco (sin efectos adicionales)."
+        },
+        {
+          "nombre": "Esculpir conjuros",
+          "nivel": 6,
+          "texto": "Al lanzar un conjuro de evocación que afecta a criaturas que ves, eliges hasta 1 + el nivel del conjuro de ellas: superan su salvación automáticamente y no reciben daño si normalmente recibirían la mitad."
+        },
+        {
+          "nombre": "Evocación potenciada",
+          "nivel": 10,
+          "texto": "Al lanzar un conjuro de mago de evocación, sumas tu modificador de Inteligencia a una tirada de daño."
+        },
+        {
+          "nombre": "Sobrecarga",
+          "nivel": 14,
+          "texto": "Al lanzar con un espacio de nivel 1 a 5 un conjuro de mago que hace daño, puedes hacer el daño máximo ese turno. La primera vez no pasa nada; cada uso posterior antes de un descanso largo te hace 2d12 de daño necrótico por nivel del espacio (y 1d12 más por nivel en cada uso siguiente), ignorando resistencia e inmunidad."
+        }
+      ],
+      "alSubir": [
+        { "nivel": 3, "tipo": "conjuros_extra", "id": "sabio_evocacion", "cantidad": 2, "nivelMax": 2, "listas": ["mago"], "escuela": "Evocación", "de": "lista", "aLibro": true },
+        { "nuevoNivelEspacio": true, "tipo": "conjuros_extra", "id": "sabio_evocacion", "cantidad": 1, "listas": ["mago"], "escuela": "Evocación", "aLibro": true }
+      ]
+    }
+  ]
+}

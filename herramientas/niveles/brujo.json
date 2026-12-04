@@ -1,0 +1,134 @@
+{
+  "id": "brujo",
+  "fuente": "SRD 5.2.1 págs. 70–76",
+  "rasgos": [
+    {
+      "nombre": "Invocaciones sobrenaturales",
+      "nivel": 1,
+      "eleccion": "invocacion",
+      "texto": "Conoces {invocaciones} invocaciones sobrenaturales: fragmentos de saber prohibido que te dan habilidades mágicas permanentes. Algunas tienen requisitos de nivel o de otra invocación. Al subir de nivel puedes cambiar una por otra para la que cumplas los requisitos (no si es requisito de otra que tengas)."
+    },
+    {
+      "nombre": "Magia de pacto",
+      "nivel": 1,
+      "texto": "Lanzas conjuros de brujo usando Carisma. Conoces {trucos} trucos y preparas {preparados} conjuros de nivel {nivelPacto} o menor. Tienes {espaciosPacto} espacios de pacto, todos de nivel {nivelPacto}, que recuperas con un descanso corto o largo. Al subir de nivel puedes cambiar un truco y un conjuro preparado. Puedes usar un foco arcano."
+    },
+    {
+      "nombre": "Astucia mágica",
+      "nivel": 2,
+      "usos": 1,
+      "recarga": "largo",
+      "texto": "Con un rito esotérico de 1 minuto recuperas espacios de pacto gastados, hasta la mitad de tu máximo (redondeando hacia arriba). Una vez por descanso largo. Desde el nivel 20 recuperas todos."
+    },
+    {
+      "nombre": "Contactar al patrón",
+      "nivel": 9,
+      "usos": 1,
+      "recarga": "largo",
+      "texto": "Siempre tienes preparado Contactar con otro plano. Una vez por descanso largo puedes lanzarlo sin gastar espacio para hablar con tu patrón, y superas automáticamente su salvación.",
+      "efectos": [{ "tipo": "conjuros_siempre", "conjuros": ["contact-other-plane"] }]
+    },
+    {
+      "nombre": "Arcano místico",
+      "nivel": 11,
+      "eleccion": "arcano_mistico",
+      "texto": "Eliges un conjuro de brujo de nivel 6 (y otro de nivel 7, 8 y 9 en los niveles 13, 15 y 17). Puedes lanzar cada uno una vez sin gastar espacio; los recuperas con un descanso largo. Al subir de nivel puedes cambiar uno por otro del mismo nivel."
+    },
+    {
+      "nombre": "Maestro sobrenatural",
+      "nivel": 20,
+      "texto": "Cuando usas Astucia mágica, recuperas todos tus espacios de pacto gastados."
+    }
+  ],
+  "alSubir": [
+    { "nivel": 3, "tipo": "subclase" },
+    { "nivel": 4, "tipo": "dote" },
+    { "nivel": 8, "tipo": "dote" },
+    { "nivel": 11, "tipo": "conjuros_extra", "id": "arcano_mistico", "cantidad": 1, "nivelConjuro": 6, "listas": ["brujo"], "usos": 1, "recarga": "largo" },
+    { "nivel": 12, "tipo": "dote" },
+    { "nivel": 13, "tipo": "conjuros_extra", "id": "arcano_mistico", "cantidad": 1, "nivelConjuro": 7, "listas": ["brujo"], "usos": 1, "recarga": "largo" },
+    { "nivel": 15, "tipo": "conjuros_extra", "id": "arcano_mistico", "cantidad": 1, "nivelConjuro": 8, "listas": ["brujo"], "usos": 1, "recarga": "largo" },
+    { "nivel": 16, "tipo": "dote" },
+    { "nivel": 17, "tipo": "conjuros_extra", "id": "arcano_mistico", "cantidad": 1, "nivelConjuro": 9, "listas": ["brujo"], "usos": 1, "recarga": "largo" },
+    { "nivel": 19, "tipo": "dote_epica", "recomendada": "don_destino" }
+  ],
+  "catalogos": {
+    "invocaciones": [
+      { "id": "explosion_agonizante", "nombre": "Explosión agonizante", "nivel": 2, "requiere": "truco_dano", "repetible": true, "texto": "Eliges un truco de brujo que haga daño: sumas tu modificador de Carisma a sus tiradas de daño." },
+      { "id": "armadura_sombras", "nombre": "Armadura de sombras", "texto": "Puedes lanzarte Armadura de mago sin gastar espacio.", "conjuroLibre": "mage-armor" },
+      { "id": "paso_ascendente", "nombre": "Paso ascendente", "nivel": 5, "texto": "Puedes lanzarte Levitar sin gastar espacio.", "conjuroLibre": "levitate" },
+      { "id": "vista_diablo", "nombre": "Vista del diablo", "nivel": 2, "texto": "Ves con normalidad en luz tenue y oscuridad, mágica o no, a 120 pies." },
+      { "id": "hoja_devoradora", "nombre": "Hoja devoradora", "nivel": 12, "requiere": "hoja_sedienta", "texto": "El ataque adicional de Hoja sedienta te da dos ataques extra en lugar de uno." },
+      { "id": "mente_sobrenatural", "nombre": "Mente sobrenatural", "texto": "Tienes ventaja en las salvaciones de Constitución para mantener la concentración." },
+      { "id": "castigo_sobrenatural", "nombre": "Castigo sobrenatural", "nivel": 5, "requiere": "pacto_hoja", "texto": "Una vez por turno, al impactar con tu arma de pacto, puedes gastar un espacio de pacto para hacer 1d8 de daño de fuerza extra + 1d8 por nivel del espacio, y derribar al objetivo si es Enorme o menor." },
+      { "id": "lanza_sobrenatural", "nombre": "Lanza sobrenatural", "nivel": 2, "requiere": "truco_dano", "repetible": true, "texto": "Eliges un truco de brujo que haga daño con alcance de 10 pies o más: su alcance aumenta 30 pies por cada nivel de brujo." },
+      { "id": "vigor_infernal", "nombre": "Vigor infernal", "nivel": 2, "texto": "Puedes lanzarte Falsa vida sin gastar espacio; obtienes el máximo del dado en PG temporales.", "conjuroLibre": "false-life" },
+      { "id": "mirada_dos_mentes", "nombre": "Mirada de dos mentes", "nivel": 5, "texto": "Como acción adicional tocas a una criatura voluntaria y percibes por sus sentidos hasta el final de tu siguiente turno (puedes mantenerlo con acciones adicionales si estáis en el mismo plano). Usas sus sentidos especiales y, si estáis a 60 pies, puedes lanzar conjuros como si estuvieras en su espacio." },
+      { "id": "don_profundidades", "nombre": "Don de las profundidades", "nivel": 5, "texto": "Respiras bajo el agua y tienes velocidad de nadar igual a tu velocidad. Una vez por descanso largo puedes lanzar Respirar bajo el agua sin gastar espacio." },
+      { "id": "don_protectores", "nombre": "Don de los protectores", "nivel": 9, "requiere": "pacto_tomo", "texto": "Tu Libro de las sombras gana una página donde pueden escribir su nombre tantas criaturas como tu mod. de Carisma (mínimo 1). Cuando una de ellas cae a 0 PG sin morir en el acto, queda a 1 PG; una vez por descanso largo para todo el grupo. Puedes borrar un nombre con una acción mágica." },
+      { "id": "investidura_maestro_cadenas", "nombre": "Investidura del maestro de cadenas", "nivel": 5, "requiere": "pacto_cadena", "texto": "Tu familiar gana velocidad de vuelo o de nado de 40 pies; puedes ordenarle Atacar como acción adicional; su daño contundente, perforante o cortante puede ser necrótico o radiante; usa tu CD de conjuros; y con tu reacción puedes darle resistencia al daño que reciba." },
+      { "id": "lecciones_primigenios", "nombre": "Lecciones de los primigenios", "nivel": 2, "repetible": true, "texto": "Ganas una dote de origen a tu elección (una distinta cada vez)." },
+      { "id": "bebevidas", "nombre": "Bebevidas", "nivel": 9, "requiere": "pacto_hoja", "texto": "Una vez por turno, al impactar con tu arma de pacto, haces 1d6 de daño necrótico, psíquico o radiante extra y puedes gastar un dado de golpe para curarte su resultado + mod. de Constitución (mínimo 1)." },
+      { "id": "mascara_muchos_rostros", "nombre": "Máscara de muchos rostros", "nivel": 2, "texto": "Puedes lanzar Disfrazarse sin gastar espacio.", "conjuroLibre": "disguise-self" },
+      { "id": "maestro_formas", "nombre": "Maestro de las mil formas", "nivel": 5, "texto": "Puedes lanzar Alterar el propio aspecto sin gastar espacio.", "conjuroLibre": "alter-self" },
+      { "id": "visiones_brumosas", "nombre": "Visiones brumosas", "nivel": 2, "texto": "Puedes lanzar Imagen silenciosa sin gastar espacio.", "conjuroLibre": "silent-image" },
+      { "id": "uno_con_sombras", "nombre": "Uno con las sombras", "nivel": 5, "texto": "En luz tenue u oscuridad, puedes lanzarte Invisibilidad sin gastar espacio.", "conjuroLibre": "invisibility" },
+      { "id": "salto_sobrenatural", "nombre": "Salto de otro mundo", "nivel": 2, "texto": "Puedes lanzarte Salto sin gastar espacio.", "conjuroLibre": "jump" },
+      { "id": "pacto_hoja", "nombre": "Pacto de la hoja", "texto": "Como acción adicional conjuras un arma de pacto cuerpo a cuerpo sencilla o marcial, o te vinculas a un arma mágica que toques (si nadie más está sintonizado ni vinculado). Eres competente con ella y puedes usarla como foco. Al atacar con ella puedes usar Carisma para ataque y daño, y su daño puede ser necrótico, psíquico o radiante. El vínculo termina si repites la acción adicional, si el arma pasa 1 minuto a más de 5 pies de ti o si mueres." },
+      { "id": "pacto_cadena", "nombre": "Pacto de la cadena", "texto": "Aprendes Encontrar familiar y puedes lanzarlo como acción mágica sin gastar espacio. Puedes elegir formas especiales: diablillo, seudodragón, quasit, esqueleto, esfinge de las maravillas, duendecillo o serpiente venenosa. Al usar la acción de Atacar puedes renunciar a un ataque para que tu familiar ataque con su reacción.", "conjuroLibre": "find-familiar" },
+      { "id": "pacto_tomo", "nombre": "Pacto del tomo", "texto": "Al terminar un descanso corto o largo conjuras un Libro de las sombras. Eliges tres trucos y dos conjuros de nivel 1 con la etiqueta Ritual de cualquier lista (que no tengas preparados): mientras lleves el libro los tienes preparados como conjuros de brujo. Puedes usarlo como foco." },
+      { "id": "explosion_repulsora", "nombre": "Explosión repulsora", "nivel": 2, "requiere": "truco_ataque", "repetible": true, "texto": "Eliges un truco de brujo que requiera tirada de ataque: al impactar a una criatura Grande o menor puedes empujarla hasta 10 pies en línea recta." },
+      { "id": "hoja_sedienta", "nombre": "Hoja sedienta", "nivel": 5, "requiere": "pacto_hoja", "texto": "Ganas Ataque adicional solo con tu arma de pacto: atacas dos veces al usar la acción de Atacar." },
+      { "id": "visiones_reinos_lejanos", "nombre": "Visiones de reinos lejanos", "nivel": 9, "texto": "Puedes lanzar Ojo arcano sin gastar espacio.", "conjuroLibre": "arcane-eye" },
+      { "id": "susurros_tumba", "nombre": "Susurros de la tumba", "nivel": 7, "texto": "Puedes lanzar Hablar con los muertos sin gastar espacio.", "conjuroLibre": "speak-with-dead" },
+      { "id": "vista_bruja", "nombre": "Vista de bruja", "nivel": 15, "texto": "Tienes visión verdadera a 30 pies." }
+    ]
+  },
+  "subclases": [
+    {
+      "id": "infernal",
+      "nombre": "Patrón Infernal",
+      "en": "Fiend Patron",
+      "resumen": "Pacto con los planos inferiores: fuego, suerte robada al destino y vida que se alimenta de cada enemigo caído.",
+      "rasgos": [
+        {
+          "nombre": "Bendición del oscuro",
+          "nivel": 3,
+          "texto": "Cuando reduces a un enemigo a 0 PG, o alguien lo hace a 10 pies de ti, ganas PG temporales iguales a tu mod. de Carisma + tu nivel de brujo (mínimo 1)."
+        },
+        {
+          "nombre": "Conjuros infernales",
+          "nivel": 3,
+          "texto": "Siempre tienes preparados: Manos ardientes, Orden imperiosa, Rayo abrasador, Sugestión (nivel 3); Bola de fuego, Nube apestosa (5); Escudo de fuego, Muro de fuego (7); Geas, Plaga de insectos (9).",
+          "efectos": [
+            { "tipo": "conjuros_siempre", "nivel": 3, "conjuros": ["burning-hands", "command", "scorching-ray", "suggestion"] },
+            { "tipo": "conjuros_siempre", "nivel": 5, "conjuros": ["fireball", "stinking-cloud"] },
+            { "tipo": "conjuros_siempre", "nivel": 7, "conjuros": ["fire-shield", "wall-of-fire"] },
+            { "tipo": "conjuros_siempre", "nivel": 9, "conjuros": ["geas", "insect-plague"] }
+          ]
+        },
+        {
+          "nombre": "Suerte del oscuro",
+          "nivel": 6,
+          "usos": "car_min1",
+          "recarga": "largo",
+          "icono": "llama",
+          "texto": "Al hacer una prueba de característica o una salvación, puedes sumar 1d10 después de ver la tirada (una vez por tirada). Usos: tu modificador de Carisma (mínimo 1) por descanso largo."
+        },
+        {
+          "nombre": "Resistencia infernal",
+          "nivel": 10,
+          "texto": "Al terminar un descanso corto o largo eliges un tipo de daño (salvo fuerza): tienes resistencia a él hasta que elijas otro."
+        },
+        {
+          "nombre": "Arrojar al infierno",
+          "nivel": 14,
+          "usos": 1,
+          "recarga": "largo",
+          "icono": "llama",
+          "texto": "Una vez por turno, al impactar con un ataque, el objetivo hace una salvación de Carisma contra tu CD de conjuros o desaparece a través de los planos inferiores: recibe 8d10 de daño psíquico (si no es infernal) y queda Incapacitado hasta el final de tu siguiente turno, cuando vuelve. Una vez por descanso largo, o gastando un espacio de pacto."
+        }
+      ]
+    }
+  ]
+}

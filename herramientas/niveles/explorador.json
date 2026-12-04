@@ -1,0 +1,144 @@
+{
+  "id": "explorador",
+  "fuente": "SRD 5.2.1 págs. 57–61",
+  "rasgos": [
+    {
+      "nombre": "Lanzamiento de conjuros",
+      "nivel": 1,
+      "texto": "Lanzas conjuros de explorador usando Sabiduría. Preparas {preparados} conjuros de los niveles para los que tienes espacios; recuperas los espacios con un descanso largo. Al terminar un descanso largo puedes cambiar un conjuro preparado. Puedes usar un foco druídico."
+    },
+    {
+      "nombre": "Enemigo predilecto",
+      "nivel": 1,
+      "usos": "prog:enemigoPredilecto",
+      "recarga": "largo",
+      "icono": "diana",
+      "texto": "Siempre tienes preparado Marca del cazador y puedes lanzarlo {enemigoPredilecto} veces sin gastar espacio de conjuro; recuperas esos usos con un descanso largo."
+    },
+    {
+      "nombre": "Explorador hábil",
+      "nivel": 2,
+      "eleccion": "explorador_habil",
+      "texto": "Ganas pericia en una habilidad en la que seas competente y aprendes dos idiomas a tu elección."
+    },
+    {
+      "nombre": "Estilo de combate",
+      "nivel": 2,
+      "eleccion": "estilo_explorador",
+      "texto": "Ganas una dote de estilo de combate. En su lugar puedes elegir Guerrero druídico: aprendes dos trucos de druida (se recomiendan Guía y Destello estelar) que cuentan como conjuros de explorador con Sabiduría; al subir de nivel puedes cambiar uno."
+    },
+    {
+      "nombre": "Ataque adicional",
+      "nivel": 5,
+      "texto": "Cuando usas la acción de Atacar en tu turno, atacas dos veces en lugar de una."
+    },
+    {
+      "nombre": "Errante",
+      "nivel": 6,
+      "texto": "Tu velocidad aumenta 10 pies si no llevas armadura pesada, y tienes velocidad de trepar y de nadar iguales a tu velocidad.",
+      "efectos": [{ "tipo": "velocidad", "valor": 10, "condicion": "sin_armadura_pesada" }]
+    },
+    {
+      "nombre": "Pericia",
+      "nivel": 9,
+      "eleccion": "pericia_explorador_9",
+      "texto": "Ganas pericia en dos habilidades en las que seas competente y aún no tengas pericia."
+    },
+    {
+      "nombre": "Incansable",
+      "nivel": 10,
+      "usos": "sab_min1",
+      "recarga": "largo",
+      "texto": "Como acción mágica, te das 1d8 + mod. de Sabiduría PG temporales (mínimo 1); usos: tu modificador de Sabiduría (mínimo 1) por descanso largo. Además, al terminar un descanso corto tu Agotamiento baja 1 nivel."
+    },
+    {
+      "nombre": "Cazador implacable",
+      "nivel": 13,
+      "texto": "Recibir daño no rompe tu concentración en Marca del cazador."
+    },
+    {
+      "nombre": "Velo de la naturaleza",
+      "nivel": 14,
+      "usos": "sab_min1",
+      "recarga": "largo",
+      "icono": "hoja",
+      "texto": "Como acción adicional, te vuelves Invisible hasta el final de tu siguiente turno. Usos: tu modificador de Sabiduría (mínimo 1) por descanso largo."
+    },
+    {
+      "nombre": "Cazador preciso",
+      "nivel": 17,
+      "texto": "Tienes ventaja en las tiradas de ataque contra la criatura marcada por tu Marca del cazador."
+    },
+    {
+      "nombre": "Sentidos salvajes",
+      "nivel": 18,
+      "texto": "Tienes vista ciega a 30 pies."
+    },
+    {
+      "nombre": "Asesino de enemigos",
+      "nivel": 20,
+      "texto": "El dado de daño de tu Marca del cazador es d10 en lugar de d6."
+    }
+  ],
+  "alSubir": [
+    { "nivel": 2, "tipo": "pericia", "id": "explorador_habil", "cantidad": 1 },
+    { "nivel": 2, "tipo": "idiomas", "id": "explorador_habil_idiomas", "cantidad": 2 },
+    { "nivel": 2, "tipo": "dote_estilo", "id": "estilo_explorador", "opcionesExtra": [
+      { "id": "guerrero_druidico", "nombre": "Guerrero druídico", "trucos": 2, "lista": "druida", "recomendados": ["guidance", "starry-wisp"] }
+    ] },
+    { "nivel": 3, "tipo": "subclase" },
+    { "nivel": 4, "tipo": "dote" },
+    { "nivel": 8, "tipo": "dote" },
+    { "nivel": 9, "tipo": "pericia", "id": "pericia_explorador_9", "cantidad": 2 },
+    { "nivel": 12, "tipo": "dote" },
+    { "nivel": 16, "tipo": "dote" },
+    { "nivel": 19, "tipo": "dote_epica", "recomendada": "don_viaje_dimensional" }
+  ],
+  "subclases": [
+    {
+      "id": "cazador",
+      "nombre": "Cazador",
+      "en": "Hunter",
+      "resumen": "Protector de la naturaleza que acecha a su presa: conoce sus debilidades, castiga a grupos o a gigantes y se defiende de hordas.",
+      "rasgos": [
+        {
+          "nombre": "Saber del cazador",
+          "nivel": 3,
+          "texto": "Mientras una criatura está marcada por tu Marca del cazador, sabes si tiene inmunidades, resistencias o vulnerabilidades, y cuáles son."
+        },
+        {
+          "nombre": "Presa del cazador",
+          "nivel": 3,
+          "eleccion": "presa_cazador",
+          "texto": "Eliges una opción y puedes cambiarla al terminar un descanso corto o largo. Asesino de colosos: una vez por turno, al impactar con un arma a una criatura que no tenga todos sus PG, añades 1d8 de daño. Rompehordas: una vez en cada uno de tus turnos, al atacar con un arma puedes hacer otro ataque con la misma arma contra otra criatura a 5 pies del objetivo original, dentro del alcance, a la que no hayas atacado este turno."
+        },
+        {
+          "nombre": "Tácticas defensivas",
+          "nivel": 7,
+          "eleccion": "tacticas_defensivas",
+          "texto": "Eliges una opción y puedes cambiarla al terminar un descanso corto o largo. Escapar de la horda: los ataques de oportunidad contra ti tienen desventaja. Defensa contra ataques múltiples: cuando una criatura te impacta, tiene desventaja en sus demás ataques contra ti este turno."
+        },
+        {
+          "nombre": "Presa del cazador superior",
+          "nivel": 11,
+          "texto": "Una vez por turno, al dañar a una criatura marcada por tu Marca del cazador, puedes hacer también el daño extra del conjuro a otra criatura que veas a 30 pies de la primera."
+        },
+        {
+          "nombre": "Defensa del cazador superior",
+          "nivel": 15,
+          "texto": "Cuando recibes daño, puedes usar tu reacción para tener resistencia a ese daño y a cualquier otro del mismo tipo hasta el final del turno."
+        }
+      ],
+      "alSubir": [
+        { "nivel": 3, "tipo": "opcion", "id": "presa_cazador", "cambiable": "descanso", "opciones": [
+          { "id": "asesino_colosos", "nombre": "Asesino de colosos" },
+          { "id": "rompehordas", "nombre": "Rompehordas" }
+        ] },
+        { "nivel": 7, "tipo": "opcion", "id": "tacticas_defensivas", "cambiable": "descanso", "opciones": [
+          { "id": "escapar_horda", "nombre": "Escapar de la horda" },
+          { "id": "defensa_multiples", "nombre": "Defensa contra ataques múltiples" }
+        ] }
+      ]
+    }
+  ]
+}

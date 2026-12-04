@@ -1,0 +1,129 @@
+{
+  "id": "guerrero",
+  "fuente": "SRD 5.2.1 págs. 47–49",
+  "progresion": {
+    "oleadaAccion": [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2],
+    "indomable": [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]
+  },
+  "rasgos": [
+    {
+      "nombre": "Nuevas energías",
+      "nivel": 1,
+      "usos": "prog:nuevasEnergias",
+      "recarga": "corto1_largo",
+      "icono": "corazon",
+      "texto": "Como acción adicional, recuperas 1d10 + tu nivel de guerrero en PG ({nuevasEnergias} usos; recuperas 1 con descanso corto y todos con descanso largo)."
+    },
+    {
+      "nombre": "Maestría con armas",
+      "nivel": 1,
+      "texto": "Puedes usar la propiedad de maestría de {maestrias} tipos de armas sencillas o marciales. Al terminar un descanso largo puedes cambiar una de ellas."
+    },
+    {
+      "nombre": "Oleada de acción",
+      "nivel": 2,
+      "usos": "prog:oleadaAccion",
+      "recarga": "corto",
+      "icono": "rayo",
+      "texto": "En tu turno puedes realizar una acción adicional (que no sea la acción mágica). Se recupera con un descanso corto o largo. Desde el nivel 17 tienes dos usos, pero solo uno por turno."
+    },
+    {
+      "nombre": "Mente táctica",
+      "nivel": 2,
+      "texto": "Cuando fallas una prueba de característica, puedes gastar un uso de Nuevas energías para tirar 1d10 y sumarlo a la prueba en lugar de curarte. Si aun así fallas, no se gasta el uso."
+    },
+    {
+      "nombre": "Ataque adicional",
+      "nivel": 5,
+      "texto": "Cuando usas la acción de Atacar en tu turno, atacas dos veces en lugar de una."
+    },
+    {
+      "nombre": "Cambio táctico",
+      "nivel": 5,
+      "texto": "Cuando activas Nuevas energías con una acción adicional, puedes moverte hasta la mitad de tu velocidad sin provocar ataques de oportunidad."
+    },
+    {
+      "nombre": "Indomable",
+      "nivel": 9,
+      "usos": "prog:indomable",
+      "recarga": "largo",
+      "texto": "Si fallas una salvación, puedes repetirla sumando tu nivel de guerrero; debes usar la nueva tirada ({indomable} usos por descanso largo)."
+    },
+    {
+      "nombre": "Maestro táctico",
+      "nivel": 9,
+      "texto": "Al atacar con un arma cuya maestría puedes usar, puedes cambiar esa propiedad por Empujar, Debilitar o Ralentizar para ese ataque."
+    },
+    {
+      "nombre": "Dos ataques adicionales",
+      "nivel": 11,
+      "texto": "Cuando usas la acción de Atacar en tu turno, atacas tres veces en lugar de una."
+    },
+    {
+      "nombre": "Ataques estudiados",
+      "nivel": 13,
+      "texto": "Si fallas un ataque contra una criatura, tienes ventaja en tu siguiente ataque contra ella antes del final de tu siguiente turno."
+    },
+    {
+      "nombre": "Tres ataques adicionales",
+      "nivel": 20,
+      "texto": "Cuando usas la acción de Atacar en tu turno, atacas cuatro veces en lugar de una."
+    }
+  ],
+  "alSubir": [
+    { "nivel": 3, "tipo": "subclase" },
+    { "nivel": 4, "tipo": "dote" },
+    { "nivel": 6, "tipo": "dote" },
+    { "nivel": 8, "tipo": "dote" },
+    { "nivel": 12, "tipo": "dote" },
+    { "nivel": 14, "tipo": "dote" },
+    { "nivel": 16, "tipo": "dote" },
+    { "nivel": 19, "tipo": "dote_epica", "recomendada": "don_destreza_combate" }
+  ],
+  "subclases": [
+    {
+      "id": "campeon",
+      "nombre": "Campeón",
+      "en": "Champion",
+      "resumen": "Excelencia física pura: críticos más fáciles, inspiración heroica constante y casi imposible de tumbar.",
+      "rasgos": [
+        {
+          "nombre": "Crítico mejorado",
+          "nivel": 3,
+          "texto": "Tus ataques con armas y sin armas son crítico con 19 o 20 en el d20.",
+          "efectos": [{ "tipo": "critico", "desde": 19 }]
+        },
+        {
+          "nombre": "Atleta notable",
+          "nivel": 3,
+          "texto": "Tienes ventaja en iniciativa y en pruebas de Fuerza (Atletismo). Justo después de hacer un crítico puedes moverte hasta la mitad de tu velocidad sin provocar ataques de oportunidad."
+        },
+        {
+          "nombre": "Estilo de combate adicional",
+          "nivel": 7,
+          "eleccion": "estilo_combate_2",
+          "texto": "Ganas otra dote de estilo de combate a tu elección."
+        },
+        {
+          "nombre": "Guerrero heroico",
+          "nivel": 10,
+          "texto": "Durante un combate, si empiezas tu turno sin Inspiración heroica, te la das."
+        },
+        {
+          "nombre": "Crítico superior",
+          "nivel": 15,
+          "texto": "Tus ataques con armas y sin armas son crítico con 18 a 20 en el d20.",
+          "efectos": [{ "tipo": "critico", "desde": 18 }]
+        },
+        {
+          "nombre": "Superviviente",
+          "nivel": 18,
+          "texto": "Desafiar a la muerte: ventaja en las salvaciones de muerte, y un 18–20 cuenta como un 20. Recuperación heroica: al inicio de cada turno, si estás Maltrecho y tienes al menos 1 PG, recuperas 5 + tu modificador de Constitución."
+        }
+      ],
+      "alSubir": [
+        { "nivel": 7, "tipo": "dote_estilo", "id": "estilo_combate_2" }
+      ]
+    }
+  ]
+}

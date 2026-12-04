@@ -31,12 +31,19 @@ Product decisions, user flows, data model and visual identity live in the claude
 - `js/vivo.js` live updates: `escuchar(ref, alCambiar, elegir)` (onSnapshot that skips the first answer and
   own pending writes, fires only when `elegir(datos)` changes), `refrescarVista(vista)` (re-render keeping scroll;
   if a form is being typed, shows the floating "Hay cambios nuevos · Actualizar" button instead), `firmaDe`.
-- `js/reglas.js` the rules engine: `calcular(srd, hoja)` derives everything; `construirAutomatico` builds a level 1
-  character. `js/encuesta.js` the 8-question class survey. `js/srd.js` loads `datos/srd/*.json`.
+- `js/reglas.js` the rules engine: `calcular(srd, hoja)` derives everything (level-aware: features by level,
+  `{placeholders}` and `usos: "prog:<column>"` filled from the class table, subclass, feats and level-up picks);
+  `construirAutomatico` builds a level 1 character. `js/encuesta.js` the 8-question class survey.
+  `js/srd.js` loads `datos/srd/*.json` and merges `niveles.json` into the classes (`fusionarNiveles`).
+- `js/subida.js` level-up logic: `pasosNivel` (what to choose at level n), `sugerir`, `aplicarNivel`,
+  `nivelesPendientes`. `js/vistas/subida.js` the assistant screen, opened from a banner on the playable sheet.
 - `js/vistas/`: `inicio.js`, `jugador.js`, `creador.js` (wizard, draft in localStorage), `personajes.js`,
   `hoja.js` (sheet HTML, in-play controls, `montarHojaJugable` → returns `{ recibir(nueva) }`), `dm.js`.
-- `datos/srd/` static SRD JSON (12 classes level 1 only, 9 species, 4 backgrounds, 339 spells, equipment, rules).
-  `herramientas/` Python scripts that generated it from the SRD PDF.
+- `datos/srd/` static SRD JSON (12 classes, 9 species, 4 backgrounds, 339 spells, equipment, rules; feats incl.
+  general and epic boons in `origenes.json`). `niveles.json` = level 1–20 features, `alSubir` choices, catalogs
+  (metamagic, invocations) and the SRD subclass per class; it is **generated**: edit `herramientas/niveles/<clase>.json`
+  (readable, Spanish, distances in feet only) and run `python3 herramientas/generar_niveles.py` (validates spell/skill
+  ids and placeholders). `herramientas/` also has the scripts that built the rest from the SRD PDF.
 
 ## Data model essentials
 - `characters/{id}`: owner's personal copy `{ownerUid, name, sheet, campaigns:[{campaignId, campaignName, sheetId, mode}]}`.
@@ -48,16 +55,22 @@ Product decisions, user flows, data model and visual identity live in the claude
   Never store derived values.
 - **Campaign sheet saves** go only through `guardarHojaCampana`: a transaction re-reads the stored sheet, applies
   only the top-level sections this edit changed, and writes a history doc whose `antes`/`despues` match exactly
-  (the rules check this). Players may only change `estado`, `inventario`, `historia`.
+  (the rules check this). Players may only change `estado`, `inventario`, `historia`, and inside `elecciones` only
+  `porNivel`, `trucos`, `conjuros`, `libro`, `maestrias` (level-up picks; flagged as an alert for the DM).
+- Level-up picks: `elecciones.porNivel[n][alSubir.id || alSubir.tipo]` (subclass in `porNivel[3].subclase`, or forced
+  by the DM in `identidad.subclase`). Feats: `{ id, mejoras: { car: n } }`.
 - Run every write through `limpiar()` (Firestore rejects `undefined`).
 
 ## Rules of the product
 - Rules suggest, never block: every value can be Rules / Roll / Custom.
 - The player owns the character; each DM decides what enters their campaign.
 - Mobile first. Pentagrams (★ style from the Astra logo) are the toggle/slot indicator, including heroic inspiration.
+  Class resources use their own icon (`icono` on the feature: llama, luz, nota, espiral, chispa, hoja, mano, corazon,
+  rayo, diana, libro; colours in `.icono-*`); pools above 8 show as a − n/N + counter.
 
 ## Tests (run both before every push)
-- `node pruebas/motor.test.mjs`: 432 class/species/background combinations through the engine.
+- `node pruebas/motor.test.mjs`: 432 class/species/background combinations through the engine, plus every class
+  levelled 1→20 with the assistant's suggested picks.
 - `cd pruebas/simulacion && python3 prueba_flujo.py`: whole player + DM flow in headless Chromium
   (`/opt/pw-browsers`), with in-memory Firebase stubs in `pruebas/simulacion/`. The stub enforces the campaign
   history rule and polls for `onSnapshot`; other security rules are **not** tested. When adding a Firestore

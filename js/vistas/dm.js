@@ -344,7 +344,7 @@ export async function vistaHojaDM(vista, cid, sid) {
     const alertas = historial.filter(x => x.alert).length;
     return `
       <h2>Historial de cambios ${alertas ? `<span class="insignia">${alertas}</span>` : ""}</h2>
-      <p class="nota">Cada cambio queda registrado y nadie puede borrarlo. Las alertas marcan oro u objetos que aumentaron sin pasar por ti.</p>
+      <p class="nota">Cada cambio queda registrado y nadie puede borrarlo. Las alertas marcan oro u objetos que aumentaron sin pasar por ti, y las elecciones de subida de nivel que hizo el jugador.</p>
       ${historial.length ? `<ul class="lista historial">${historial.slice(0, 40).map(x => `
         <li class="${x.alert ? "con-alerta" : ""}">
           <div><strong>${esc(x.byName || "")}</strong> <small>${esc(TIPOS[x.kind] || x.kind)} · ${esc(fechaHora(x.at))}</small>

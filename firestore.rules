@@ -115,15 +115,23 @@ service cloud.firestore {
           && request.resource.data.status == 'pendiente'
           && isMember(cid);
         allow read: if signedIn() && (resource.data.ownerUid == me() || isDm(cid));
-        // The DM edits anything. The owner can only change the in-play state, inventory and story
-        // (everything else is locked), and never the status, mode or owner.
+        // Level-up choices: inside "elecciones" the owner may only touch the per-level picks and the lists they add to
+        // (cantrips, prepared spells, spellbook, weapon masteries). Creation choices stay locked.
+        function soloEleccionesDeNivel() {
+          return !request.resource.data.sheet.diff(resource.data.sheet).affectedKeys().hasAny(['elecciones'])
+            || request.resource.data.sheet.elecciones.diff(resource.data.sheet.elecciones).affectedKeys()
+                 .hasOnly(['porNivel', 'trucos', 'conjuros', 'libro', 'maestrias']);
+        }
+        // The DM edits anything. The owner can only change the in-play state, inventory, story and level-up
+        // choices (everything else is locked), and never the status, mode or owner.
         allow update: if signedIn() && conHistorial() && (
           isDm(cid)
           || (resource.data.ownerUid == me()
             && request.resource.data.ownerUid == me()
             && request.resource.data.status == resource.data.status
             && request.resource.data.mode == resource.data.mode
-            && request.resource.data.sheet.diff(resource.data.sheet).affectedKeys().hasOnly(['estado', 'inventario', 'historia']))
+            && request.resource.data.sheet.diff(resource.data.sheet).affectedKeys().hasOnly(['estado', 'inventario', 'historia', 'elecciones'])
+            && soloEleccionesDeNivel())
         );
         allow delete: if signedIn() && isDm(cid);
 

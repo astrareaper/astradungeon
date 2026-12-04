@@ -1,0 +1,111 @@
+{
+  "id": "bardo",
+  "fuente": "SRD 5.2.1 págs. 31–36",
+  "rasgos": [
+    {
+      "nombre": "Inspiración de bardo",
+      "nivel": 1,
+      "usos": "car_min1",
+      "recarga": "largo",
+      "recargaPorNivel": { "5": "corto" },
+      "icono": "nota",
+      "texto": "Como acción adicional, inspiras a otra criatura a 60 pies que pueda verte u oírte: gana un dado de Inspiración de bardo ({dadoInspiracion}). Durante la siguiente hora, cuando falle una prueba d20, puede tirar ese dado y sumarlo, quizá convirtiendo el fallo en éxito. Una criatura solo puede tener un dado a la vez. Usos: tu modificador de Carisma (mínimo 1)."
+    },
+    {
+      "nombre": "Lanzamiento de conjuros",
+      "nivel": 1,
+      "texto": "Lanzas conjuros de bardo usando Carisma. Conoces {trucos} trucos y preparas {preparados} conjuros de los niveles para los que tienes espacios; recuperas los espacios con un descanso largo. Cada vez que subes de nivel puedes cambiar un truco y un conjuro preparado por otros de la lista de bardo. Puedes usar un instrumento musical como foco."
+    },
+    {
+      "nombre": "Pericia",
+      "nivel": 2,
+      "eleccion": "pericia_bardo_2",
+      "texto": "Ganas pericia en dos habilidades en las que seas competente (se recomiendan Interpretación y Persuasión). En el nivel 9 ganas pericia en dos más."
+    },
+    {
+      "nombre": "Aprendiz de todo",
+      "nivel": 2,
+      "texto": "Sumas la mitad de tu bonificador de competencia (redondeando hacia abajo) a las pruebas de característica con habilidades en las que no eres competente y que no usan ya tu bonificador.",
+      "efectos": [{ "tipo": "medio_competencia" }]
+    },
+    {
+      "nombre": "Fuente de inspiración",
+      "nivel": 5,
+      "texto": "Recuperas todos los usos de Inspiración de bardo con un descanso corto o largo. Además, puedes gastar un espacio de conjuro (sin acción) para recuperar un uso."
+    },
+    {
+      "nombre": "Contraencanto",
+      "nivel": 7,
+      "texto": "Si tú o una criatura a 30 pies falla una salvación contra un efecto que causa Encantado o Asustado, puedes usar tu reacción para que repita la tirada con ventaja."
+    },
+    {
+      "nombre": "Pericia adicional",
+      "nivel": 9,
+      "eleccion": "pericia_bardo_9",
+      "texto": "Ganas pericia en dos habilidades más en las que seas competente."
+    },
+    {
+      "nombre": "Secretos mágicos",
+      "nivel": 10,
+      "texto": "Cada vez que aumenta tu número de conjuros preparados (incluido este nivel), puedes elegir los nuevos de las listas de bardo, clérigo, druida o mago, y cuentan como conjuros de bardo. También puedes usar esas listas al cambiar un conjuro preparado.",
+      "efectos": [{ "tipo": "listas_extra", "listas": ["clerigo", "druida", "mago"] }]
+    },
+    {
+      "nombre": "Inspiración superior",
+      "nivel": 18,
+      "texto": "Al tirar iniciativa, si te quedan menos de dos usos de Inspiración de bardo, recuperas hasta tener dos."
+    },
+    {
+      "nombre": "Palabras de la creación",
+      "nivel": 20,
+      "texto": "Siempre tienes preparados Palabra de poder: sanar y Palabra de poder: matar. Al lanzar cualquiera de ellos puedes elegir una segunda criatura a 10 pies o menos del primer objetivo.",
+      "efectos": [{ "tipo": "conjuros_siempre", "conjuros": ["power-word-heal", "power-word-kill"] }]
+    }
+  ],
+  "alSubir": [
+    { "nivel": 2, "tipo": "pericia", "id": "pericia_bardo_2", "cantidad": 2, "recomendadas": ["interpretacion", "persuasion"] },
+    { "nivel": 3, "tipo": "subclase" },
+    { "nivel": 4, "tipo": "dote" },
+    { "nivel": 8, "tipo": "dote" },
+    { "nivel": 9, "tipo": "pericia", "id": "pericia_bardo_9", "cantidad": 2 },
+    { "nivel": 12, "tipo": "dote" },
+    { "nivel": 16, "tipo": "dote" },
+    { "nivel": 19, "tipo": "dote_epica", "recomendada": "don_recuerdo_conjuros" }
+  ],
+  "subclases": [
+    {
+      "id": "conocimiento",
+      "nombre": "Colegio del Conocimiento",
+      "en": "College of Lore",
+      "resumen": "Coleccionista de secretos y magia de muchas tradiciones: más habilidades, conjuros de otras listas y palabras que sabotean al enemigo.",
+      "rasgos": [
+        {
+          "nombre": "Competencias adicionales",
+          "nivel": 3,
+          "eleccion": "conocimiento_habilidades",
+          "texto": "Ganas competencia en tres habilidades a tu elección."
+        },
+        {
+          "nombre": "Palabras cortantes",
+          "nivel": 3,
+          "texto": "Cuando una criatura que ves a 60 pies hace una tirada de daño o tiene éxito en una prueba de característica o tirada de ataque, puedes usar tu reacción y gastar un uso de Inspiración de bardo: tira el dado ({dadoInspiracion}) y resta el resultado a su tirada, reduciendo el daño o convirtiendo el éxito en fallo."
+        },
+        {
+          "nombre": "Descubrimientos mágicos",
+          "nivel": 6,
+          "eleccion": "descubrimientos_magicos",
+          "texto": "Aprendes dos conjuros de las listas de clérigo, druida o mago (trucos o de niveles para los que tengas espacios). Siempre los tienes preparados y, al subir de nivel de bardo, puedes cambiar uno por otro que cumpla estos requisitos."
+        },
+        {
+          "nombre": "Habilidad sin igual",
+          "nivel": 14,
+          "texto": "Cuando fallas una prueba de característica o tirada de ataque, puedes gastar un uso de Inspiración de bardo: tira el dado y súmalo al d20. Si aun así fallas, no se gasta."
+        }
+      ],
+      "alSubir": [
+        { "nivel": 3, "tipo": "habilidad", "id": "conocimiento_habilidades", "cantidad": 3, "de": "todas" },
+        { "nivel": 6, "tipo": "conjuros_extra", "id": "descubrimientos_magicos", "cantidad": 2, "listas": ["clerigo", "druida", "mago"], "siemprePreparados": true }
+      ]
+    }
+  ]
+}

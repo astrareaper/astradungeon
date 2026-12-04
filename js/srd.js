@@ -1,7 +1,7 @@
 // Loads the static SRD data files once and indexes them by id.
 let cache = null;
 
-const ARCHIVOS = ["clases", "origenes", "conjuros", "equipo", "reglas"];
+const ARCHIVOS = ["clases", "origenes", "conjuros", "equipo", "reglas", "niveles"];
 
 export async function cargarSrd(base = "datos/srd/") {
   if (cache) return cache;
@@ -10,14 +10,15 @@ export async function cargarSrd(base = "datos/srd/") {
     if (!r.ok) throw new Error(`No se pudo cargar ${nombre}.json`);
     return r.json();
   };
-  const [clases, origenes, conjuros, equipo, reglas] = await Promise.all(ARCHIVOS.map(leer));
-  cache = indexar({ clases, origenes, conjuros, equipo, reglas });
+  const [clases, origenes, conjuros, equipo, reglas, niveles] = await Promise.all(ARCHIVOS.map(leer));
+  cache = indexar({ clases, origenes, conjuros, equipo, reglas, niveles });
   return cache;
 }
 
 // Also used by the tests in node, which pass already-parsed JSON.
-export function indexar({ clases, origenes, conjuros, equipo, reglas }) {
+export function indexar({ clases, origenes, conjuros, equipo, reglas, niveles }) {
   const porId = (lista) => Object.fromEntries(lista.map(x => [x.id, x]));
+  if (niveles) clases = { ...clases, clases: clases.clases.map(c => fusionarNiveles(c, niveles.clases[c.id])) };
   const objetos = {};
   for (const grupo of ["armas", "armaduras", "paquetes", "objetos", "herramientas"]) {
     for (const o of equipo[grupo]) objetos[o.id] = o;
@@ -42,5 +43,19 @@ export function indexar({ clases, origenes, conjuros, equipo, reglas }) {
     listaHabilidades: reglas.habilidades,
     idiomas: reglas.idiomas,
     reglas
+  };
+}
+
+// Merges a class's level 2-20 data (datos/srd/niveles.json) into its level-1 entry from clases.json.
+// A feature with the same name and level replaces the level-1 one; the rest is appended in level order.
+export function fusionarNiveles(clase, extra) {
+  if (!extra) return { ...clase, alSubir: [], subclases: [], catalogos: {} };
+  const rasgos = clase.rasgos.map(r => extra.rasgos.find(x => x.nombre === r.nombre && (x.nivel || 1) === (r.nivel || 1)) || r);
+  for (const r of extra.rasgos) if (!rasgos.includes(r)) rasgos.push(r);
+  rasgos.sort((a, b) => (a.nivel || 1) - (b.nivel || 1));
+  return {
+    ...clase, rasgos,
+    progresion: { ...clase.progresion, ...(extra.progresion || {}) },
+    alSubir: extra.alSubir || [], subclases: extra.subclases || [], catalogos: extra.catalogos || {}
   };
 }

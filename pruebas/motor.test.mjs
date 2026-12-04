@@ -3,9 +3,10 @@
 import { readFileSync } from "node:fs";
 import { indexar } from "../js/srd.js";
 import { construirAutomatico, calcular, cambiarPaquete } from "../js/reglas.js";
+import { sugerir, aplicarNivel, nivelesPendientes } from "../js/subida.js";
 
 const leer = (n) => JSON.parse(readFileSync(new URL(`../datos/srd/${n}.json`, import.meta.url)));
-const srd = indexar({ clases: leer("clases"), origenes: leer("origenes"), conjuros: leer("conjuros"), equipo: leer("equipo"), reglas: leer("reglas") });
+const srd = indexar({ clases: leer("clases"), origenes: leer("origenes"), conjuros: leer("conjuros"), equipo: leer("equipo"), reglas: leer("reglas"), niveles: leer("niveles") });
 
 let n = 0, errores = [];
 for (const c of srd.listaClases) for (const e of srd.listaEspecies) for (const t of srd.listaTrasfondos) {
@@ -47,3 +48,27 @@ for (const ej of [{ clase: "guerrero", especie: "enano", trasfondo: "soldado" },
   r.magia.otros.forEach(o => console.log("  otros:", o.fuente, o.trucos.join(","), o.conjuros.join(",")));
   console.log("  dotes:", h.elecciones.dotes.map(d => d.id + (d.habilidades ? "(" + d.habilidades + ")" : "")).join(", "), "| idiomas:", h.elecciones.idiomas.join(", "), "| oro", h.inventario.oro);
 }
+
+// Level every class from 1 to 20 with the assistant's suggested picks and check the result.
+let erroresNivel = [];
+for (const c of srd.listaClases) {
+  let hoja = construirAutomatico(srd, { clase: c.id, especie: "humano", trasfondo: "soldado" });
+  try {
+    for (let n = 2; n <= 20; n++) {
+      hoja.identidad.nivel = n;
+      hoja = aplicarNivel(srd, hoja, n, sugerir(srd, hoja, n));
+      const r = calcular(srd, hoja);
+      for (const x of r.rasgos) if (/\{\w+\}/.test(x.texto)) erroresNivel.push(`${c.id} ${n}: placeholder in ${x.nombre}`);
+      for (const x of r.rasgos) if (x.usos != null && !(x.usos >= 1)) erroresNivel.push(`${c.id} ${n}: ${x.nombre} uses ${x.usos}`);
+      for (const k of Object.keys(r.caracteristicas)) if (r.caracteristicas[k].valor > 30) erroresNivel.push(`${c.id} ${n}: ${k} ${r.caracteristicas[k].valor}`);
+      for (const id of [...(r.magia.clase?.trucos || []), ...(r.magia.clase?.preparados || []), ...(r.magia.clase?.siempre || [])]) if (!srd.conjuros[id]) erroresNivel.push(`${c.id} ${n}: conjuro ${id}`);
+    }
+    const r = calcular(srd, hoja);
+    if (!r.subclase) erroresNivel.push(`${c.id}: no subclass at 20`);
+    if (nivelesPendientes(srd, hoja).length) erroresNivel.push(`${c.id}: pending levels ${nivelesPendientes(srd, hoja)}`);
+    if (c.conjuros && r.magia.clase.preparados.length !== c.progresion.preparados[19]) erroresNivel.push(`${c.id}: ${r.magia.clase.preparados.length} prepared at 20`);
+  } catch (err) { erroresNivel.push(`${c.id}: ${err.stack.split("\n").slice(0, 2).join(" ")}`); }
+}
+console.log(`\nSubida 1→20 de ${srd.listaClases.length} clases: ${erroresNivel.length} errores`);
+erroresNivel.slice(0, 25).forEach(e => console.log(" -", e));
+if (errores.length || erroresNivel.length) process.exitCode = 1;

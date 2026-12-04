@@ -1,0 +1,151 @@
+{
+  "id": "paladin",
+  "fuente": "SRD 5.2.1 págs. 53–57",
+  "progresion": {
+    "canalizarDivinidad": [0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+    "auraProteccion": [0, 0, 0, 0, 0, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 30, 30, 30]
+  },
+  "rasgos": [
+    {
+      "nombre": "Imposición de manos",
+      "nivel": 1,
+      "recarga": "largo",
+      "reserva": "5xnivel",
+      "icono": "mano",
+      "texto": "Tienes una reserva de curación de {5xnivel} PG que se llena con un descanso largo. Como acción adicional tocas a una criatura (puedes ser tú) y le devuelves PG de esa reserva. También puedes gastar 5 PG de la reserva para quitarle la condición Envenenado (esos puntos no curan)."
+    },
+    {
+      "nombre": "Lanzamiento de conjuros",
+      "nivel": 1,
+      "texto": "Lanzas conjuros de paladín usando Carisma. Preparas {preparados} conjuros de los niveles para los que tienes espacios; recuperas los espacios con un descanso largo. Al terminar un descanso largo puedes cambiar un conjuro preparado. Puedes usar un símbolo sagrado como foco."
+    },
+    {
+      "nombre": "Maestría con armas",
+      "nivel": 1,
+      "texto": "Puedes usar la propiedad de maestría de dos tipos de armas con las que tengas competencia (por ejemplo, espada larga y jabalina). Al terminar un descanso largo puedes cambiarlas."
+    },
+    {
+      "nombre": "Estilo de combate",
+      "nivel": 2,
+      "eleccion": "estilo_paladin",
+      "texto": "Ganas una dote de estilo de combate. En su lugar puedes elegir Guerrero bendecido: aprendes dos trucos de clérigo (se recomiendan Guía y Llama sagrada) que cuentan como conjuros de paladín con Carisma; al subir de nivel puedes cambiar uno."
+    },
+    {
+      "nombre": "Castigo del paladín",
+      "nivel": 2,
+      "usos": 1,
+      "recarga": "largo",
+      "icono": "luz",
+      "texto": "Siempre tienes preparado Castigo divino y puedes lanzarlo una vez sin gastar espacio de conjuro por descanso largo.",
+      "efectos": [{ "tipo": "conjuros_siempre", "conjuros": ["divine-smite"] }]
+    },
+    {
+      "nombre": "Canalizar divinidad",
+      "nivel": 3,
+      "usos": "prog:canalizarDivinidad",
+      "recarga": "corto1_largo",
+      "icono": "luz",
+      "texto": "Canalizas energía divina ({canalizarDivinidad} usos; recuperas 1 con descanso corto y todos con descanso largo). Las salvaciones usan tu CD de conjuros. Sentido divino: como acción adicional, durante 10 minutos o hasta quedar Incapacitado, sabes dónde hay celestiales, infernales y muertos vivientes a 60 pies y su tipo, y detectas lugares u objetos consagrados o profanados."
+    },
+    {
+      "nombre": "Ataque adicional",
+      "nivel": 5,
+      "texto": "Cuando usas la acción de Atacar en tu turno, atacas dos veces en lugar de una."
+    },
+    {
+      "nombre": "Corcel fiel",
+      "nivel": 5,
+      "usos": 1,
+      "recarga": "largo",
+      "texto": "Siempre tienes preparado Encontrar corcel y puedes lanzarlo una vez sin gastar espacio por descanso largo.",
+      "efectos": [{ "tipo": "conjuros_siempre", "conjuros": ["find-steed"] }]
+    },
+    {
+      "nombre": "Aura de protección",
+      "nivel": 6,
+      "texto": "Irradias un aura en una emanación de {auraProteccion} pies (inactiva si estás Incapacitado). Tú y tus aliados dentro sumáis tu modificador de Carisma (mínimo +1) a las salvaciones. Una criatura solo se beneficia de un aura de protección a la vez.",
+      "efectos": [{ "tipo": "salvaciones_bono", "car": "car", "minimo": 1 }]
+    },
+    {
+      "nombre": "Abjurar enemigos",
+      "nivel": 9,
+      "texto": "Como acción mágica, gastas un uso de Canalizar divinidad y eliges tantas criaturas como tu modificador de Carisma (mínimo 1) que veas a 60 pies. Cada una hace una salvación de Sabiduría o queda Asustada 1 minuto o hasta recibir daño; mientras tanto, en su turno solo puede moverse, realizar una acción o una acción adicional."
+    },
+    {
+      "nombre": "Aura de valor",
+      "nivel": 10,
+      "texto": "Tú y tus aliados sois inmunes a Asustado mientras estéis en tu Aura de protección. Si un aliado Asustado entra, la condición no le afecta mientras siga dentro."
+    },
+    {
+      "nombre": "Golpes radiantes",
+      "nivel": 11,
+      "texto": "Cuando impactas con un arma cuerpo a cuerpo o un golpe sin armas, el objetivo recibe 1d8 de daño radiante extra."
+    },
+    {
+      "nombre": "Toque restaurador",
+      "nivel": 14,
+      "texto": "Al usar Imposición de manos también puedes quitar Cegado, Encantado, Ensordecido, Asustado, Paralizado o Aturdido, gastando 5 PG de la reserva por cada condición (esos puntos no curan)."
+    },
+    {
+      "nombre": "Expansión del aura",
+      "nivel": 18,
+      "texto": "Tu Aura de protección ahora es una emanación de 30 pies."
+    }
+  ],
+  "alSubir": [
+    { "nivel": 2, "tipo": "dote_estilo", "id": "estilo_paladin", "opcionesExtra": [
+      { "id": "guerrero_bendecido", "nombre": "Guerrero bendecido", "trucos": 2, "lista": "clerigo", "recomendados": ["guidance", "sacred-flame"] }
+    ] },
+    { "nivel": 3, "tipo": "subclase" },
+    { "nivel": 4, "tipo": "dote" },
+    { "nivel": 8, "tipo": "dote" },
+    { "nivel": 12, "tipo": "dote" },
+    { "nivel": 16, "tipo": "dote" },
+    { "nivel": 19, "tipo": "dote_epica", "recomendada": "don_vision_verdadera" }
+  ],
+  "subclases": [
+    {
+      "id": "devocion",
+      "nombre": "Juramento de Devoción",
+      "en": "Oath of Devotion",
+      "resumen": "El caballero de armadura brillante: justicia y orden, arma sagrada y un aura que protege del encantamiento.",
+      "rasgos": [
+        {
+          "nombre": "Conjuros del Juramento de Devoción",
+          "nivel": 3,
+          "texto": "Siempre tienes preparados: Protección contra el bien y el mal, Escudo de fe (nivel 3); Ayuda, Zona de verdad (5); Faro de esperanza, Disipar magia (9); Libertad de movimiento, Guardián de la fe (13); Comunión, Columna de llamas (17).",
+          "efectos": [
+            { "tipo": "conjuros_siempre", "nivel": 3, "conjuros": ["protection-from-evil-and-good", "shield-of-faith"] },
+            { "tipo": "conjuros_siempre", "nivel": 5, "conjuros": ["aid", "zone-of-truth"] },
+            { "tipo": "conjuros_siempre", "nivel": 9, "conjuros": ["beacon-of-hope", "dispel-magic"] },
+            { "tipo": "conjuros_siempre", "nivel": 13, "conjuros": ["freedom-of-movement", "guardian-of-faith"] },
+            { "tipo": "conjuros_siempre", "nivel": 17, "conjuros": ["commune", "flame-strike"] }
+          ]
+        },
+        {
+          "nombre": "Arma sagrada",
+          "nivel": 3,
+          "texto": "Al usar la acción de Atacar, puedes gastar un uso de Canalizar divinidad para imbuir un arma cuerpo a cuerpo que sostengas durante 10 minutos: sumas tu modificador de Carisma (mínimo +1) a los ataques con ella, su daño puede ser radiante y emite luz brillante en 20 pies y tenue 20 pies más. Termina si dejas de llevarla o cuando quieras."
+        },
+        {
+          "nombre": "Aura de devoción",
+          "nivel": 7,
+          "texto": "Tú y tus aliados sois inmunes a Encantado mientras estéis en tu Aura de protección. Si un aliado Encantado entra, la condición no le afecta mientras siga dentro."
+        },
+        {
+          "nombre": "Castigo protector",
+          "nivel": 15,
+          "texto": "Cada vez que lanzas Castigo divino, tú y tus aliados en tu Aura de protección tenéis cobertura media hasta el inicio de tu siguiente turno."
+        },
+        {
+          "nombre": "Nimbo sagrado",
+          "nivel": 20,
+          "usos": 1,
+          "recarga": "largo",
+          "icono": "luz",
+          "texto": "Como acción adicional, durante 10 minutos tu Aura de protección gana: ventaja en salvaciones que te obliguen a hacer infernales o muertos vivientes; cada enemigo que empiece su turno en el aura recibe daño radiante igual a tu mod. de Carisma + competencia; y el aura se llena de luz solar brillante. Una vez por descanso largo, o gastando un espacio de nivel 5."
+        }
+      ]
+    }
+  ]
+}

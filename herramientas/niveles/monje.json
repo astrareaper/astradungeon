@@ -1,0 +1,151 @@
+{
+  "id": "monje",
+  "fuente": "SRD 5.2.1 págs. 49–53",
+  "progresion": {
+    "movimientoSinArmadura": [0, 10, 10, 10, 10, 15, 15, 15, 15, 20, 20, 20, 20, 25, 25, 25, 25, 30, 30, 30]
+  },
+  "rasgos": [
+    {
+      "nombre": "Artes marciales",
+      "nivel": 1,
+      "texto": "Sin armadura ni escudo, desarmado o usando solo armas de monje (armas sencillas cuerpo a cuerpo y armas marciales cuerpo a cuerpo con la propiedad Ligera): puedes hacer un golpe sin armas como acción adicional; puedes tirar {dadoArtesMarciales} en lugar del daño normal de tus golpes sin armas y armas de monje; y puedes usar Destreza en lugar de Fuerza para el ataque y el daño, y para la CD de agarrar o empujar."
+    },
+    {
+      "nombre": "Concentración del monje",
+      "nivel": 2,
+      "usos": "prog:puntosConcentracion",
+      "recarga": "corto",
+      "icono": "espiral",
+      "texto": "Tienes {puntosConcentracion} puntos de concentración; los recuperas todos con un descanso corto o largo. CD de sus efectos: 8 + mod. de Sabiduría + competencia. Ráfaga de golpes: 1 punto para hacer dos golpes sin armas como acción adicional. Defensa paciente: Destrabarse como acción adicional, o 1 punto para Destrabarse y Esquivar. Paso del viento: Correr como acción adicional, o 1 punto para Destrabarse y Correr y duplicar tu salto ese turno."
+    },
+    {
+      "nombre": "Movimiento sin armadura",
+      "nivel": 2,
+      "texto": "Tu velocidad aumenta {movimientoSinArmadura} pies mientras no lleves armadura ni escudo.",
+      "efectos": [{ "tipo": "velocidad", "valor": "prog:movimientoSinArmadura", "condicion": "sin_armadura_ni_escudo" }]
+    },
+    {
+      "nombre": "Metabolismo asombroso",
+      "nivel": 2,
+      "usos": 1,
+      "recarga": "largo",
+      "texto": "Al tirar iniciativa puedes recuperar todos tus puntos de concentración y curarte tu nivel de monje + {dadoArtesMarciales} PG. Una vez por descanso largo."
+    },
+    {
+      "nombre": "Desviar ataques",
+      "nivel": 3,
+      "texto": "Cuando te impacta un ataque con daño contundente, perforante o cortante, puedes usar tu reacción para reducir el daño en 1d10 + mod. de Destreza + tu nivel de monje. Si lo reduces a 0, puedes gastar 1 punto para redirigirlo: una criatura a 5 pies (cuerpo a cuerpo) o a 60 pies sin cobertura total (a distancia) hace una salvación de Destreza o recibe dos tiradas de {dadoArtesMarciales} + mod. de Destreza del mismo tipo."
+    },
+    {
+      "nombre": "Caída lenta",
+      "nivel": 4,
+      "texto": "Al caer, puedes usar tu reacción para reducir el daño de la caída en {5xnivel}."
+    },
+    {
+      "nombre": "Ataque adicional",
+      "nivel": 5,
+      "texto": "Cuando usas la acción de Atacar en tu turno, atacas dos veces en lugar de una."
+    },
+    {
+      "nombre": "Golpe aturdidor",
+      "nivel": 5,
+      "texto": "Una vez por turno, al impactar con un arma de monje o un golpe sin armas, puedes gastar 1 punto: el objetivo hace una salvación de Constitución. Si falla, queda Aturdido hasta el inicio de tu siguiente turno; si la supera, su velocidad se reduce a la mitad y el siguiente ataque contra él tiene ventaja."
+    },
+    {
+      "nombre": "Golpes potenciados",
+      "nivel": 6,
+      "texto": "El daño de tus golpes sin armas puede ser de fuerza o de su tipo normal, a tu elección."
+    },
+    {
+      "nombre": "Evasión",
+      "nivel": 7,
+      "texto": "Ante un efecto que permite una salvación de Destreza para recibir la mitad del daño, no recibes daño si la superas y solo la mitad si fallas. No funciona si estás Incapacitado."
+    },
+    {
+      "nombre": "Movimiento acrobático",
+      "nivel": 9,
+      "texto": "Sin armadura ni escudo, puedes moverte por superficies verticales y sobre líquidos en tu turno sin caer."
+    },
+    {
+      "nombre": "Concentración elevada",
+      "nivel": 10,
+      "texto": "Ráfaga de golpes: con 1 punto haces tres golpes en lugar de dos. Defensa paciente: al gastar un punto ganas PG temporales iguales a dos tiradas de {dadoArtesMarciales}. Paso del viento: al gastar un punto puedes llevar contigo a una criatura voluntaria Grande o menor a 5 pies; su movimiento no provoca ataques de oportunidad."
+    },
+    {
+      "nombre": "Autorrestauración",
+      "nivel": 10,
+      "texto": "Al final de cada uno de tus turnos puedes quitarte Encantado, Asustado o Envenenado. Además, no ganas Agotamiento por pasar sin comida ni bebida."
+    },
+    {
+      "nombre": "Desviar energía",
+      "nivel": 13,
+      "texto": "Desviar ataques funciona contra cualquier tipo de daño."
+    },
+    {
+      "nombre": "Superviviente disciplinado",
+      "nivel": 14,
+      "texto": "Eres competente en todas las salvaciones. Si fallas una, puedes gastar 1 punto para repetirla y debes usar la nueva tirada.",
+      "efectos": [{ "tipo": "salvaciones_todas" }]
+    },
+    {
+      "nombre": "Concentración perfecta",
+      "nivel": 15,
+      "texto": "Al tirar iniciativa sin usar Metabolismo asombroso, si tienes 3 puntos o menos, recuperas hasta tener 4."
+    },
+    {
+      "nombre": "Defensa superior",
+      "nivel": 18,
+      "texto": "Al inicio de tu turno puedes gastar 3 puntos para tener resistencia a todo el daño salvo el de fuerza durante 1 minuto o hasta quedar Incapacitado."
+    },
+    {
+      "nombre": "Cuerpo y mente",
+      "nivel": 20,
+      "texto": "Tu Destreza y tu Sabiduría aumentan en 4, hasta un máximo de 25.",
+      "efectos": [
+        { "tipo": "mejora_car", "car": "des", "valor": 4, "maximo": 25 },
+        { "tipo": "mejora_car", "car": "sab", "valor": 4, "maximo": 25 }
+      ]
+    }
+  ],
+  "alSubir": [
+    { "nivel": 3, "tipo": "subclase" },
+    { "nivel": 4, "tipo": "dote" },
+    { "nivel": 8, "tipo": "dote" },
+    { "nivel": 12, "tipo": "dote" },
+    { "nivel": 16, "tipo": "dote" },
+    { "nivel": 19, "tipo": "dote_epica", "recomendada": "don_ofensiva_irresistible" }
+  ],
+  "subclases": [
+    {
+      "id": "mano_abierta",
+      "nombre": "Guerrero de la Mano Abierta",
+      "en": "Warrior of the Open Hand",
+      "resumen": "Maestro del combate desarmado: derriba, empuja y desarma al enemigo con cada ráfaga, y se cura a sí mismo.",
+      "rasgos": [
+        {
+          "nombre": "Técnica de la mano abierta",
+          "nivel": 3,
+          "texto": "Cuando impactas con un ataque de Ráfaga de golpes, puedes aplicar un efecto: Desconcertar (no puede hacer ataques de oportunidad hasta el inicio de su siguiente turno), Empujar (salvación de Fuerza o lo empujas hasta 15 pies) o Derribar (salvación de Destreza o queda Derribado)."
+        },
+        {
+          "nombre": "Integridad corporal",
+          "nivel": 6,
+          "usos": "sab_min1",
+          "recarga": "largo",
+          "icono": "corazon",
+          "texto": "Como acción adicional, tiras {dadoArtesMarciales} y recuperas ese resultado + tu modificador de Sabiduría en PG (mínimo 1). Usos: tu modificador de Sabiduría (mínimo 1) por descanso largo."
+        },
+        {
+          "nombre": "Paso veloz",
+          "nivel": 11,
+          "texto": "Cuando realizas una acción adicional que no sea Paso del viento, puedes usar Paso del viento justo después."
+        },
+        {
+          "nombre": "Palma temblorosa",
+          "nivel": 17,
+          "texto": "Al impactar con un golpe sin armas, puedes gastar 4 puntos para iniciar vibraciones letales que duran tantos días como tu nivel de monje. Puedes terminarlas con una acción, o renunciando a uno de tus ataques al usar la acción de Atacar, si estáis en el mismo plano: el objetivo hace una salvación de Constitución y recibe 10d12 de daño de fuerza si falla, o la mitad si la supera. Solo una criatura a la vez; puedes terminarlas sin daño cuando quieras."
+        }
+      ]
+    }
+  ]
+}

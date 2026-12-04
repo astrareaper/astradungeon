@@ -1,0 +1,134 @@
+{
+  "id": "hechicero",
+  "fuente": "SRD 5.2.1 págs. 64–70",
+  "rasgos": [
+    {
+      "nombre": "Lanzamiento de conjuros",
+      "nivel": 1,
+      "texto": "Lanzas conjuros de hechicero usando Carisma. Conoces {trucos} trucos y preparas {preparados} conjuros de los niveles para los que tienes espacios; recuperas los espacios con un descanso largo. Al subir de nivel puedes cambiar un truco y un conjuro preparado. Puedes usar un foco arcano."
+    },
+    {
+      "nombre": "Hechicería innata",
+      "nivel": 1,
+      "usos": 2,
+      "recarga": "largo",
+      "icono": "chispa",
+      "texto": "Como acción adicional desatas tu magia durante 1 minuto: la CD de salvación de tus conjuros de hechicero aumenta en 1 y tienes ventaja en las tiradas de ataque de esos conjuros. Dos usos por descanso largo."
+    },
+    {
+      "nombre": "Fuente de magia",
+      "nivel": 2,
+      "usos": "prog:puntosHechiceria",
+      "recarga": "largo",
+      "icono": "chispa",
+      "texto": "Tienes {puntosHechiceria} puntos de hechicería; los recuperas con un descanso largo. Puedes gastar un espacio de conjuro para ganar tantos puntos como su nivel (sin acción). Como acción adicional, conviertes puntos en un espacio (desaparece al terminar un descanso largo): nivel 1 cuesta 2 puntos, nivel 2 cuesta 3 (desde nivel 3 de hechicero), nivel 3 cuesta 5 (desde nivel 5), nivel 4 cuesta 6 (desde nivel 7) y nivel 5 cuesta 7 (desde nivel 9)."
+    },
+    {
+      "nombre": "Metamagia",
+      "nivel": 2,
+      "eleccion": "metamagia",
+      "texto": "Conoces opciones de metamagia que modifican tus conjuros gastando puntos de hechicería; solo una por conjuro salvo que se indique. Al subir de nivel puedes cambiar una. Ganas dos opciones a nivel 2, dos más a nivel 10 y dos más a nivel 17."
+    },
+    {
+      "nombre": "Restauración hechicera",
+      "nivel": 5,
+      "usos": 1,
+      "recarga": "largo",
+      "texto": "Al terminar un descanso corto recuperas puntos de hechicería gastados, hasta la mitad de tu nivel de hechicero (redondeando hacia abajo). Una vez por descanso largo."
+    },
+    {
+      "nombre": "Hechicería encarnada",
+      "nivel": 7,
+      "texto": "Si no te quedan usos de Hechicería innata, puedes activarla gastando 2 puntos de hechicería. Mientras está activa, puedes usar hasta dos opciones de metamagia en cada conjuro."
+    },
+    {
+      "nombre": "Apoteosis arcana",
+      "nivel": 20,
+      "texto": "Mientras Hechicería innata está activa, puedes usar una opción de metamagia por turno sin gastar puntos de hechicería."
+    }
+  ],
+  "alSubir": [
+    { "nivel": 2, "tipo": "catalogo", "id": "metamagia", "catalogo": "metamagia", "cantidad": 2 },
+    { "nivel": 3, "tipo": "subclase" },
+    { "nivel": 4, "tipo": "dote" },
+    { "nivel": 8, "tipo": "dote" },
+    { "nivel": 10, "tipo": "catalogo", "id": "metamagia", "catalogo": "metamagia", "cantidad": 2 },
+    { "nivel": 12, "tipo": "dote" },
+    { "nivel": 16, "tipo": "dote" },
+    { "nivel": 17, "tipo": "catalogo", "id": "metamagia", "catalogo": "metamagia", "cantidad": 2 },
+    { "nivel": 19, "tipo": "dote_epica", "recomendada": "don_viaje_dimensional" }
+  ],
+  "catalogos": {
+    "metamagia": [
+      { "id": "cuidadoso", "nombre": "Conjuro cuidadoso", "coste": 1, "texto": "En un conjuro que obliga a salvar, eliges hasta tu modificador de Carisma (mínimo 1) criaturas: superan la salvación automáticamente y no reciben daño si normalmente recibirían la mitad." },
+      { "id": "distante", "nombre": "Conjuro distante", "coste": 1, "texto": "Duplicas el alcance de un conjuro de 5 pies o más, o haces que un conjuro de toque tenga alcance de 30 pies." },
+      { "id": "potenciado", "nombre": "Conjuro potenciado", "coste": 1, "texto": "Al tirar daño, repites hasta tu modificador de Carisma (mínimo 1) dados y usas los nuevos. Compatible con otra metamagia en el mismo conjuro." },
+      { "id": "extendido", "nombre": "Conjuro extendido", "coste": 1, "texto": "Duplicas la duración de un conjuro de 1 minuto o más (máximo 24 horas). Si requiere concentración, tienes ventaja en las salvaciones para mantenerla." },
+      { "id": "intensificado", "nombre": "Conjuro intensificado", "coste": 2, "texto": "Un objetivo de un conjuro que obliga a salvar tiene desventaja en sus salvaciones contra él." },
+      { "id": "acelerado", "nombre": "Conjuro acelerado", "coste": 2, "texto": "Un conjuro de una acción pasa a lanzarse como acción adicional. No si ya lanzaste un conjuro de nivel 1+ este turno, ni puedes lanzar otro después." },
+      { "id": "buscador", "nombre": "Conjuro buscador", "coste": 1, "texto": "Si fallas la tirada de ataque de un conjuro, repites el d20 y usas el nuevo. Compatible con otra metamagia en el mismo conjuro." },
+      { "id": "sutil", "nombre": "Conjuro sutil", "coste": 1, "texto": "Lanzas el conjuro sin componentes verbales, somáticos ni materiales, salvo los materiales que se consumen o tienen coste." },
+      { "id": "transmutado", "nombre": "Conjuro transmutado", "coste": 1, "texto": "Cambias el daño de ácido, frío, fuego, relámpago, veneno o trueno por otro de esa lista." },
+      { "id": "gemelo", "nombre": "Conjuro gemelo", "coste": 1, "texto": "Un conjuro que a mayor nivel afecta a una criatura más (como Hechizar persona) cuenta como un nivel más alto." }
+    ]
+  },
+  "subclases": [
+    {
+      "id": "draconica",
+      "nombre": "Hechicería dracónica",
+      "en": "Draconic Sorcery",
+      "resumen": "Magia heredada de un dragón: escamas que protegen, afinidad con un elemento, alas y un dragón aliado.",
+      "rasgos": [
+        {
+          "nombre": "Resistencia dracónica",
+          "nivel": 3,
+          "texto": "Tus PG máximos aumentan en 3, y en 1 más por cada nivel de hechicero posterior. Sin armadura, tu CA base es 10 + mod. de Destreza + mod. de Carisma.",
+          "efectos": [
+            { "tipo": "pg_extra", "formula": "nivel" },
+            { "tipo": "ca_base", "formula": "10+des+car", "condicion": "sin_armadura", "permiteEscudo": true }
+          ]
+        },
+        {
+          "nombre": "Conjuros dracónicos",
+          "nivel": 3,
+          "texto": "Siempre tienes preparados: Alterar el propio aspecto, Orbe cromático, Orden imperiosa, Aliento de dragón (nivel 3); Miedo, Volar (5); Ojo arcano, Hechizar monstruo (7); Leyendas y saberes, Invocar dragón (9).",
+          "efectos": [
+            { "tipo": "conjuros_siempre", "nivel": 3, "conjuros": ["alter-self", "chromatic-orb", "command", "dragons-breath"] },
+            { "tipo": "conjuros_siempre", "nivel": 5, "conjuros": ["fear", "fly"] },
+            { "tipo": "conjuros_siempre", "nivel": 7, "conjuros": ["arcane-eye", "charm-monster"] },
+            { "tipo": "conjuros_siempre", "nivel": 9, "conjuros": ["legend-lore", "summon-dragon"] }
+          ]
+        },
+        {
+          "nombre": "Afinidad elemental",
+          "nivel": 6,
+          "eleccion": "afinidad_elemental",
+          "texto": "Eliges ácido, frío, fuego, relámpago o veneno: tienes resistencia a ese daño y sumas tu modificador de Carisma a una tirada de daño de tus conjuros de ese tipo."
+        },
+        {
+          "nombre": "Alas de dragón",
+          "nivel": 14,
+          "usos": 1,
+          "recarga": "largo",
+          "texto": "Como acción adicional te salen alas dracónicas durante 1 hora: velocidad de vuelo de 60 pies. Una vez por descanso largo, o gastando 3 puntos de hechicería."
+        },
+        {
+          "nombre": "Compañero dragón",
+          "nivel": 18,
+          "usos": 1,
+          "recarga": "largo",
+          "texto": "Puedes lanzar Invocar dragón sin componente material, y una vez por descanso largo sin gastar espacio. Al lanzarlo puedes hacer que no requiera concentración; entonces dura 1 minuto."
+        }
+      ],
+      "alSubir": [
+        { "nivel": 6, "tipo": "opcion", "id": "afinidad_elemental", "opciones": [
+          { "id": "acido", "nombre": "Ácido", "efectos": [{ "tipo": "resistencia", "dano": "ácido" }] },
+          { "id": "frio", "nombre": "Frío", "efectos": [{ "tipo": "resistencia", "dano": "frío" }] },
+          { "id": "fuego", "nombre": "Fuego", "efectos": [{ "tipo": "resistencia", "dano": "fuego" }] },
+          { "id": "relampago", "nombre": "Relámpago", "efectos": [{ "tipo": "resistencia", "dano": "relámpago" }] },
+          { "id": "veneno", "nombre": "Veneno", "efectos": [{ "tipo": "resistencia", "dano": "veneno" }] }
+        ] }
+      ]
+    }
+  ]
+}

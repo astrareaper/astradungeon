@@ -272,15 +272,76 @@ export function cambiarPaquete(srd, hoja, cual, opcion) {
 // Derived values
 // ---------------------------------------------------------------------------------------------
 
+// Subclass chosen at level 3 (SRD subclasses live in the class; homebrew ones can be passed in srd.subclasesExtra).
+export function subclaseDe(srd, hoja) {
+  // Chosen by the player in the level-up assistant (porNivel), or set by the DM in identidad.subclase.
+  const id = hoja.identidad.subclase || Object.values(hoja.elecciones?.porNivel || {}).find(e => e.subclase)?.subclase;
+  if (!id) return null;
+  const clase = srd.clases[hoja.identidad.clase];
+  return (clase.subclases || []).find(s => s.id === id) || (srd.subclasesExtra?.[hoja.identidad.clase] || []).find(s => s.id === id) || null;
+}
+
+// Level-up choices made so far: [{ nivel, def, valor }] where def is the "alSubir" entry and valor what was chosen.
+// Choices live in hoja.elecciones.porNivel[nivel][def.id || def.tipo].
+export function decisiones(srd, hoja) {
+  const nivel = hoja.identidad.nivel || 1;
+  const clase = srd.clases[hoja.identidad.clase];
+  const sub = subclaseDe(srd, hoja);
+  const pn = hoja.elecciones?.porNivel || {};
+  const res = [];
+  for (const def of [...(clase.alSubir || []), ...(sub?.alSubir || [])]) {
+    if (typeof def.nivel !== "number" || def.nivel > nivel) continue;
+    const valor = pn[def.nivel]?.[def.id || def.tipo];
+    if (valor != null) res.push({ nivel: def.nivel, def, valor });
+  }
+  // Choices that come from a progression column (new invocations) are stored under their own key.
+  for (const [n, e] of Object.entries(pn)) {
+    if (Number(n) <= nivel && Array.isArray(e.invocaciones)) res.push({ nivel: Number(n), def: { tipo: "catalogo", catalogo: "invocaciones" }, valor: e.invocaciones });
+  }
+  return res;
+}
+
+// Every feat the character has: origin feats from creation plus feats chosen when levelling up.
+export function dotesDe(srd, hoja) {
+  const res = [...(hoja.elecciones.dotes || [])];
+  for (const { nivel, def, valor } of decisiones(srd, hoja)) {
+    if ((def.tipo === "dote" || def.tipo === "dote_epica") && valor.id) res.push({ ...valor, origen: "nivel", nivel });
+    if (def.tipo === "dote_estilo" && typeof valor === "string" && srd.dotes[valor]) res.push({ id: valor, origen: "clase", nivel });
+  }
+  return res;
+}
+
+// Value of a progression column at the character's level.
+function valorProgresion(clase, clave, nivel) {
+  return clase.progresion?.[clave]?.[nivel - 1];
+}
+
+// Fills {placeholders} in a feature text with the values for this level.
+function rellenar(texto, clase, nivel) {
+  return (texto || "").replace(/\{(\w+)\}/g, (todo, k) => {
+    if (k === "nivel") return nivel;
+    if (k === "5xnivel") return 5 * nivel;
+    const v = valorProgresion(clase, k, nivel);
+    return v == null ? todo : v;
+  });
+}
+
 function efectosElegidos(srd, hoja) {
   const clase = srd.clases[hoja.identidad.clase];
+  const nivel = hoja.identidad.nivel || 1;
+  const sub = subclaseDe(srd, hoja);
   const efectos = [];
+  const delNivel = (lista) => (lista || []).filter(e => !e.nivel || e.nivel <= nivel);
   for (const el of clase.elecciones || []) {
     const op = el.opciones?.find(o => o.id === hoja.elecciones.clase?.[el.id]);
     if (op?.efectos) efectos.push(...op.efectos);
   }
-  for (const r of clase.rasgos) if (r.efectos) efectos.push(...r.efectos);
-  for (const d of hoja.elecciones.dotes) {
+  for (const r of clase.rasgos) if (r.efectos && (r.nivel || 1) <= nivel) efectos.push(...delNivel(r.efectos));
+  for (const r of sub?.rasgos || []) if (r.efectos && (r.nivel || 1) <= nivel) efectos.push(...delNivel(r.efectos));
+  for (const { def, valor } of decisiones(srd, hoja)) {
+    if (def.tipo === "opcion") efectos.push(...(def.opciones.find(o => o.id === valor)?.efectos || []));
+  }
+  for (const d of dotesDe(srd, hoja)) {
     const dote = srd.dotes[d.id];
     if (dote?.efectos) efectos.push(...dote.efectos);
   }
@@ -310,14 +371,26 @@ function competenteConArma(comp, arma) {
   return false;
 }
 
-export function caracteristicasFinales(hoja) {
+// Final ability scores: base + background bonus, then feat increases chosen when levelling up (each capped at
+// its feat's maximum), then class capstones (Primal Champion, Body and Mind). A DM-forced value wins over all.
+export function caracteristicasFinales(hoja, srd = null) {
   const res = {};
+  const subidas = [];
+  if (srd) {
+    for (const d of dotesDe(srd, hoja)) {
+      const maximo = srd.dotes[d.id]?.mejora?.maximo || 20;
+      for (const [c, n] of Object.entries(d.mejoras || {})) subidas.push({ c, n: Number(n) || 0, maximo });
+    }
+    for (const e of efectosElegidos(srd, hoja)) if (e.tipo === "mejora_car") subidas.push({ c: e.car, n: e.valor, maximo: e.maximo || 20 });
+  }
   for (const c of CARS) {
     const base = Number(hoja.caracteristicas[c]) || 10;
     const bono = hoja.identidad.bonosTrasfondo?.[c] || 0;
+    let calculado = base + bono;
+    for (const s of subidas) if (s.c === c) calculado = Math.max(calculado, Math.min(s.maximo, calculado + s.n));
     const ajuste = hoja.ajustes?.[`car.${c}`];
-    const valor = ajuste ?? base + bono;
-    res[c] = { base, bono, valor, mod: mod(valor), ajustado: ajuste != null };
+    const valor = ajuste ?? calculado;
+    res[c] = { base, bono, subidas: calculado - base - bono, valor, mod: mod(valor), ajustado: ajuste != null };
   }
   return res;
 }
@@ -329,9 +402,12 @@ export function calcular(srd, hoja) {
   const nivel = hoja.identidad.nivel || 1;
   const pb = srd.competencia[nivel - 1];
   const ajustes = hoja.ajustes || {};
-  const car = caracteristicasFinales(hoja);
+  const car = caracteristicasFinales(hoja, srd);
   const m = (c) => car[c].mod;
   const efectos = efectosElegidos(srd, hoja);
+  const sub = subclaseDe(srd, hoja);
+  const elegidas = decisiones(srd, hoja);
+  const dotes = dotesDe(srd, hoja);
   const elecEsp = hoja.identidad.eleccionesEspecie || {};
   const opEsp = opcionesEspecie(especie, elecEsp);
   const comp = competencias(srd, hoja);
@@ -339,8 +415,11 @@ export function calcular(srd, hoja) {
   // Skills
   const competentes = new Set([...trasfondo.habilidades, ...(hoja.elecciones.habilidadesClase || [])]);
   for (const el of especie.elecciones || []) if (el.tipo === "habilidad" && elecEsp[el.id]) competentes.add(elecEsp[el.id]);
-  for (const d of hoja.elecciones.dotes) (d.habilidades || []).forEach(h => competentes.add(h));
+  for (const d of dotes) (d.habilidades || []).forEach(h => competentes.add(h));
+  for (const { def, valor } of elegidas) if (def.tipo === "habilidad" && Array.isArray(valor)) valor.forEach(h => competentes.add(h));
   const pericia = new Set(hoja.elecciones.clase?.pericia || []);
+  for (const { def, valor } of elegidas) if (def.tipo === "pericia" && Array.isArray(valor)) valor.forEach(h => pericia.add(h));
+  const medioPb = efectos.some(e => e.tipo === "medio_competencia") ? Math.floor(pb / 2) : 0;
   const bonosHab = {};
   for (const e of efectos) {
     if (e.tipo === "bono_habilidad") for (const h of e.habilidades) bonosHab[h] = (bonosHab[h] || 0) + Math.max(1, m("sab"));
@@ -348,22 +427,26 @@ export function calcular(srd, hoja) {
   const habilidades = srd.listaHabilidades.map(h => {
     const esComp = competentes.has(h.id);
     const esPericia = esComp && pericia.has(h.id);
-    let bono = m(h.caracteristica) + (esComp ? pb : 0) + (esPericia ? pb : 0) + (bonosHab[h.id] || 0);
+    let bono = m(h.caracteristica) + (esComp ? pb : medioPb) + (esPericia ? pb : 0) + (bonosHab[h.id] || 0);
     const aj = ajustes[`hab.${h.id}`];
     return { ...h, competente: esComp, pericia: esPericia, bono: aj ?? bono, ajustado: aj != null };
   });
 
   // Saving throws
+  const salvTodas = efectos.some(e => e.tipo === "salvaciones_todas");
+  const salvExtra = new Set(efectos.filter(e => e.tipo === "salvacion").map(e => e.car));
+  const aura = efectos.filter(e => e.tipo === "salvaciones_bono").reduce((s, e) => s + Math.max(e.minimo || 0, m(e.car)), 0);
   const salvaciones = Object.fromEntries(CARS.map(c => {
-    const esComp = clase.salvaciones.includes(c);
+    const esComp = salvTodas || salvExtra.has(c) || clase.salvaciones.includes(c);
     const aj = ajustes[`salv.${c}`];
-    return [c, { competente: esComp, bono: aj ?? m(c) + (esComp ? pb : 0), ajustado: aj != null }];
+    return [c, { competente: esComp, bono: aj ?? m(c) + (esComp ? pb : 0) + aura, ajustado: aj != null }];
   }));
 
   // Hit points
   const dado = clase.dadoGolpe;
   const enano = efectos.filter(e => e.tipo === "pg_por_nivel").reduce((s, e) => s + e.valor * nivel, 0);
-  const pgCalc = Math.max(1, dado + m("con") + (nivel - 1) * (Math.floor(dado / 2) + 1 + m("con")) + enano);
+  const extraPg = efectos.filter(e => e.tipo === "pg_extra").reduce((s, e) => s + (e.formula === "nivel" ? nivel : Number(e.valor) || 0), 0);
+  const pgCalc = Math.max(1, dado + m("con") + (nivel - 1) * (Math.floor(dado / 2) + 1 + m("con")) + enano + extraPg);
   const pgMax = ajustes.pgMax ?? pgCalc;
 
   // Armor Class
@@ -400,13 +483,21 @@ export function calcular(srd, hoja) {
     if (op?.velocidad) velocidad = op.velocidad;
     if (op?.vision) vision = op.vision;
   }
+  for (const e of efectos) {
+    if (e.tipo !== "velocidad") continue;
+    if (e.condicion === "sin_armadura_pesada" && armadura?.d.categoria === "pesada") continue;
+    if (e.condicion === "sin_armadura_ni_escudo" && (armadura || escudo)) continue;
+    velocidad += typeof e.valor === "string" && e.valor.startsWith("prog:") ? valorProgresion(clase, e.valor.slice(5), nivel) || 0 : e.valor;
+  }
   let iniciativa = m("des");
-  for (const e of efectos) if (e.tipo === "iniciativa" && e.valor === "competencia") iniciativa += pb;
+  let iniciativaComp = false;
+  for (const e of efectos) if (e.tipo === "iniciativa" && e.valor === "competencia") { iniciativa += pb; iniciativaComp = true; }
+  if (!iniciativaComp) iniciativa += medioPb;
   iniciativa = ajustes.iniciativa ?? iniciativa;
   velocidad = ajustes.velocidad ?? velocidad;
 
   // Attacks
-  const estilos = new Set(hoja.elecciones.dotes.map(d => d.id));
+  const estilos = new Set(dotes.map(d => d.id));
   const esMonje = clase.id === "monje";
   const dadoMonje = esMonje ? clase.progresion.dadoArtesMarciales[nivel - 1] : null;
   const ataques = inv.filter(o => o.d.tipo === "arma").map(o => {
@@ -445,8 +536,22 @@ export function calcular(srd, hoja) {
     magia.clase = {
       caracteristica: c, cd: 8 + pb + m(c), ataque: pb + m(c), espacios, pacto: !!clase.progresion.espaciosPacto,
       trucos: hoja.elecciones.trucos || [], preparados: hoja.elecciones.conjuros || [], libro: hoja.elecciones.libro || [],
-      siempre: [...(cj.siemprePreparados || [])]
+      siempre: [...(cj.siemprePreparados || [])], grupos: []
     };
+    for (const e of efectos) if (e.tipo === "conjuros_siempre") for (const id of e.conjuros) if (!magia.clase.siempre.includes(id)) magia.clase.siempre.push(id);
+    for (const { def, valor } of elegidas) {
+      if (def.tipo !== "conjuros_extra" || !Array.isArray(valor) || def.aLibro) continue;
+      if (def.siemprePreparados) valor.forEach(id => { if (!magia.clase.siempre.includes(id)) magia.clase.siempre.push(id); });
+      else {
+        const g = magia.clase.grupos.find(x => x.id === def.id);
+        if (g) g.conjuros.push(...valor);
+        else magia.clase.grupos.push({ id: def.id, titulo: clase.rasgos.find(r => r.eleccion === def.id)?.nombre || "Conjuros extra", conjuros: [...valor],
+          nota: def.usos ? "Cada uno se lanza una vez sin espacio por descanso largo." : "" });
+      }
+    }
+    for (const { def, valor } of elegidas) {
+      if (def.tipo === "dote_estilo" && valor?.trucos) magia.clase.trucos = [...new Set([...magia.clase.trucos, ...valor.trucos])];
+    }
   }
   // species magic
   const trucosEspecie = [];
@@ -461,7 +566,7 @@ export function calcular(srd, hoja) {
     const c = elecEsp.caracteristica_magia || "car";
     magia.otros.push({ fuente: especie.nombre, caracteristica: c, cd: 8 + pb + m(c), ataque: pb + m(c), trucos: trucosEspecie, conjuros: siempreEspecie, nota: "Los conjuros de especie se lanzan una vez sin espacio por descanso largo." });
   }
-  for (const d of hoja.elecciones.dotes) {
+  for (const d of dotes) {
     if (d.id === "iniciado_en_la_magia") {
       const c = d.caracteristica || "int";
       magia.otros.push({ fuente: `${srd.dotes[d.id].nombre} (${{ Cleric: "clérigo", Wizard: "mago", Druid: "druida" }[d.lista] || d.lista})`, caracteristica: c, cd: 8 + pb + m(c), ataque: pb + m(c), trucos: d.trucos || [], conjuros: d.conjuro ? [d.conjuro] : [], nota: "El conjuro de nivel 1 se lanza una vez sin espacio por descanso largo." });
@@ -469,10 +574,34 @@ export function calcular(srd, hoja) {
   }
 
   // Traits list
-  const usos = (u) => u === "competencia" ? pb : u === "car_min1" ? Math.max(1, m("car")) : u;
+  const usos = (u) => {
+    if (u === "competencia") return pb;
+    if (u === "car_min1") return Math.max(1, m("car"));
+    if (u === "sab_min1") return Math.max(1, m("sab"));
+    if (typeof u === "string" && u.startsWith("prog:")) return valorProgresion(clase, u.slice(5), nivel) || 0;
+    return u;
+  };
+  const recargaDe = (r) => {
+    let rec = r.recarga || null;
+    for (const [nv, v] of Object.entries(r.recargaPorNivel || {})) if (nivel >= Number(nv)) rec = v;
+    return rec;
+  };
+  const textoEleccion = (r) => {
+    const d = elegidas.filter(x => (x.def.id || x.def.tipo) === r.eleccion);
+    const partes = [];
+    for (const { def, valor } of d) {
+      if (def.tipo === "opcion") partes.push(def.opciones.find(o => o.id === valor)?.nombre);
+      if (def.tipo === "pericia" || def.tipo === "habilidad") partes.push(...valor.map(h => srd.habilidades[h]?.nombre));
+      if (def.tipo === "idiomas") partes.push(...valor);
+      if (def.tipo === "conjuros_extra") partes.push(...valor.map(id => srd.conjuros[id]?.nombre || id));
+      if (def.tipo === "dote_estilo") partes.push(typeof valor === "string" ? srd.dotes[valor]?.nombre : def.opcionesExtra?.find(o => o.id === valor.id)?.nombre);
+    }
+    const lista = partes.filter(Boolean);
+    return lista.length ? ` Elegido: ${lista.join(", ")}.` : "";
+  };
   const rasgos = [];
   for (const r of clase.rasgos.filter(r => (r.nivel || 1) <= nivel)) {
-    let texto = r.texto;
+    let texto = rellenar(r.texto, clase, nivel);
     if (r.eleccion) {
       const el = clase.elecciones?.find(e => e.id === r.eleccion);
       const valor = hoja.elecciones.clase?.[r.eleccion];
@@ -480,8 +609,23 @@ export function calcular(srd, hoja) {
       if (op) texto = `${op.nombre}: ${op.texto}`;
       if (el?.tipo === "dote_estilo" && srd.dotes[valor]) texto = `${srd.dotes[valor].nombre}: ${srd.dotes[valor].texto}`;
       if (el?.tipo === "pericia" && Array.isArray(valor)) texto += ` Elegidas: ${valor.map(h => srd.habilidades[h]?.nombre).join(", ")}.`;
+      if (!el) texto += textoEleccion(r);
     }
-    rasgos.push({ nombre: r.nombre, fuente: clase.nombre, texto, usos: r.usos ? usos(r.usos) : null, recarga: r.recarga || null, reserva: r.reserva === "5xnivel" ? 5 * nivel : null });
+    rasgos.push({ nombre: r.nombre, fuente: clase.nombre, nivel: r.nivel || 1, texto, usos: r.usos ? usos(r.usos) : null, recarga: recargaDe(r), reserva: r.reserva === "5xnivel" ? 5 * nivel : null, icono: r.icono || null });
+  }
+  for (const r of (sub?.rasgos || []).filter(r => (r.nivel || 1) <= nivel)) {
+    const texto = rellenar(r.texto, clase, nivel) + (r.eleccion ? textoEleccion(r) : "");
+    rasgos.push({ nombre: r.nombre, fuente: sub.nombre, nivel: r.nivel || 1, texto, usos: r.usos ? usos(r.usos) : null, recarga: recargaDe(r), reserva: null, icono: r.icono || null });
+  }
+  // Catalog picks (metamagic, invocations) show up as their own traits.
+  const ALIAS = { pacto_del_tomo: "pacto_tomo" };
+  const catalogo = (cat, id) => (clase.catalogos?.[cat] || []).find(o => o.id === (ALIAS[id] || id));
+  const elegidosCat = [];
+  if (hoja.elecciones.clase?.invocacion) elegidosCat.push(["invocaciones", hoja.elecciones.clase.invocacion]);
+  for (const { def, valor } of elegidas) if (def.tipo === "catalogo" && Array.isArray(valor)) valor.forEach(id => elegidosCat.push([def.catalogo, id]));
+  for (const [cat, id] of elegidosCat) {
+    const o = catalogo(cat, id);
+    if (o) rasgos.push({ nombre: o.nombre, fuente: cat === "metamagia" ? `Metamagia · ${o.coste} pt` : "Invocación", texto: o.texto, usos: null, recarga: null });
   }
   for (const r of especie.rasgos.filter(r => (r.nivel || 1) <= nivel)) {
     rasgos.push({ nombre: r.nombre, fuente: especie.nombre, texto: r.texto, usos: r.usos ? usos(r.usos) : null, recarga: r.recarga || null });
@@ -489,10 +633,12 @@ export function calcular(srd, hoja) {
   for (const [elId, op] of Object.entries(opEsp)) {
     if (op) rasgos.push({ nombre: op.nombre, fuente: especie.nombre, texto: op.texto || "", usos: null, recarga: null });
   }
-  for (const d of hoja.elecciones.dotes) {
+  for (const d of dotes) {
     const dote = srd.dotes[d.id];
-    if (!dote || dote.categoria === "estilo") continue;
-    rasgos.push({ nombre: dote.nombre, fuente: d.origen === "trasfondo" ? trasfondo.nombre : d.origen === "especie" ? especie.nombre : "Dote", texto: dote.texto, usos: null, recarga: null });
+    if (!dote || (dote.categoria === "estilo" && !d.nivel)) continue;
+    const mejoras = Object.entries(d.mejoras || {}).filter(([, n]) => n).map(([c, n]) => `${c.toUpperCase()} +${n}`).join(", ");
+    rasgos.push({ nombre: dote.nombre, fuente: d.origen === "trasfondo" ? trasfondo.nombre : d.origen === "especie" ? especie.nombre : d.nivel ? `Dote · nivel ${d.nivel}` : "Dote",
+      texto: dote.texto + (mejoras ? ` Elegido: ${mejoras}.` : ""), usos: null, recarga: null });
   }
   for (const r of hoja.rasgosPropios || []) rasgos.push({ ...r, fuente: r.fuente || "Personalizado", propio: true });
 
@@ -501,16 +647,18 @@ export function calcular(srd, hoja) {
   if (opEsp.ancestro) resistencias.push(opEsp.ancestro.dano);
   if (opEsp.legado?.resistencia) resistencias.push(opEsp.legado.resistencia);
   if (especie.id === "enano") resistencias.push("veneno");
+  for (const e of efectos) if (e.tipo === "resistencia" && !resistencias.includes(e.dano)) resistencias.push(e.dano);
 
   const percepcion = habilidades.find(h => h.id === "percepcion").bono;
   return {
-    nivel, competencia: pb, caracteristicas: car, habilidades, salvaciones,
+    nivel, competencia: pb, caracteristicas: car, habilidades, salvaciones, subclase: sub ? { id: sub.id, nombre: sub.nombre } : null,
     pgMax, pgCalculado: pgCalc, dadoGolpe: `d${dado}`, ca, caCalculada: caCalc, caDetalle: detallesCa.join(", "),
     velocidad, vision, iniciativa, percepcionPasiva: ajustes.percepcionPasiva ?? 10 + percepcion,
     ataques, magia, rasgos, resistencias,
     competencias: {
       armas: comp.armas, armaduras: comp.armaduras,
-      herramientas: hoja.elecciones.herramientas || [], idiomas: hoja.elecciones.idiomas || []
+      herramientas: hoja.elecciones.herramientas || [],
+      idiomas: [...(hoja.elecciones.idiomas || []), ...elegidas.filter(x => x.def.tipo === "idiomas").flatMap(x => x.valor)]
     },
     tamano: hoja.identidad.tamano
   };

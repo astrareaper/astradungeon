@@ -1,0 +1,190 @@
+{
+  "id": "barbaro",
+  "fuente": "SRD 5.2.1 págs. 28–31",
+  "rasgos": [
+    {
+      "nombre": "Furia",
+      "nivel": 1,
+      "usos": "prog:furias",
+      "recarga": "corto1_largo",
+      "texto": "Como acción adicional, si no llevas armadura pesada, entras en Furia ({furias} usos; recuperas 1 con descanso corto y todos con descanso largo). Mientras dura: resistencia a daño contundente, perforante y cortante; +{danoFuria} al daño de ataques con Fuerza (arma o ataque sin armas); ventaja en pruebas y salvaciones de Fuerza; no puedes concentrarte ni lanzar conjuros. Dura hasta el final de tu siguiente turno y se extiende si atacas a un enemigo, le obligas a hacer una salvación o usas una acción adicional para mantenerla, hasta 10 minutos. Termina antes si te pones armadura pesada o quedas Incapacitado.",
+      "icono": "llama"
+    },
+    {
+      "nombre": "Defensa sin armadura",
+      "nivel": 1,
+      "texto": "Sin armadura, tu CA base es 10 + modificador de Destreza + modificador de Constitución. Puedes usar escudo y conservar este beneficio.",
+      "efectos": [
+        {
+          "tipo": "ca_base",
+          "formula": "10+des+con",
+          "condicion": "sin_armadura",
+          "permiteEscudo": true
+        }
+      ]
+    },
+    {
+      "nombre": "Maestría con armas",
+      "nivel": 1,
+      "texto": "Puedes usar la propiedad de maestría de {maestrias} tipos de armas cuerpo a cuerpo sencillas o marciales (por ejemplo, gran hacha y hacha de mano). Al terminar un descanso largo puedes cambiar una de ellas."
+    },
+    {
+      "nombre": "Sentido del peligro",
+      "nivel": 2,
+      "texto": "Tienes ventaja en las salvaciones de Destreza, salvo que estés Incapacitado."
+    },
+    {
+      "nombre": "Ataque temerario",
+      "nivel": 2,
+      "texto": "Al hacer tu primera tirada de ataque del turno puedes atacar de forma temeraria: tienes ventaja en las tiradas de ataque con Fuerza hasta el inicio de tu siguiente turno, pero los ataques contra ti también tienen ventaja durante ese tiempo."
+    },
+    {
+      "nombre": "Conocimiento primigenio",
+      "nivel": 3,
+      "texto": "Ganas competencia en otra habilidad de la lista del bárbaro. Además, mientras estás en Furia, puedes hacer como prueba de Fuerza cualquier prueba de Acrobacias, Intimidación, Percepción, Sigilo o Supervivencia.",
+      "eleccion": "conocimiento_primigenio"
+    },
+    {
+      "nombre": "Ataque adicional",
+      "nivel": 5,
+      "texto": "Cuando usas la acción de Atacar en tu turno, atacas dos veces en lugar de una."
+    },
+    {
+      "nombre": "Movimiento rápido",
+      "nivel": 5,
+      "texto": "Tu velocidad aumenta 10 pies mientras no lleves armadura pesada.",
+      "efectos": [
+        {
+          "tipo": "velocidad",
+          "valor": 10,
+          "condicion": "sin_armadura_pesada"
+        }
+      ]
+    },
+    {
+      "nombre": "Instinto salvaje",
+      "nivel": 7,
+      "texto": "Tienes ventaja en las tiradas de iniciativa."
+    },
+    {
+      "nombre": "Abalanzarse instintivo",
+      "nivel": 7,
+      "texto": "Como parte de la acción adicional para entrar en Furia, puedes moverte hasta la mitad de tu velocidad."
+    },
+    {
+      "nombre": "Golpe brutal",
+      "nivel": 9,
+      "texto": "Si usas Ataque temerario, puedes renunciar a la ventaja en un ataque con Fuerza de tu turno (que no tenga desventaja). Si impacta, el objetivo recibe 1d10 de daño extra del mismo tipo y aplicas un efecto: Golpe contundente (lo empujas 15 pies en línea recta y puedes moverte hasta la mitad de tu velocidad hacia él sin provocar ataques de oportunidad) o Golpe a los tendones (su velocidad baja 15 pies hasta el inicio de tu siguiente turno; no se acumula)."
+    },
+    {
+      "nombre": "Furia implacable",
+      "nivel": 11,
+      "texto": "Si caes a 0 PG estando en Furia y no mueres en el acto, haz una salvación de Constitución CD 10. Si la superas, tus PG pasan a ser el doble de tu nivel de bárbaro. Cada uso posterior sube la CD en 5; vuelve a 10 al terminar un descanso corto o largo."
+    },
+    {
+      "nombre": "Golpe brutal mejorado",
+      "nivel": 13,
+      "texto": "Nuevos efectos de Golpe brutal: Golpe aturdidor (el objetivo tiene desventaja en su siguiente salvación y no puede hacer ataques de oportunidad hasta el inicio de tu siguiente turno) y Golpe demoledor (el siguiente ataque de otra criatura contra el objetivo antes de tu siguiente turno gana +5; no se acumula)."
+    },
+    {
+      "nombre": "Furia persistente",
+      "nivel": 15,
+      "texto": "Al tirar iniciativa puedes recuperar todos los usos de Furia gastados (una vez por descanso largo). Además, tu Furia dura 10 minutos sin tener que mantenerla; solo termina antes si quedas Inconsciente o te pones armadura pesada."
+    },
+    {
+      "nombre": "Golpe brutal mejorado II",
+      "nivel": 17,
+      "texto": "El daño extra de Golpe brutal sube a 2d10 y puedes aplicar dos efectos distintos de Golpe brutal cada vez."
+    },
+    {
+      "nombre": "Poderío indomable",
+      "nivel": 18,
+      "texto": "Si el total de una prueba o salvación de Fuerza es menor que tu puntuación de Fuerza, puedes usar la puntuación en su lugar."
+    },
+    {
+      "nombre": "Campeón primigenio",
+      "nivel": 20,
+      "texto": "Tu Fuerza y tu Constitución aumentan en 4, hasta un máximo de 25.",
+      "efectos": [
+        {
+          "tipo": "mejora_car",
+          "car": "fue",
+          "valor": 4,
+          "maximo": 25
+        },
+        {
+          "tipo": "mejora_car",
+          "car": "con",
+          "valor": 4,
+          "maximo": 25
+        }
+      ]
+    }
+  ],
+  "alSubir": [
+    {
+      "nivel": 3,
+      "tipo": "subclase"
+    },
+    {
+      "nivel": 3,
+      "tipo": "habilidad",
+      "id": "conocimiento_primigenio",
+      "cantidad": 1,
+      "de": "clase"
+    },
+    {
+      "nivel": 4,
+      "tipo": "dote"
+    },
+    {
+      "nivel": 8,
+      "tipo": "dote"
+    },
+    {
+      "nivel": 12,
+      "tipo": "dote"
+    },
+    {
+      "nivel": 16,
+      "tipo": "dote"
+    },
+    {
+      "nivel": 19,
+      "tipo": "dote_epica",
+      "recomendada": "dote_ofensiva_irresistible"
+    }
+  ],
+  "subclases": [
+    {
+      "id": "berserker",
+      "nombre": "Senda del Berserker",
+      "en": "Path of the Berserker",
+      "resumen": "Canaliza la Furia en violencia pura: más daño, inmune al miedo y al encantamiento mientras ruge.",
+      "rasgos": [
+        {
+          "nombre": "Frenesí",
+          "nivel": 3,
+          "texto": "Si usas Ataque temerario estando en Furia, el primer objetivo al que impactes en tu turno con un ataque de Fuerza recibe daño extra: tira tantos d6 como tu bonificador de daño de Furia ({danoFuria}d6), del mismo tipo que el arma o ataque sin armas."
+        },
+        {
+          "nombre": "Furia ciega",
+          "nivel": 6,
+          "texto": "Mientras estás en Furia eres inmune a las condiciones Encantado y Asustado. Si las tienes al entrar en Furia, terminan."
+        },
+        {
+          "nombre": "Represalia",
+          "nivel": 10,
+          "texto": "Cuando una criatura a 5 pies te hace daño, puedes usar tu reacción para hacerle un ataque cuerpo a cuerpo con un arma o un ataque sin armas."
+        },
+        {
+          "nombre": "Presencia intimidante",
+          "nivel": 14,
+          "usos": 1,
+          "recarga": "largo",
+          "texto": "Como acción adicional, cada criatura que elijas en una emanación de 30 pies hace una salvación de Sabiduría (CD 8 + mod. de Fuerza + competencia). Si falla, queda Asustada 1 minuto y repite la salvación al final de cada uno de sus turnos. Una vez por descanso largo, o gastando un uso de Furia (sin acción) para recuperarla."
+        }
+      ]
+    }
+  ]
+}

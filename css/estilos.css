@@ -307,6 +307,27 @@ button.tarjeta { font: inherit; color: inherit; text-align: left; cursor: pointe
 .pentagrama path { fill: none; stroke: #3a4f51; stroke-width: 2.6; stroke-linejoin: round; }
 .pentagrama.disponible svg { filter: drop-shadow(0 0 4px rgba(180, 231, 234, .9)); }
 .pentagrama.disponible path { stroke: var(--acento); }
+/* Class resource icons: same stroke as the pentagram, each with its own colour */
+.pentagrama.recurso.disponible path { stroke: var(--color-recurso); }
+.pentagrama.recurso.disponible svg { filter: drop-shadow(0 0 4px var(--brillo-recurso)); }
+.icono-llama { --color-recurso: #f0644f; --brillo-recurso: rgba(240, 100, 79, .8); }
+.icono-luz { --color-recurso: #f5cd52; --brillo-recurso: rgba(245, 205, 82, .8); }
+.icono-nota { --color-recurso: #b893f2; --brillo-recurso: rgba(184, 147, 242, .8); }
+.icono-espiral { --color-recurso: #eef3f2; --brillo-recurso: rgba(238, 243, 242, .7); }
+.icono-chispa { --color-recurso: #e874d6; --brillo-recurso: rgba(232, 116, 214, .8); }
+.icono-hoja { --color-recurso: #72d283; --brillo-recurso: rgba(114, 210, 131, .8); }
+.icono-mano { --color-recurso: #e6b95e; --brillo-recurso: rgba(230, 185, 94, .8); }
+.icono-corazon { --color-recurso: #5fd6a0; --brillo-recurso: rgba(95, 214, 160, .8); }
+.icono-rayo { --color-recurso: #f59e4e; --brillo-recurso: rgba(245, 158, 78, .8); }
+.icono-diana { --color-recurso: #ef7d6d; --brillo-recurso: rgba(239, 125, 109, .8); }
+.icono-libro { --color-recurso: #74abf3; --brillo-recurso: rgba(116, 171, 243, .8); }
+.usos.reserva { display: inline-flex; align-items: center; float: right; margin: -6px 0; }
+.usos.reserva .pentagrama { width: 30px; height: 30px; }
+.contador-recurso { display: inline-flex; align-items: center; gap: .2rem; }
+.contador-recurso .cuenta { font-weight: 600; min-width: 3.6rem; text-align: center; font-variant-numeric: tabular-nums; }
+.contador-recurso .pentagrama { width: 30px; height: 30px; }
+.btn-mini { min-width: 36px; height: 36px; padding: 0; border-radius: 10px; border: 1px solid var(--borde-fuerte); background: var(--panel-2); color: var(--texto); font-size: 1.2rem; cursor: pointer; }
+.btn-mini:disabled { opacity: .35; cursor: default; }
 
 /* In-play sheet */
 .hoja-vida { display: flex; align-items: center; gap: .6rem; margin-top: .6rem; }
@@ -337,3 +358,23 @@ span.pentagrama { cursor: default; width: 30px; height: 30px; }
 .formulario.en-linea.seis { flex-wrap: wrap; }
 .formulario.en-linea.seis label { flex: 1 1 70px; }
 .formulario.en-linea label { display: grid; gap: .3rem; }
+
+/* Level-up assistant */
+.aviso-subida { border-color: var(--acento-oscuro); background: var(--acento-fondo); }
+.aviso-subida p { margin-top: 0; }
+.subida h3 { display: flex; align-items: center; gap: .5rem; margin-top: 1.4rem; }
+.subida .paso { border-top: 1px solid var(--borde); margin-top: 1rem; }
+.opcion-subida { display: flex; gap: .6rem; align-items: flex-start; padding: .6rem .7rem; margin: .35rem 0; border: 1px solid var(--borde); border-radius: 12px; cursor: pointer; }
+.opcion-subida input { width: auto; flex: none; margin-top: .25rem; }
+.opcion-subida.elegida { border-color: var(--acento); background: var(--acento-fondo); }
+.grupo-opciones { color: var(--tenue); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; margin: 1rem 0 .2rem; }
+small.bloque { display: block; color: var(--tenue); margin-top: .2rem; line-height: 1.35; }
+.mejoras { margin: .2rem 0 .8rem 1.8rem; }
+.fila-mejora { display: flex; align-items: center; justify-content: space-between; padding: .2rem 0; border-bottom: 1px solid var(--borde); }
+.fila-mejora > span:last-child { display: inline-flex; align-items: center; gap: .5rem; }
+.fila-mejora strong { min-width: 1.8rem; text-align: center; }
+.nivel-conjuros { margin: .3rem 0; }
+.nivel-conjuros summary { cursor: pointer; color: var(--suave); padding: .3rem 0; }
+.casillas .casilla.con-texto { align-items: flex-start; }
+.subida-acciones { position: sticky; bottom: 0; background: var(--panel); padding: .8rem 0; border-top: 1px solid var(--borde); }
+.subida-acciones .btn { flex: 1; min-height: 44px; }

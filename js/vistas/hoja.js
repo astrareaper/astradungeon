@@ -2,6 +2,7 @@
 import { calcular, conSigno, CARS } from "../reglas.js";
 import { esc, mensajeError } from "../ui.js";
 import { firmaDe } from "../vivo.js";
+import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["conjuros", "Conjuros"],
@@ -24,7 +25,7 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas" 
     <header class="hoja-cabecera">
       <div class="hoja-titulo">
         <h1>${esc(hoja.historia.nombre || "Sin nombre")}</h1>
-        <p class="sub">${esc(especie.nombre)} · ${esc(clase.nombre)} ${r.nivel} · ${esc(trasfondo.nombre)}</p>
+        <p class="sub">${esc(especie.nombre)} · ${esc(clase.nombre)} ${r.nivel}${r.subclase ? ` (${esc(r.subclase.nombre)})` : ""} · ${esc(trasfondo.nombre)}</p>
       </div>
       <div class="hoja-vida">
         ${jugable ? `<button class="btn ajuste-pg" data-pg="-1" aria-label="Recibir daño">−</button>` : ""}
@@ -123,8 +124,8 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas" 
     <section class="panel-pestana" data-panel="rasgos" ${pestana === "rasgos" ? "" : "hidden"}>
       ${r.rasgos.map(x => `<details class="rasgo">
         <summary><strong>${esc(x.nombre)}</strong> <small>${esc(x.fuente)}</small>
-          ${x.usos ? `<span class="pentagramas en-resumen">${pentagramas(x.usos, usados[claveRasgo(x)] || 0, jugable, `uso:${claveRasgo(x)}`)}</span>` : ""}
-          ${x.reserva ? `<span class="usos">${x.reserva} PG</span>` : ""}</summary>
+          ${x.usos ? `<span class="pentagramas en-resumen">${pentagramas(x.usos, usados[claveRasgo(x)] || 0, jugable, `uso:${claveRasgo(x)}`, x.icono)}</span>` : ""}
+          ${x.reserva ? `<span class="usos reserva">${x.icono ? `<span class="pentagrama recurso icono-${x.icono} disponible" aria-hidden="true">${svgIcono(x.icono)}</span>` : ""}${x.reserva} PG</span>` : ""}</summary>
         <p>${esc(x.texto)}</p>
         ${x.usos ? `<p class="nota">${esc(textoRecarga(x.recarga))}</p>` : ""}
         </details>`).join("")}
@@ -227,13 +228,41 @@ function textoRecarga(r) {
     corto1_largo: "Recuperas 1 con un descanso corto y todos con uno largo." }[r] || "";
 }
 
-function pentagramas(total, gastados, jugable, clave) {
+// Resource icons, drawn with the same stroke as the pentagram. Each class's resource has its own icon and colour
+// (colours live in css/estilos.css as .icono-<name>); generic uses, spell slots and inspiration keep the pentagram.
+const ICONOS = {
+  llama: `<path d="M20 4 C26 12 31 17 31 25 A11 11 0 0 1 9 25 C9 19 13 16 15 11 C17 15 18 17 20 19 C21.5 14 21.5 9 20 4 Z"/>`,
+  luz: `<path d="M20 13 A7 7 0 1 0 20.01 13 Z M20 3 V8 M20 32 V37 M3 20 H8 M32 20 H37 M8 8 L11.5 11.5 M28.5 28.5 L32 32 M32 8 L28.5 11.5 M11.5 28.5 L8 32"/>`,
+  nota: `<path d="M11.5 30 A4.5 4 0 1 0 20.5 30 A4.5 4 0 1 0 11.5 30 Z M20.5 30 V7 L31 10 V15 L20.5 12"/>`,
+  espiral: `<path d="M20 18 A2 2 0 1 1 18 20 A5 5 0 0 1 23 15 A8 8 0 0 1 31 23 A11 11 0 0 1 20 34 A14 14 0 0 1 6 20 A14 14 0 0 1 20 6"/>`,
+  chispa: `<path d="M20 4 L23.5 16.5 L36 20 L23.5 23.5 L20 36 L16.5 23.5 L4 20 L16.5 16.5 Z"/>`,
+  hoja: `<path d="M8 32 C8 16 18 7 33 7 C33 22 24 32 8 32 Z M8 32 L24 16"/>`,
+  mano: `<path d="M13 34 V19 A2 2 0 0 1 17 19 V10 A2 2 0 0 1 21 10 V18 V8 A2 2 0 0 1 25 8 V18 V11 A2 2 0 0 1 29 11 V25 A9 9 0 0 1 20 34 Z"/>`,
+  corazon: `<path d="M20 33 L7 20 A7 7 0 0 1 20 11 A7 7 0 0 1 33 20 Z"/>`,
+  rayo: `<path d="M23 3 L9 22 H19 L16 37 L31 17 H21 Z"/>`,
+  diana: `<path d="M20 6 A14 14 0 1 0 20.01 6 Z M20 12 A8 8 0 1 0 20.01 12 Z M20 18 A2 2 0 1 0 20.01 18 Z"/>`,
+  libro: `<path d="M20 10 C16 7 10 7 5 8 V31 C10 30 16 30 20 33 C24 30 30 30 35 31 V8 C30 7 24 7 20 10 Z M20 10 V33"/>`
+};
+const svgIcono = (icono) => ICONOS[icono] ? `<svg viewBox="0 0 40 40" aria-hidden="true">${ICONOS[icono]}</svg>` : PENTAGRAMA;
+
+// Up to 8 uses are drawn one icon each; bigger pools (focus or sorcery points) become a counter with − and +.
+function pentagramas(total, gastados, jugable, clave, icono = null) {
+  const clases = `pentagrama${icono && ICONOS[icono] ? ` recurso icono-${icono}` : ""}`;
+  if (total > 8) {
+    const quedan = total - gastados;
+    return `<span class="contador-recurso">
+      ${jugable ? `<button class="btn-mini" data-gastar="${esc(clave)}" data-disponible="true" aria-label="Gastar uno" ${quedan ? "" : "disabled"}>−</button>` : ""}
+      <span class="${clases} ${quedan ? "disponible" : ""}" role="img" aria-hidden="true">${svgIcono(icono)}</span>
+      <span class="cuenta">${quedan} / ${total}</span>
+      ${jugable ? `<button class="btn-mini" data-gastar="${esc(clave)}" data-disponible="false" aria-label="Recuperar uno" ${gastados ? "" : "disabled"}>+</button>` : ""}
+    </span>`;
+  }
   return Array.from({ length: total }, (_, i) => {
     const disponible = i < total - gastados;
     const etiqueta = `${disponible ? "Disponible" : "Gastado"} (${i + 1} de ${total})`;
     return jugable
-      ? `<button class="pentagrama ${disponible ? "disponible" : ""}" data-gastar="${esc(clave)}" data-disponible="${disponible}" aria-label="${etiqueta}">${PENTAGRAMA}</button>`
-      : `<span class="pentagrama ${disponible ? "disponible" : ""}" role="img" aria-label="${etiqueta}">${PENTAGRAMA}</span>`;
+      ? `<button class="${clases} ${disponible ? "disponible" : ""}" data-gastar="${esc(clave)}" data-disponible="${disponible}" aria-label="${etiqueta}">${svgIcono(icono)}</button>`
+      : `<span class="${clases} ${disponible ? "disponible" : ""}" role="img" aria-label="${etiqueta}">${svgIcono(icono)}</span>`;
   }).join("");
 }
 
@@ -376,37 +405,59 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
   let guardada = structuredClone(hoja);
   let guardando = Promise.resolve();
   let enCurso = 0; // saves scheduled or running
+  let subida = null; // { n, valores } while the level-up assistant is open
   const dibujar = () => {
-    contenedor.innerHTML = htmlHoja(srd, hoja, { jugable: true, pestana });
+    if (subida) {
+      contenedor.innerHTML = htmlSubida(srd, hoja, subida.n, subida.valores);
+      activarSubida(contenedor, srd, hoja, subida.n, subida.valores, {
+        cambiar: (valores) => { subida.valores = valores; const y = window.scrollY; dibujar(); window.scrollTo(0, y); },
+        cerrar: () => { subida = null; dibujar(); },
+        avisar,
+        guardar: (nueva) => {
+          const n = subida.n;
+          subida = null;
+          aplicar(h => { h.elecciones = nueva.elecciones; }, `Nivel ${n}: elecciones guardadas.`);
+          window.scrollTo(0, 0);
+        }
+      });
+      return;
+    }
+    contenedor.innerHTML = htmlAvisoSubida(srd, hoja) + htmlHoja(srd, hoja, { jugable: true, pestana });
+    contenedor.querySelector("[data-abrir-subida]")?.addEventListener("click", (ev) => {
+      subida = { n: Number(ev.currentTarget.dataset.abrirSubida), valores: {} };
+      dibujar();
+      window.scrollTo(0, 0);
+    });
     activarPestanas(contenedor);
     contenedor.querySelectorAll("[data-pestana]").forEach(b => b.addEventListener("click", () => { pestana = b.dataset.pestana; }));
-    activarJuego(contenedor, srd, hoja, (fn, mensaje) => {
-      fn(hoja);
-      dibujar();
-      if (mensaje) avisar(mensaje);
-      if (!temporizador) enCurso++;
-      clearTimeout(temporizador);
-      temporizador = setTimeout(() => {
-        temporizador = null;
-        const copia = structuredClone(hoja);
-        guardando = guardando.then(async () => {
-          try {
-            const res = await guardar(copia, guardada);
-            guardada = res ? structuredClone(res) : copia;
-            // If the stored sheet brought in changes made elsewhere and nothing new was clicked meanwhile, show them.
-            if (res && firmaDe(hoja) === firmaDe(copia) && firmaDe(res) !== firmaDe(copia)) {
-              hoja = structuredClone(res);
-              dibujar();
-            }
-          } catch (e) {
-            console.error("Error al guardar la hoja", e);
-            avisar(`No se pudo guardar: ${mensajeError(e)}`, "error");
-          } finally {
-            enCurso--;
+    activarJuego(contenedor, srd, hoja, aplicar);
+  };
+  const aplicar = (fn, mensaje) => {
+    fn(hoja);
+    dibujar();
+    if (mensaje) avisar(mensaje);
+    if (!temporizador) enCurso++;
+    clearTimeout(temporizador);
+    temporizador = setTimeout(() => {
+      temporizador = null;
+      const copia = structuredClone(hoja);
+      guardando = guardando.then(async () => {
+        try {
+          const res = await guardar(copia, guardada);
+          guardada = res ? structuredClone(res) : copia;
+          // If the stored sheet brought in changes made elsewhere and nothing new was clicked meanwhile, show them.
+          if (res && firmaDe(hoja) === firmaDe(copia) && firmaDe(res) !== firmaDe(copia)) {
+            hoja = structuredClone(res);
+            dibujar();
           }
-        });
-      }, 600);
-    });
+        } catch (e) {
+          console.error("Error al guardar la hoja", e);
+          avisar(`No se pudo guardar: ${mensajeError(e)}`, "error");
+        } finally {
+          enCurso--;
+        }
+      });
+    }, 600);
   };
   dibujar();
   return {

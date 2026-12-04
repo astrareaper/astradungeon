@@ -1,0 +1,110 @@
+{
+  "id": "druida",
+  "fuente": "SRD 5.2.1 págs. 41–47",
+  "progresion": {
+    "formaSalvaje": [0, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4],
+    "formasConocidas": [0, 4, 4, 6, 6, 6, 6, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+    "formaVdMax": ["—", "1/4", "1/4", "1/2", "1/2", "1/2", "1/2", "1", "1", "1", "1", "1", "1", "1", "1", "1", "1", "1", "1", "1"],
+    "ayudaTierra": [0, 0, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4]
+  },
+  "rasgos": [
+    {
+      "nombre": "Lanzamiento de conjuros",
+      "nivel": 1,
+      "texto": "Lanzas conjuros de druida usando Sabiduría. Conoces {trucos} trucos y preparas {preparados} conjuros de los niveles para los que tienes espacios; recuperas los espacios con un descanso largo. Al terminar un descanso largo puedes cambiar tu lista de preparados, y al subir de nivel puedes cambiar un truco. Usas un foco druídico."
+    },
+    {
+      "nombre": "Forma salvaje",
+      "nivel": 2,
+      "usos": "prog:formaSalvaje",
+      "recarga": "corto1_largo",
+      "icono": "hoja",
+      "texto": "Como acción adicional, te transformas en una bestia que conozcas ({formaSalvaje} usos; recuperas 1 con descanso corto y todos con descanso largo). Duras hasta la mitad de tu nivel de druida en horas, o hasta que vuelvas a usarla, quedes Incapacitado o mueras; puedes salir antes como acción adicional. Conoces {formasConocidas} formas de VD máximo {formaVdMax} (con velocidad de vuelo desde el nivel 8); puedes cambiar una al terminar un descanso largo. Al transformarte ganas PG temporales iguales a tu nivel de druida. Usas las estadísticas de la bestia, pero conservas tu tipo de criatura, PG, dados de golpe, Inteligencia, Sabiduría, Carisma, rasgos, idiomas, dotes y competencias. No puedes lanzar conjuros, pero no rompes la concentración."
+    },
+    {
+      "nombre": "Compañero salvaje",
+      "nivel": 2,
+      "texto": "Como acción mágica, gastas un espacio de conjuro o un uso de Forma salvaje para lanzar Encontrar familiar sin componentes materiales. El familiar es feérico y desaparece al terminar un descanso largo."
+    },
+    {
+      "nombre": "Resurgimiento salvaje",
+      "nivel": 5,
+      "texto": "Una vez en cada turno, si no te quedan usos de Forma salvaje, puedes gastar un espacio de conjuro para recuperar uno (sin acción). Además, una vez por descanso largo puedes gastar un uso de Forma salvaje para ganar un espacio de conjuro de nivel 1."
+    },
+    {
+      "nombre": "Furia elemental",
+      "nivel": 7,
+      "eleccion": "furia_elemental",
+      "texto": "Eliges una opción. Conjuros potentes: sumas tu modificador de Sabiduría al daño de tus trucos de druida. Golpe primigenio: una vez en cada turno, al impactar con un arma o con un ataque de tu forma salvaje, añades 1d8 de daño de frío, fuego, relámpago o trueno (eliges al impactar)."
+    },
+    {
+      "nombre": "Furia elemental mejorada",
+      "nivel": 15,
+      "texto": "Conjuros potentes: tus trucos de druida con alcance de 10 pies o más ganan 300 pies de alcance. Golpe primigenio: el daño extra sube a 2d8."
+    },
+    {
+      "nombre": "Conjuros bestiales",
+      "nivel": 18,
+      "texto": "Puedes lanzar conjuros en Forma salvaje, salvo los que tengan un componente material con coste o que se consuma."
+    },
+    {
+      "nombre": "Archidruida",
+      "nivel": 20,
+      "texto": "Forma salvaje perenne: al tirar iniciativa, si no te quedan usos de Forma salvaje, recuperas uno. Mago de la naturaleza: una vez por descanso largo, conviertes usos de Forma salvaje en un solo espacio de conjuro (cada uso aporta 2 niveles; dos usos = espacio de nivel 4). Longevidad: por cada diez años solo envejeces uno."
+    }
+  ],
+  "alSubir": [
+    { "nivel": 3, "tipo": "subclase" },
+    { "nivel": 4, "tipo": "dote" },
+    { "nivel": 7, "tipo": "opcion", "id": "furia_elemental", "opciones": [
+      { "id": "conjuros_potentes", "nombre": "Conjuros potentes" },
+      { "id": "golpe_primigenio", "nombre": "Golpe primigenio" }
+    ] },
+    { "nivel": 8, "tipo": "dote" },
+    { "nivel": 12, "tipo": "dote" },
+    { "nivel": 16, "tipo": "dote" },
+    { "nivel": 19, "tipo": "dote_epica", "recomendada": "don_viaje_dimensional" }
+  ],
+  "subclases": [
+    {
+      "id": "tierra",
+      "nombre": "Círculo de la Tierra",
+      "en": "Circle of the Land",
+      "resumen": "Sabio de los círculos sagrados: conjuros extra según el tipo de tierra, recupera espacios y protege al grupo con la naturaleza.",
+      "rasgos": [
+        {
+          "nombre": "Conjuros del Círculo de la Tierra",
+          "nivel": 3,
+          "texto": "Al terminar cada descanso largo eliges un tipo de tierra y tienes preparados sus conjuros hasta tu nivel. Árida: Desenfoque, Manos ardientes, Descarga de fuego (3); Bola de fuego (5); Marchitar (7); Muro de piedra (9). Polar: Nube de niebla, Inmovilizar persona, Rayo de escarcha (3); Tormenta de aguanieve (5); Tormenta de hielo (7); Cono de frío (9). Templada: Paso brumoso, Agarre electrizante, Dormir (3); Relámpago (5); Libertad de movimiento (7); Zancada arbórea (9). Tropical: Salpicadura ácida, Rayo de enfermedad, Telaraña (3); Nube apestosa (5); Polimorfar (7); Plaga de insectos (9).",
+          "eleccion": "tierra_tipo"
+        },
+        {
+          "nombre": "Ayuda de la tierra",
+          "nivel": 3,
+          "texto": "Como acción mágica, gastas un uso de Forma salvaje y eliges un punto a 60 pies: en una esfera de 10 pies de radio, las criaturas que elijas hacen una salvación de Constitución contra tu CD de conjuros (fallo: {ayudaTierra}d6 necrótico; éxito: la mitad) y una criatura de la zona recupera {ayudaTierra}d6 PG."
+        },
+        {
+          "nombre": "Recuperación natural",
+          "nivel": 6,
+          "usos": 1,
+          "recarga": "largo",
+          "icono": "hoja",
+          "texto": "Una vez por descanso largo puedes lanzar sin gastar espacio uno de tus conjuros de círculo de nivel 1+. Además, una vez por descanso largo, al terminar un descanso corto recuperas espacios gastados cuya suma de niveles sea hasta la mitad de tu nivel de druida (redondeando hacia arriba), ninguno de nivel 6+."
+        },
+        {
+          "nombre": "Custodia natural",
+          "nivel": 10,
+          "texto": "Eres inmune a Envenenado y tienes resistencia según tu tierra actual: árida fuego, polar frío, templada relámpago, tropical veneno."
+        },
+        {
+          "nombre": "Santuario natural",
+          "nivel": 14,
+          "texto": "Como acción mágica, gastas un uso de Forma salvaje y haces aparecer árboles espectrales en un cubo de 15 pies sobre el suelo a 120 pies, durante 1 minuto (o hasta que quedes Incapacitado o mueras). Tú y tus aliados tenéis cobertura media dentro, y tus aliados ganan tu resistencia de Custodia natural. Como acción adicional puedes mover el cubo hasta 60 pies."
+        }
+      ],
+      "alSubir": [
+        { "nivel": 3, "tipo": "nota", "texto": "El tipo de tierra se elige en cada descanso largo; no es una decisión fija." }
+      ]
+    }
+  ]
+}

@@ -163,12 +163,14 @@ export async function guardarHojaCampana(cid, sid, hoja, antes, { rol = "player"
 // Which sections of the sheet changed, in words (for the history list).
 function camposCambiados(a, b) {
   const nombres = { estado: "estado en juego", inventario: "inventario", historia: "historia", identidad: "identidad y nivel",
-    caracteristicas: "características", elecciones: "elecciones", ajustes: "valores fijados por el DM", rasgosPropios: "rasgos personalizados" };
+    caracteristicas: "características", elecciones: "elecciones (subida de nivel)", ajustes: "valores fijados por el DM", rasgosPropios: "rasgos personalizados" };
   return Object.keys({ ...a, ...b }).filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map(k => nombres[k] || k);
 }
 
-// A player change that the DM should look at: gold going up or new items appearing.
+// A player change that the DM should look at: level-up choices, gold going up or new items appearing.
 function hayAlerta(a, b) {
+  // Level-up choices made by the player are flagged so the DM sees and can review them.
+  if (JSON.stringify(a.elecciones || {}) !== JSON.stringify(b.elecciones || {})) return true;
   if ((b.inventario?.oro || 0) > (a.inventario?.oro || 0)) return true;
   const cantidades = (inv) => Object.fromEntries((inv?.objetos || []).map(o => [o.id, o.cantidad]));
   const ca = cantidades(a.inventario), cb = cantidades(b.inventario);
