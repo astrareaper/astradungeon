@@ -1,0 +1,37 @@
+{
+ "fuente": "SRD 5.2.1 (CC-BY-4.0). Textos en español adaptados por AstraDungeon.",
+ "caracteristicas": [
+  { "id": "fue", "nombre": "Fuerza", "abrev": "FUE", "en": "Strength" },
+  { "id": "des", "nombre": "Destreza", "abrev": "DES", "en": "Dexterity" },
+  { "id": "con", "nombre": "Constitución", "abrev": "CON", "en": "Constitution" },
+  { "id": "int", "nombre": "Inteligencia", "abrev": "INT", "en": "Intelligence" },
+  { "id": "sab", "nombre": "Sabiduría", "abrev": "SAB", "en": "Wisdom" },
+  { "id": "car", "nombre": "Carisma", "abrev": "CAR", "en": "Charisma" }
+ ],
+ "habilidades": [
+  { "id": "acrobacias", "nombre": "Acrobacias", "caracteristica": "des", "en": "Acrobatics" },
+  { "id": "trato_animales", "nombre": "Trato con animales", "caracteristica": "sab", "en": "Animal Handling" },
+  { "id": "arcanos", "nombre": "Arcanos", "caracteristica": "int", "en": "Arcana" },
+  { "id": "atletismo", "nombre": "Atletismo", "caracteristica": "fue", "en": "Athletics" },
+  { "id": "engano", "nombre": "Engaño", "caracteristica": "car", "en": "Deception" },
+  { "id": "historia", "nombre": "Historia", "caracteristica": "int", "en": "History" },
+  { "id": "perspicacia", "nombre": "Perspicacia", "caracteristica": "sab", "en": "Insight" },
+  { "id": "intimidacion", "nombre": "Intimidación", "caracteristica": "car", "en": "Intimidation" },
+  { "id": "investigacion", "nombre": "Investigación", "caracteristica": "int", "en": "Investigation" },
+  { "id": "medicina", "nombre": "Medicina", "caracteristica": "sab", "en": "Medicine" },
+  { "id": "naturaleza", "nombre": "Naturaleza", "caracteristica": "int", "en": "Nature" },
+  { "id": "percepcion", "nombre": "Percepción", "caracteristica": "sab", "en": "Perception" },
+  { "id": "interpretacion", "nombre": "Interpretación", "caracteristica": "car", "en": "Performance" },
+  { "id": "persuasion", "nombre": "Persuasión", "caracteristica": "car", "en": "Persuasion" },
+  { "id": "religion", "nombre": "Religión", "caracteristica": "int", "en": "Religion" },
+  { "id": "juego_de_manos", "nombre": "Juego de manos", "caracteristica": "des", "en": "Sleight of Hand" },
+  { "id": "sigilo", "nombre": "Sigilo", "caracteristica": "des", "en": "Stealth" },
+  { "id": "supervivencia", "nombre": "Supervivencia", "caracteristica": "sab", "en": "Survival" }
+ ],
+ "matrizEstandar": [15, 14, 13, 12, 10, 8],
+ "compraPuntos": { "presupuesto": 27, "costos": { "8": 0, "9": 1, "10": 2, "11": 3, "12": 4, "13": 5, "14": 7, "15": 9 } },
+ "modificador": "floor((puntuacion - 10) / 2)",
+ "escuelas": { "Abjuration": "Abjuración", "Conjuration": "Conjuración", "Divination": "Adivinación", "Enchantment": "Encantamiento", "Evocation": "Evocación", "Illusion": "Ilusión", "Necromancy": "Nigromancia", "Transmutation": "Transmutación" },
+ "clasesEn": { "Bard": "bardo", "Cleric": "clerigo", "Druid": "druida", "Paladin": "paladin", "Ranger": "explorador", "Sorcerer": "hechicero", "Warlock": "brujo", "Wizard": "mago" },
+ "idiomas": ["Común", "Lengua de signos común", "Dracónico", "Enano", "Élfico", "Gigante", "Gnómico", "Goblin", "Mediano", "Orco"]
+}

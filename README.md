@@ -17,3 +17,17 @@ Serve the folder with any static server (for example `python3 -m http.server`) a
 
 ## License note
 Rules content comes from the SRD 5.2.1 by Wizards of the Coast LLC, under CC-BY-4.0 (attribution in the site footer).
+
+## SRD data (`datos/srd/`)
+Static JSON files with the official SRD 5.2.1 content the builder uses, in Spanish:
+- `clases.json`: the 12 classes (level 1 features, proficiencies, starting equipment, spellcasting, progression tables, survey tags)
+- `origenes.json`: 9 species, 4 backgrounds, origin and fighting-style feats
+- `conjuros.json`: all 339 SRD spells (Spanish name, mechanics, Spanish summary for levels 0–1, original English text)
+- `equipo.json`: weapons, armor, packs, tools and mastery properties
+- `reglas.json`: abilities, skills, standard array, point buy, schools, languages
+
+How it was generated (`herramientas/`):
+1. `python3 herramientas/extraer_conjuros.py SRD_CC_v5.2.1.pdf spells_en.json`: parses the spells from the PDF (needs `pdfplumber` and `pdftotext`)
+2. `python3 herramientas/generar_conjuros.py spells_en.json`: merges in the Spanish names and summaries from `conjuros_es.py`
+3. `python3 herramientas/generar_equipo.py`: builds `equipo.json`
+`clases.json`, `origenes.json` and `reglas.json` were written by hand from the SRD.

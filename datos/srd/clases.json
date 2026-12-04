@@ -1,0 +1,338 @@
+{
+ "fuente": "SRD 5.2.1 (CC-BY-4.0). Textos en español adaptados por AstraDungeon.",
+ "clases": [
+  {
+   "id": "barbaro", "nombre": "Bárbaro", "en": "Barbarian",
+   "resumen": "Guerrero feroz que entra en furia: aguanta golpes que tumbarían a cualquiera y pega muy fuerte.",
+   "rol": "Primera línea, daño y resistencia", "dificultad": 1,
+   "dadoGolpe": 12, "principal": ["fue"], "salvaciones": ["fue", "con"],
+   "habilidades": { "elegir": 2, "de": ["trato_animales", "atletismo", "intimidacion", "naturaleza", "percepcion", "supervivencia"], "recomendadas": ["atletismo", "percepcion"] },
+   "armas": ["sencillas", "marciales"], "armaduras": ["ligera", "media", "escudo"], "herramientas": [],
+   "equipo": {
+    "A": { "objetos": [["gran_hacha", 1], ["hacha_de_mano", 4], ["paquete_explorador", 1]], "oro": 15 },
+    "B": { "objetos": [], "oro": 75 }
+   },
+   "matriz": { "fue": 15, "des": 13, "con": 14, "int": 8, "sab": 12, "car": 10 },
+   "maestrias": 2, "maestriasRecomendadas": ["gran_hacha", "hacha_de_mano"],
+   "conjuros": null,
+   "rasgos": [
+    { "nombre": "Furia", "nivel": 1, "usos": 2, "recarga": "corto1_largo",
+      "texto": "Como acción adicional, si no llevas armadura pesada, entras en Furia (2 usos; recuperas 1 con descanso corto y todos con descanso largo). Mientras dura: resistencia a daño contundente, perforante y cortante; +2 al daño de ataques con Fuerza; ventaja en pruebas y salvaciones de Fuerza; no puedes concentrarte ni lanzar conjuros. Dura hasta el final de tu siguiente turno y se extiende si atacas a un enemigo, le obligas a hacer una salvación o usas una acción adicional para mantenerla, hasta 10 minutos. Termina antes si te pones armadura pesada o quedas Incapacitado." },
+    { "nombre": "Defensa sin armadura", "nivel": 1,
+      "texto": "Sin armadura, tu CA base es 10 + modificador de Destreza + modificador de Constitución. Puedes usar escudo y conservar este beneficio.",
+      "efectos": [{ "tipo": "ca_base", "formula": "10+des+con", "condicion": "sin_armadura", "permiteEscudo": true }] },
+    { "nombre": "Maestría con armas", "nivel": 1,
+      "texto": "Puedes usar la propiedad de maestría de dos tipos de armas cuerpo a cuerpo sencillas o marciales (por ejemplo, gran hacha y hacha de mano). Al terminar un descanso largo puedes cambiar una de ellas." }
+   ],
+   "progresion": { "furias": [2,2,3,3,3,4,4,4,4,4,4,5,5,5,5,5,6,6,6,6], "danoFuria": [2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,4,4,4,4,4], "maestrias": [2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4] },
+   "etiquetas": { "cuerpo_a_cuerpo": 3, "resistente": 3, "simple": 3, "furia": 3, "naturaleza": 1, "liderazgo": 0 }
+  },
+  {
+   "id": "bardo", "nombre": "Bardo", "en": "Bard",
+   "resumen": "Artista con magia en la voz: inspira a sus aliados, encanta a la gente y sabe un poco de todo.",
+   "rol": "Apoyo, conversación y magia versátil", "dificultad": 2,
+   "dadoGolpe": 8, "principal": ["car"], "salvaciones": ["des", "car"],
+   "habilidades": { "elegir": 3, "de": "todas", "recomendadas": ["persuasion", "interpretacion", "engano"] },
+   "armas": ["sencillas"], "armaduras": ["ligera"], "herramientas": [{ "elegir": 3, "grupo": "instrumento", "recomendadas": ["laud", "flauta", "tambor"] }],
+   "equipo": {
+    "A": { "objetos": [["cuero", 1], ["daga", 2], ["laud", 1], ["paquete_artista", 1]], "oro": 19, "nota": "El instrumento puede ser cualquiera." },
+    "B": { "objetos": [], "oro": 90 }
+   },
+   "matriz": { "fue": 8, "des": 14, "con": 12, "int": 13, "sab": 10, "car": 15 },
+   "conjuros": { "caracteristica": "car", "tipo": "preparados", "lista": "Bard", "foco": "Instrumento musical",
+     "recomendados": { "trucos": ["dancing-lights", "vicious-mockery"], "nivel1": ["charm-person", "color-spray", "dissonant-whispers", "healing-word"] },
+     "cambio": "Al subir de nivel de Bardo puedes cambiar un truco y un conjuro preparado." },
+   "rasgos": [
+    { "nombre": "Inspiración de bardo", "nivel": 1, "usos": "car_min1", "recarga": "largo",
+      "texto": "Como acción adicional, inspiras a otra criatura a 60 pies que pueda verte u oírte: gana un dado de Inspiración de bardo (d6). Durante la siguiente hora, cuando falle una prueba d20, puede tirar ese dado y sumarlo, quizá convirtiendo el fallo en éxito. Una criatura solo puede tener un dado a la vez. Usos: tu modificador de Carisma (mínimo 1) por descanso largo. El dado sube a d8 (nivel 5), d10 (nivel 10) y d12 (nivel 15)." },
+    { "nombre": "Lanzamiento de conjuros", "nivel": 1,
+      "texto": "Lanzas conjuros de bardo usando Carisma. Conoces 2 trucos y preparas 4 conjuros de nivel 1; tienes 2 espacios de conjuro de nivel 1 que recuperas con un descanso largo. Puedes usar un instrumento musical como foco." }
+   ],
+   "progresion": { "trucos": [2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4], "preparados": [4,5,6,7,9,10,11,12,14,15,16,16,17,17,18,18,19,20,21,22], "espacios": "completo", "dadoInspiracion": ["d6","d6","d6","d6","d8","d8","d8","d8","d8","d10","d10","d10","d10","d10","d12","d12","d12","d12","d12","d12"] },
+   "etiquetas": { "social": 3, "magia": 2, "apoyo": 3, "creativo": 3, "versatil": 2 }
+  },
+  {
+   "id": "clerigo", "nombre": "Clérigo", "en": "Cleric",
+   "resumen": "Servidor de un poder divino: cura, protege y castiga con magia sagrada.",
+   "rol": "Sanación, apoyo y magia divina", "dificultad": 2,
+   "dadoGolpe": 8, "principal": ["sab"], "salvaciones": ["sab", "car"],
+   "habilidades": { "elegir": 2, "de": ["historia", "perspicacia", "medicina", "persuasion", "religion"], "recomendadas": ["perspicacia", "religion"] },
+   "armas": ["sencillas"], "armaduras": ["ligera", "media", "escudo"], "herramientas": [],
+   "equipo": {
+    "A": { "objetos": [["camisote_de_mallas", 1], ["escudo", 1], ["maza", 1], ["simbolo_sagrado", 1], ["paquete_sacerdote", 1]], "oro": 7 },
+    "B": { "objetos": [], "oro": 110 }
+   },
+   "matriz": { "fue": 14, "des": 8, "con": 13, "int": 10, "sab": 15, "car": 12 },
+   "conjuros": { "caracteristica": "sab", "tipo": "preparados", "lista": "Cleric", "foco": "Símbolo sagrado",
+     "recomendados": { "trucos": ["guidance", "sacred-flame", "thaumaturgy"], "nivel1": ["bless", "cure-wounds", "guiding-bolt", "shield-of-faith"] },
+     "cambio": "Al terminar un descanso largo puedes cambiar tu lista de conjuros preparados." },
+   "rasgos": [
+    { "nombre": "Lanzamiento de conjuros", "nivel": 1,
+      "texto": "Lanzas conjuros de clérigo usando Sabiduría. Conoces 3 trucos y preparas 4 conjuros de nivel 1; tienes 2 espacios de nivel 1 que recuperas con un descanso largo. Puedes usar un símbolo sagrado como foco." },
+    { "nombre": "Orden divina", "nivel": 1, "eleccion": "orden_divina",
+      "texto": "Elige tu papel sagrado: Protector (competencia con armas marciales y entrenamiento con armadura pesada) o Taumaturgo (un truco extra de clérigo y un bono igual a tu modificador de Sabiduría, mínimo +1, a tus pruebas de Inteligencia de Arcanos o Religión)." }
+   ],
+   "elecciones": [
+    { "id": "orden_divina", "nombre": "Orden divina", "recomendada": "protector", "opciones": [
+      { "id": "protector", "nombre": "Protector", "texto": "Competencia con armas marciales y entrenamiento con armadura pesada.", "efectos": [{ "tipo": "competencia_armas", "valor": "marciales" }, { "tipo": "armadura", "valor": "pesada" }] },
+      { "id": "taumaturgo", "nombre": "Taumaturgo", "texto": "Un truco extra de clérigo y +SAB (mín. +1) a pruebas de Arcanos y Religión.", "efectos": [{ "tipo": "trucos_extra", "valor": 1 }, { "tipo": "bono_habilidad", "habilidades": ["arcanos", "religion"], "valor": "sab_min1" }] }
+    ] }
+   ],
+   "progresion": { "trucos": [3,3,3,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5], "preparados": [4,5,6,7,9,10,11,12,14,15,16,16,17,17,18,18,19,20,21,22], "espacios": "completo" },
+   "etiquetas": { "apoyo": 3, "sanacion": 3, "magia": 2, "fe": 3, "resistente": 1 }
+  },
+  {
+   "id": "druida", "nombre": "Druida", "en": "Druid",
+   "resumen": "Guardián de la naturaleza: habla con los animales, controla los elementos y más adelante se transforma en bestias.",
+   "rol": "Magia de naturaleza, control y apoyo", "dificultad": 3,
+   "dadoGolpe": 8, "principal": ["sab"], "salvaciones": ["int", "sab"],
+   "habilidades": { "elegir": 2, "de": ["trato_animales", "arcanos", "perspicacia", "medicina", "naturaleza", "percepcion", "religion", "supervivencia"], "recomendadas": ["naturaleza", "percepcion"] },
+   "armas": ["sencillas"], "armaduras": ["ligera", "escudo"], "herramientas": [{ "fija": "utiles_de_herbolario" }],
+   "equipo": {
+    "A": { "objetos": [["cuero", 1], ["escudo", 1], ["hoz", 1], ["foco_druidico", 1], ["paquete_explorador", 1], ["utiles_de_herbolario", 1]], "oro": 9, "nota": "El foco druídico es un bastón." },
+    "B": { "objetos": [], "oro": 50 }
+   },
+   "matriz": { "fue": 8, "des": 12, "con": 14, "int": 13, "sab": 15, "car": 10 },
+   "conjuros": { "caracteristica": "sab", "tipo": "preparados", "lista": "Druid", "foco": "Foco druídico",
+     "siemprePreparados": ["speak-with-animals"],
+     "recomendados": { "trucos": ["druidcraft", "produce-flame"], "nivel1": ["animal-friendship", "cure-wounds", "faerie-fire", "thunderwave"] },
+     "cambio": "Al terminar un descanso largo puedes cambiar tu lista de conjuros preparados." },
+   "rasgos": [
+    { "nombre": "Lanzamiento de conjuros", "nivel": 1,
+      "texto": "Lanzas conjuros de druida usando Sabiduría. Conoces 2 trucos y preparas 4 conjuros de nivel 1; tienes 2 espacios de nivel 1 que recuperas con un descanso largo. Puedes usar un foco druídico." },
+    { "nombre": "Druídico", "nivel": 1,
+      "texto": "Conoces el druídico, la lengua secreta de los druidas, y siempre tienes preparado Hablar con los animales. Puedes dejar mensajes ocultos en druídico: quien lo conoce los ve; los demás pueden notarlos con una prueba de Inteligencia (Investigación) CD 15, pero no leerlos sin magia." },
+    { "nombre": "Orden primigenia", "nivel": 1, "eleccion": "orden_primigenia",
+      "texto": "Elige tu papel sagrado: Mago (un truco extra de druida y +SAB, mínimo +1, a pruebas de Arcanos o Naturaleza) o Guardián (competencia con armas marciales y entrenamiento con armadura media)." }
+   ],
+   "elecciones": [
+    { "id": "orden_primigenia", "nombre": "Orden primigenia", "recomendada": "mago", "opciones": [
+      { "id": "mago", "nombre": "Mago", "texto": "Un truco extra de druida y +SAB (mín. +1) a pruebas de Arcanos y Naturaleza.", "efectos": [{ "tipo": "trucos_extra", "valor": 1 }, { "tipo": "bono_habilidad", "habilidades": ["arcanos", "naturaleza"], "valor": "sab_min1" }] },
+      { "id": "guardian", "nombre": "Guardián", "texto": "Competencia con armas marciales y entrenamiento con armadura media.", "efectos": [{ "tipo": "competencia_armas", "valor": "marciales" }, { "tipo": "armadura", "valor": "media" }] }
+    ] }
+   ],
+   "progresion": { "trucos": [2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4], "preparados": [4,5,6,7,9,10,11,12,14,15,16,16,17,17,18,18,19,20,21,22], "espacios": "completo" },
+   "etiquetas": { "naturaleza": 3, "magia": 3, "animales": 3, "apoyo": 1, "complejo": 2 }
+  },
+  {
+   "id": "guerrero", "nombre": "Guerrero", "en": "Fighter",
+   "resumen": "Maestro de las armas y las armaduras. Fácil de jugar y siempre útil en combate.",
+   "rol": "Primera línea, daño constante", "dificultad": 1,
+   "dadoGolpe": 10, "principal": ["fue", "des"], "salvaciones": ["fue", "con"],
+   "habilidades": { "elegir": 2, "de": ["acrobacias", "trato_animales", "atletismo", "historia", "perspicacia", "intimidacion", "persuasion", "percepcion", "supervivencia"], "recomendadas": ["atletismo", "percepcion"] },
+   "armas": ["sencillas", "marciales"], "armaduras": ["ligera", "media", "pesada", "escudo"], "herramientas": [],
+   "equipo": {
+    "A": { "objetos": [["cota_de_mallas", 1], ["mandoble", 1], ["mangual", 1], ["jabalina", 8], ["paquete_explorador_mazmorras", 1]], "oro": 4 },
+    "B": { "objetos": [["cuero_tachonado", 1], ["cimitarra", 1], ["espada_corta", 1], ["arco_largo", 1], ["flechas", 20], ["carcaj", 1], ["paquete_explorador_mazmorras", 1]], "oro": 11 },
+    "C": { "objetos": [], "oro": 155 }
+   },
+   "matriz": { "fue": 15, "des": 14, "con": 13, "int": 8, "sab": 10, "car": 12 },
+   "maestrias": 3, "maestriasRecomendadas": ["mandoble", "mangual", "jabalina"],
+   "conjuros": null,
+   "rasgos": [
+    { "nombre": "Estilo de combate", "nivel": 1, "eleccion": "estilo_combate",
+      "texto": "Obtienes una dote de Estilo de combate a tu elección (se recomienda Defensa). Cada vez que subes de nivel de Guerrero puedes cambiarla." },
+    { "nombre": "Nuevas energías", "nivel": 1, "usos": 2, "recarga": "corto1_largo",
+      "texto": "Como acción adicional recuperas 1d10 + tu nivel de Guerrero puntos de golpe. Dos usos; recuperas uno con descanso corto y todos con descanso largo." },
+    { "nombre": "Maestría con armas", "nivel": 1,
+      "texto": "Puedes usar la propiedad de maestría de tres tipos de armas sencillas o marciales. Al terminar un descanso largo puedes cambiar una de ellas." }
+   ],
+   "elecciones": [
+    { "id": "estilo_combate", "nombre": "Estilo de combate", "recomendada": "defensa", "tipo": "dote_estilo" }
+   ],
+   "progresion": { "nuevasEnergias": [2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4], "maestrias": [3,3,3,4,4,4,4,4,4,5,5,5,5,5,5,6,6,6,6,6] },
+   "etiquetas": { "cuerpo_a_cuerpo": 2, "distancia": 1, "resistente": 2, "simple": 3, "tactico": 2 }
+  },
+  {
+   "id": "monje", "nombre": "Monje", "en": "Monk",
+   "resumen": "Artista marcial ágil que pelea con puños y patadas, sin armadura, moviéndose como el viento.",
+   "rol": "Movilidad y golpes rápidos", "dificultad": 2,
+   "dadoGolpe": 8, "principal": ["des", "sab"], "salvaciones": ["fue", "des"],
+   "habilidades": { "elegir": 2, "de": ["acrobacias", "atletismo", "historia", "perspicacia", "religion", "sigilo"], "recomendadas": ["acrobacias", "sigilo"] },
+   "armas": ["sencillas", "marciales_ligeras"], "armaduras": [], "herramientas": [{ "elegir": 1, "grupo": ["artesano", "instrumento"], "recomendadas": ["flauta"] }],
+   "equipo": {
+    "A": { "objetos": [["lanza", 1], ["daga", 5], ["flauta", 1], ["paquete_explorador", 1]], "oro": 11, "nota": "Las herramientas o el instrumento son los que elegiste como competencia." },
+    "B": { "objetos": [], "oro": 50 }
+   },
+   "matriz": { "fue": 12, "des": 15, "con": 13, "int": 10, "sab": 14, "car": 8 },
+   "conjuros": null,
+   "rasgos": [
+    { "nombre": "Artes marciales", "nivel": 1,
+      "texto": "Sin armadura ni escudo, desarmado o usando solo armas de monje (armas sencillas cuerpo a cuerpo y armas marciales cuerpo a cuerpo con la propiedad Ligera): puedes hacer un golpe sin armas como acción adicional; puedes tirar 1d6 en lugar del daño normal de tus golpes sin armas y armas de monje (el dado crece con tu nivel); y puedes usar Destreza en lugar de Fuerza para el ataque y el daño, y para la CD de agarrar o empujar." },
+    { "nombre": "Defensa sin armadura", "nivel": 1,
+      "texto": "Sin armadura ni escudo, tu CA base es 10 + modificador de Destreza + modificador de Sabiduría.",
+      "efectos": [{ "tipo": "ca_base", "formula": "10+des+sab", "condicion": "sin_armadura", "permiteEscudo": false }] }
+   ],
+   "progresion": { "dadoArtesMarciales": ["1d6","1d6","1d6","1d6","1d8","1d8","1d8","1d8","1d8","1d8","1d10","1d10","1d10","1d10","1d10","1d10","1d12","1d12","1d12","1d12"], "puntosConcentracion": [0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20] },
+   "etiquetas": { "agil": 3, "cuerpo_a_cuerpo": 2, "disciplina": 3, "sigilo": 1, "simple": 1 }
+  },
+  {
+   "id": "paladin", "nombre": "Paladín", "en": "Paladin",
+   "resumen": "Caballero sagrado que combina armadura pesada, golpes poderosos y magia de curación y protección.",
+   "rol": "Primera línea con curación y apoyo", "dificultad": 2,
+   "dadoGolpe": 10, "principal": ["fue", "car"], "salvaciones": ["sab", "car"],
+   "habilidades": { "elegir": 2, "de": ["atletismo", "perspicacia", "intimidacion", "medicina", "persuasion", "religion"], "recomendadas": ["atletismo", "persuasion"] },
+   "armas": ["sencillas", "marciales"], "armaduras": ["ligera", "media", "pesada", "escudo"], "herramientas": [],
+   "equipo": {
+    "A": { "objetos": [["cota_de_mallas", 1], ["escudo", 1], ["espada_larga", 1], ["jabalina", 6], ["simbolo_sagrado", 1], ["paquete_sacerdote", 1]], "oro": 9 },
+    "B": { "objetos": [], "oro": 150 }
+   },
+   "matriz": { "fue": 15, "des": 10, "con": 13, "int": 8, "sab": 12, "car": 14 },
+   "maestrias": 2, "maestriasRecomendadas": ["espada_larga", "jabalina"],
+   "conjuros": { "caracteristica": "car", "tipo": "preparados", "lista": "Paladin", "foco": "Símbolo sagrado",
+     "recomendados": { "trucos": [], "nivel1": ["heroism", "searing-smite"] },
+     "cambio": "Al terminar un descanso largo puedes cambiar un conjuro preparado." },
+   "rasgos": [
+    { "nombre": "Imposición de manos", "nivel": 1, "recarga": "largo", "reserva": "5xnivel",
+      "texto": "Tienes una reserva de curación igual a 5 × tu nivel de Paladín que se llena con un descanso largo. Como acción adicional tocas a una criatura (puedes ser tú) y le devuelves puntos de golpe de esa reserva. También puedes gastar 5 puntos para quitarle el estado Envenenado (esos puntos no curan)." },
+    { "nombre": "Lanzamiento de conjuros", "nivel": 1,
+      "texto": "Lanzas conjuros de paladín usando Carisma. Preparas 2 conjuros de nivel 1 y tienes 2 espacios de nivel 1 que recuperas con un descanso largo. Puedes usar un símbolo sagrado como foco." },
+    { "nombre": "Maestría con armas", "nivel": 1,
+      "texto": "Puedes usar la propiedad de maestría de dos tipos de armas con las que tengas competencia (por ejemplo, espada larga y jabalina). Al terminar un descanso largo puedes cambiarlas." }
+   ],
+   "progresion": { "preparados": [2,3,4,5,6,6,7,7,9,9,10,10,11,11,12,12,14,14,15,15], "espacios": "medio" },
+   "etiquetas": { "cuerpo_a_cuerpo": 3, "fe": 3, "liderazgo": 2, "resistente": 2, "sanacion": 1 }
+  },
+  {
+   "id": "explorador", "nombre": "Explorador", "en": "Ranger",
+   "resumen": "Cazador de la frontera: rastrea, sobrevive en lo salvaje y ataca con arco o espadas, apoyado por magia de la naturaleza.",
+   "rol": "Daño a distancia, rastreo y exploración", "dificultad": 2,
+   "dadoGolpe": 10, "principal": ["des", "sab"], "salvaciones": ["fue", "des"],
+   "habilidades": { "elegir": 3, "de": ["trato_animales", "atletismo", "perspicacia", "investigacion", "naturaleza", "percepcion", "sigilo", "supervivencia"], "recomendadas": ["percepcion", "sigilo", "supervivencia"] },
+   "armas": ["sencillas", "marciales"], "armaduras": ["ligera", "media", "escudo"], "herramientas": [],
+   "equipo": {
+    "A": { "objetos": [["cuero_tachonado", 1], ["cimitarra", 1], ["espada_corta", 1], ["arco_largo", 1], ["flechas", 20], ["carcaj", 1], ["foco_druidico", 1], ["paquete_explorador", 1]], "oro": 7, "nota": "El foco druídico es una ramita de muérdago." },
+    "B": { "objetos": [], "oro": 150 }
+   },
+   "matriz": { "fue": 12, "des": 15, "con": 13, "int": 8, "sab": 14, "car": 10 },
+   "maestrias": 2, "maestriasRecomendadas": ["arco_largo", "espada_corta"],
+   "conjuros": { "caracteristica": "sab", "tipo": "preparados", "lista": "Ranger", "foco": "Foco druídico",
+     "siemprePreparados": ["hunters-mark"],
+     "recomendados": { "trucos": [], "nivel1": ["cure-wounds", "ensnaring-strike"] },
+     "cambio": "Al terminar un descanso largo puedes cambiar un conjuro preparado." },
+   "rasgos": [
+    { "nombre": "Lanzamiento de conjuros", "nivel": 1,
+      "texto": "Lanzas conjuros de explorador usando Sabiduría. Preparas 2 conjuros de nivel 1 y tienes 2 espacios de nivel 1 que recuperas con un descanso largo. Puedes usar un foco druídico." },
+    { "nombre": "Enemigo predilecto", "nivel": 1, "usos": 2, "recarga": "largo",
+      "texto": "Siempre tienes preparado Marca del cazador y puedes lanzarlo dos veces sin gastar espacio de conjuro; recuperas esos usos con un descanso largo. Los usos aumentan con tu nivel." },
+    { "nombre": "Maestría con armas", "nivel": 1,
+      "texto": "Puedes usar la propiedad de maestría de dos tipos de armas con las que tengas competencia (por ejemplo, arco largo y espada corta). Al terminar un descanso largo puedes cambiarlas." }
+   ],
+   "progresion": { "preparados": [2,3,4,5,6,6,7,7,9,9,10,10,11,11,12,12,14,14,15,15], "espacios": "medio", "enemigoPredilecto": [2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,6,6] },
+   "etiquetas": { "distancia": 3, "naturaleza": 2, "sigilo": 2, "animales": 1, "exploracion": 3 }
+  },
+  {
+   "id": "picaro", "nombre": "Pícaro", "en": "Rogue",
+   "resumen": "Especialista en sigilo, trampas y golpes precisos. Encuentra la forma de entrar, salir… y apuñalar en el momento justo.",
+   "rol": "Sigilo, habilidades y daño preciso", "dificultad": 1,
+   "dadoGolpe": 8, "principal": ["des"], "salvaciones": ["des", "int"],
+   "habilidades": { "elegir": 4, "de": ["acrobacias", "atletismo", "engano", "perspicacia", "intimidacion", "investigacion", "percepcion", "persuasion", "juego_de_manos", "sigilo"], "recomendadas": ["sigilo", "juego_de_manos", "percepcion", "engano"] },
+   "armas": ["sencillas", "marciales_sutiles_o_ligeras"], "armaduras": ["ligera"], "herramientas": [{ "fija": "herramientas_de_ladron" }],
+   "equipo": {
+    "A": { "objetos": [["cuero", 1], ["daga", 2], ["espada_corta", 1], ["arco_corto", 1], ["flechas", 20], ["carcaj", 1], ["herramientas_de_ladron", 1], ["paquete_ladron", 1]], "oro": 8 },
+    "B": { "objetos": [], "oro": 100 }
+   },
+   "matriz": { "fue": 12, "des": 15, "con": 13, "int": 14, "sab": 10, "car": 8 },
+   "maestrias": 2, "maestriasRecomendadas": ["daga", "arco_corto"],
+   "conjuros": null,
+   "rasgos": [
+    { "nombre": "Pericia", "nivel": 1, "eleccion": "pericia",
+      "texto": "Elige dos de tus habilidades con competencia: tu bonificador de competencia se duplica en ellas. Se recomiendan Juego de manos y Sigilo si las tienes. En el nivel 6 eliges dos más." },
+    { "nombre": "Ataque furtivo", "nivel": 1,
+      "texto": "Una vez por turno, cuando golpeas a una criatura con un arma sutil o a distancia y tienes ventaja, sumas 1d6 de daño extra (del mismo tipo que el arma). No necesitas ventaja si un aliado no Incapacitado está a 5 pies del objetivo y tú no tienes desventaja. El daño crece con tu nivel." },
+    { "nombre": "Jerga de ladrones", "nivel": 1,
+      "texto": "Conoces la jerga de ladrones y otro idioma a tu elección." },
+    { "nombre": "Maestría con armas", "nivel": 1,
+      "texto": "Puedes usar la propiedad de maestría de dos tipos de armas con las que tengas competencia (por ejemplo, daga y arco corto). Al terminar un descanso largo puedes cambiarlas." }
+   ],
+   "elecciones": [
+    { "id": "pericia", "nombre": "Pericia", "tipo": "pericia", "cantidad": 2, "recomendada": ["juego_de_manos", "sigilo"] }
+   ],
+   "progresion": { "ataqueFurtivo": ["1d6","1d6","2d6","2d6","3d6","3d6","4d6","4d6","5d6","5d6","6d6","6d6","7d6","7d6","8d6","8d6","9d6","9d6","10d6","10d6"] },
+   "etiquetas": { "sigilo": 3, "agil": 2, "astuto": 3, "distancia": 1, "simple": 2 }
+  },
+  {
+   "id": "hechicero", "nombre": "Hechicero", "en": "Sorcerer",
+   "resumen": "Nació con magia en la sangre. Conoce menos conjuros que un mago, pero puede moldearlos a voluntad.",
+   "rol": "Daño mágico y flexibilidad", "dificultad": 2,
+   "dadoGolpe": 6, "principal": ["car"], "salvaciones": ["con", "car"],
+   "habilidades": { "elegir": 2, "de": ["arcanos", "engano", "perspicacia", "intimidacion", "persuasion", "religion"], "recomendadas": ["arcanos", "persuasion"] },
+   "armas": ["sencillas"], "armaduras": [], "herramientas": [],
+   "equipo": {
+    "A": { "objetos": [["lanza", 1], ["daga", 2], ["foco_arcano", 1], ["paquete_explorador_mazmorras", 1]], "oro": 28, "nota": "El foco arcano es un cristal." },
+    "B": { "objetos": [], "oro": 50 }
+   },
+   "matriz": { "fue": 10, "des": 13, "con": 14, "int": 8, "sab": 12, "car": 15 },
+   "conjuros": { "caracteristica": "car", "tipo": "preparados", "lista": "Sorcerer", "foco": "Foco arcano",
+     "recomendados": { "trucos": ["light", "prestidigitation", "shocking-grasp", "sorcerous-burst"], "nivel1": ["burning-hands", "detect-magic"] },
+     "cambio": "Al subir de nivel de Hechicero puedes cambiar un truco y un conjuro preparado." },
+   "rasgos": [
+    { "nombre": "Lanzamiento de conjuros", "nivel": 1,
+      "texto": "Lanzas conjuros de hechicero usando Carisma. Conoces 4 trucos y preparas 2 conjuros de nivel 1; tienes 2 espacios de nivel 1 que recuperas con un descanso largo. Puedes usar un foco arcano." },
+    { "nombre": "Hechicería innata", "nivel": 1, "usos": 2, "recarga": "largo",
+      "texto": "Como acción adicional desatas tu magia durante 1 minuto: la CD de salvación de tus conjuros de hechicero aumenta en 1 y tienes ventaja en las tiradas de ataque de esos conjuros. Dos usos por descanso largo." }
+   ],
+   "progresion": { "trucos": [4,4,4,5,5,5,5,5,5,6,6,6,6,6,6,6,6,6,6,6], "preparados": [2,4,6,7,9,10,11,12,14,15,16,16,17,17,18,18,19,20,21,22], "espacios": "completo", "puntosHechiceria": [0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20] },
+   "etiquetas": { "magia": 3, "dano_magico": 3, "carisma": 2, "simple": 1 }
+  },
+  {
+   "id": "brujo", "nombre": "Brujo", "en": "Warlock",
+   "resumen": "Hizo un pacto con un ser misterioso a cambio de poder. Pocos conjuros, pero recupera su magia rápido y tiene trucos sobrenaturales.",
+   "rol": "Daño mágico constante y misterio", "dificultad": 3,
+   "dadoGolpe": 8, "principal": ["car"], "salvaciones": ["sab", "car"],
+   "habilidades": { "elegir": 2, "de": ["arcanos", "engano", "historia", "intimidacion", "investigacion", "naturaleza", "religion"], "recomendadas": ["arcanos", "engano"] },
+   "armas": ["sencillas"], "armaduras": ["ligera"], "herramientas": [],
+   "equipo": {
+    "A": { "objetos": [["cuero", 1], ["hoz", 1], ["daga", 2], ["foco_arcano", 1], ["libro", 1], ["paquete_erudito", 1]], "oro": 15, "nota": "El foco arcano es un orbe; el libro trata de saber oculto." },
+    "B": { "objetos": [], "oro": 100 }
+   },
+   "matriz": { "fue": 8, "des": 14, "con": 13, "int": 12, "sab": 10, "car": 15 },
+   "conjuros": { "caracteristica": "car", "tipo": "pacto", "lista": "Warlock", "foco": "Foco arcano",
+     "recomendados": { "trucos": ["eldritch-blast", "prestidigitation"], "nivel1": ["charm-person", "hex"] },
+     "cambio": "Al subir de nivel de Brujo puedes cambiar un truco y un conjuro preparado." },
+   "rasgos": [
+    { "nombre": "Invocaciones sobrenaturales", "nivel": 1, "eleccion": "invocacion",
+      "texto": "Obtienes una invocación sobrenatural: un fragmento de saber prohibido que te da una habilidad mágica permanente (por ejemplo, Pacto del tomo). Al subir de nivel puedes cambiar una invocación y ganas más con el tiempo." },
+    { "nombre": "Magia de pacto", "nivel": 1,
+      "texto": "Lanzas conjuros de brujo usando Carisma. Conoces 2 trucos y preparas 2 conjuros de nivel 1. Tienes 1 espacio de pacto de nivel 1 que recuperas con un descanso corto o largo; todos tus espacios de pacto son del mismo nivel y suben con tu nivel. Puedes usar un foco arcano." }
+   ],
+   "elecciones": [
+    { "id": "invocacion", "nombre": "Invocación sobrenatural", "tipo": "invocacion", "recomendada": "pacto_del_tomo", "nota": "La lista completa de invocaciones se añadirá con la subida de nivel." }
+   ],
+   "progresion": { "trucos": [2,2,2,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4], "preparados": [2,3,4,5,6,7,8,9,10,10,11,11,12,12,13,13,14,14,15,15], "espaciosPacto": [1,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,4,4,4,4], "nivelPacto": [1,1,2,2,3,3,4,4,5,5,5,5,5,5,5,5,5,5,5,5], "invocaciones": [1,3,3,3,5,5,6,6,7,7,7,8,8,8,9,9,9,10,10,10] },
+   "etiquetas": { "magia": 2, "dano_magico": 2, "misterio": 3, "carisma": 2, "complejo": 2 }
+  },
+  {
+   "id": "mago", "nombre": "Mago", "en": "Wizard",
+   "resumen": "Estudioso de la magia arcana con un libro de conjuros enorme. El lanzador más versátil, pero frágil.",
+   "rol": "Magia versátil y control", "dificultad": 3,
+   "dadoGolpe": 6, "principal": ["int"], "salvaciones": ["int", "sab"],
+   "habilidades": { "elegir": 2, "de": ["arcanos", "historia", "perspicacia", "investigacion", "medicina", "naturaleza", "religion"], "recomendadas": ["arcanos", "investigacion"] },
+   "armas": ["sencillas"], "armaduras": [], "herramientas": [],
+   "equipo": {
+    "A": { "objetos": [["daga", 2], ["foco_arcano", 1], ["tunica", 1], ["libro_de_conjuros", 1], ["paquete_erudito", 1]], "oro": 5, "nota": "El foco arcano es un bastón." },
+    "B": { "objetos": [], "oro": 55 }
+   },
+   "matriz": { "fue": 8, "des": 12, "con": 13, "int": 15, "sab": 14, "car": 10 },
+   "conjuros": { "caracteristica": "int", "tipo": "libro", "lista": "Wizard", "foco": "Foco arcano o libro de conjuros",
+     "libroInicial": 6,
+     "recomendados": { "trucos": ["light", "mage-hand", "ray-of-frost"], "libro": ["detect-magic", "feather-fall", "mage-armor", "magic-missile", "sleep", "thunderwave"], "nivel1": ["mage-armor", "magic-missile", "sleep", "thunderwave"] },
+     "cambio": "Al terminar un descanso largo puedes cambiar un truco y tu lista de conjuros preparados (desde tu libro)." },
+   "rasgos": [
+    { "nombre": "Lanzamiento de conjuros", "nivel": 1,
+      "texto": "Lanzas conjuros de mago usando Inteligencia. Conoces 3 trucos. Tu libro de conjuros empieza con 6 conjuros de nivel 1 y cada nivel de Mago añades 2. Cada día preparas 4 conjuros de tu libro; tienes 2 espacios de nivel 1 que recuperas con un descanso largo. Puedes usar un foco arcano o tu libro como foco." },
+    { "nombre": "Adepto ritual", "nivel": 1,
+      "texto": "Puedes lanzar como ritual cualquier conjuro con la etiqueta Ritual que esté en tu libro, aunque no lo tengas preparado, leyéndolo del libro." },
+    { "nombre": "Recuperación arcana", "nivel": 1, "usos": 1, "recarga": "largo",
+      "texto": "Al terminar un descanso corto estudiando tu libro, recuperas espacios de conjuro gastados cuyo nivel total sea como máximo la mitad de tu nivel de Mago (redondeando hacia arriba), sin espacios de nivel 6 o más. Una vez por descanso largo." }
+   ],
+   "progresion": { "trucos": [3,3,3,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5], "preparados": [4,5,6,7,9,10,11,12,14,15,16,16,17,18,19,21,22,23,24,25], "espacios": "completo" },
+   "etiquetas": { "magia": 3, "estudio": 3, "control": 2, "complejo": 3 }
+  }
+ ],
+ "espacios": {
+  "completo": [[2],[3],[4,2],[4,3],[4,3,2],[4,3,3],[4,3,3,1],[4,3,3,2],[4,3,3,3,1],[4,3,3,3,2],[4,3,3,3,2,1],[4,3,3,3,2,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1,1],[4,3,3,3,3,1,1,1,1],[4,3,3,3,3,2,1,1,1],[4,3,3,3,3,2,2,1,1]],
+  "medio": [[2],[2],[3],[3],[4,2],[4,2],[4,3],[4,3],[4,3,2],[4,3,2],[4,3,3],[4,3,3],[4,3,3,1],[4,3,3,1],[4,3,3,2],[4,3,3,2],[4,3,3,3,1],[4,3,3,3,1],[4,3,3,3,2],[4,3,3,3,2]]
+ },
+ "competencia": [2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,6,6]
+}

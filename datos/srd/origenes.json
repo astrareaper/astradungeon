@@ -1,0 +1,170 @@
+{
+ "fuente": "SRD 5.2.1 (CC-BY-4.0). Textos en español adaptados por AstraDungeon.",
+ "especies": [
+  {
+   "id": "draconido", "nombre": "Dracónido", "en": "Dragonborn", "tamano": ["mediano"], "velocidad": 30, "vision": 60,
+   "resumen": "Descendientes de dragones que exhalan energía elemental.",
+   "elecciones": [{ "id": "ancestro", "nombre": "Ancestro dracónico", "recomendada": "rojo", "opciones": [
+     { "id": "negro", "nombre": "Negro (ácido)", "dano": "ácido" }, { "id": "azul", "nombre": "Azul (relámpago)", "dano": "relámpago" },
+     { "id": "laton", "nombre": "Latón (fuego)", "dano": "fuego" }, { "id": "bronce", "nombre": "Bronce (relámpago)", "dano": "relámpago" },
+     { "id": "cobre", "nombre": "Cobre (ácido)", "dano": "ácido" }, { "id": "oro", "nombre": "Oro (fuego)", "dano": "fuego" },
+     { "id": "verde", "nombre": "Verde (veneno)", "dano": "veneno" }, { "id": "rojo", "nombre": "Rojo (fuego)", "dano": "fuego" },
+     { "id": "plata", "nombre": "Plata (frío)", "dano": "frío" }, { "id": "blanco", "nombre": "Blanco (frío)", "dano": "frío" } ] }],
+   "rasgos": [
+    { "nombre": "Ancestro dracónico", "texto": "Tu linaje viene de un dragón; el tipo elegido decide el daño de tu aliento y tu resistencia." },
+    { "nombre": "Arma de aliento", "usos": "competencia", "recarga": "largo", "texto": "Al usar la acción de Ataque puedes cambiar uno de tus ataques por un aliento en cono de 15 pies o línea de 30 × 5 pies. Cada criatura en el área hace una salvación de Destreza (CD 8 + mod. de Constitución + competencia): 1d10 de daño del tipo de tu ancestro, la mitad si supera. Sube a 2d10 (nivel 5), 3d10 (nivel 11) y 4d10 (nivel 17). Usos: tu bonificador de competencia por descanso largo." },
+    { "nombre": "Resistencia al daño", "texto": "Tienes resistencia al tipo de daño de tu ancestro." },
+    { "nombre": "Visión en la oscuridad", "texto": "Ves en la oscuridad hasta 60 pies." },
+    { "nombre": "Vuelo dracónico", "nivel": 5, "texto": "Desde el nivel 5, como acción adicional te salen alas espectrales durante 10 minutos: velocidad de vuelo igual a tu velocidad. Una vez por descanso largo." }
+   ]
+  },
+  {
+   "id": "enano", "nombre": "Enano", "en": "Dwarf", "tamano": ["mediano"], "velocidad": 30, "vision": 120,
+   "resumen": "Gente robusta de la piedra y la forja, difícil de tumbar.",
+   "rasgos": [
+    { "nombre": "Visión en la oscuridad", "texto": "Ves en la oscuridad hasta 120 pies." },
+    { "nombre": "Resiliencia enana", "texto": "Resistencia al daño de veneno y ventaja en salvaciones para evitar o terminar el estado Envenenado." },
+    { "nombre": "Dureza enana", "texto": "Tus puntos de golpe máximos aumentan en 1, y en 1 más cada vez que subes de nivel.", "efectos": [{ "tipo": "pg_por_nivel", "valor": 1 }] },
+    { "nombre": "Afinidad con la piedra", "usos": "competencia", "recarga": "largo", "texto": "Como acción adicional obtienes sentido de la vibración (tremorsense) de 60 pies durante 10 minutos, si estás sobre piedra o la tocas. Usos: tu bonificador de competencia por descanso largo." }
+   ]
+  },
+  {
+   "id": "elfo", "nombre": "Elfo", "en": "Elf", "tamano": ["mediano"], "velocidad": 30, "vision": 60,
+   "resumen": "Seres longevos y mágicos con sentidos agudos que no necesitan dormir.",
+   "elecciones": [
+    { "id": "linaje", "nombre": "Linaje élfico", "recomendada": "alto_elfo", "opciones": [
+      { "id": "drow", "nombre": "Drow", "texto": "Visión en la oscuridad 120 pies y el truco Luces danzantes. Nivel 3: Fuego feérico. Nivel 5: Oscuridad.", "trucos": ["dancing-lights"], "conjuros": { "3": "faerie-fire", "5": "darkness" }, "vision": 120 },
+      { "id": "alto_elfo", "nombre": "Alto elfo", "texto": "El truco Prestidigitación (puedes cambiarlo por otro truco de mago tras un descanso largo). Nivel 3: Detectar magia. Nivel 5: Paso brumoso.", "trucos": ["prestidigitation"], "conjuros": { "3": "detect-magic", "5": "misty-step" } },
+      { "id": "elfo_silvano", "nombre": "Elfo silvano", "texto": "Velocidad 35 pies y el truco Artesanía druídica. Nivel 3: Zancada prodigiosa. Nivel 5: Pasar sin rastro.", "trucos": ["druidcraft"], "conjuros": { "3": "longstrider", "5": "pass-without-trace" }, "velocidad": 35 } ] },
+    { "id": "caracteristica_magia", "nombre": "Característica para lanzar", "tipo": "caracteristica", "opciones": ["int", "sab", "car"] },
+    { "id": "sentidos_agudos", "nombre": "Sentidos agudos", "tipo": "habilidad", "opciones": ["perspicacia", "percepcion", "supervivencia"], "recomendada": "percepcion" }
+   ],
+   "rasgos": [
+    { "nombre": "Visión en la oscuridad", "texto": "Ves en la oscuridad hasta 60 pies." },
+    { "nombre": "Linaje élfico", "texto": "Tu linaje te da un truco y, en los niveles 3 y 5, un conjuro que siempre tienes preparado y puedes lanzar una vez sin espacio por descanso largo." },
+    { "nombre": "Ascendencia feérica", "texto": "Ventaja en salvaciones para evitar o terminar el estado Hechizado." },
+    { "nombre": "Sentidos agudos", "texto": "Competencia en Perspicacia, Percepción o Supervivencia." },
+    { "nombre": "Trance", "texto": "No necesitas dormir y la magia no puede dormirte. Terminas un descanso largo en 4 horas de meditación consciente." }
+   ]
+  },
+  {
+   "id": "gnomo", "nombre": "Gnomo", "en": "Gnome", "tamano": ["pequeño"], "velocidad": 30, "vision": 60,
+   "resumen": "Pequeños inventores y embaucadores con una mente difícil de engañar.",
+   "elecciones": [
+    { "id": "linaje", "nombre": "Linaje gnómico", "recomendada": "gnomo_de_las_rocas", "opciones": [
+      { "id": "gnomo_del_bosque", "nombre": "Gnomo del bosque", "texto": "El truco Ilusión menor y siempre tienes preparado Hablar con los animales (lo lanzas sin espacio tantas veces como tu competencia por descanso largo).", "trucos": ["minor-illusion"], "siempre": ["speak-with-animals"] },
+      { "id": "gnomo_de_las_rocas", "nombre": "Gnomo de las rocas", "texto": "Los trucos Reparar y Prestidigitación. Además, en 10 minutos puedes crear un pequeño artilugio mecánico (CA 5, 1 PG) que reproduce un efecto de Prestidigitación; puedes tener 3 a la vez y duran 8 horas.", "trucos": ["mending", "prestidigitation"] } ] },
+    { "id": "caracteristica_magia", "nombre": "Característica para lanzar", "tipo": "caracteristica", "opciones": ["int", "sab", "car"] }
+   ],
+   "rasgos": [
+    { "nombre": "Visión en la oscuridad", "texto": "Ves en la oscuridad hasta 60 pies." },
+    { "nombre": "Astucia gnómica", "texto": "Ventaja en salvaciones de Inteligencia, Sabiduría y Carisma." },
+    { "nombre": "Linaje gnómico", "texto": "Tu linaje te da trucos y magia menor (ver tu elección)." }
+   ]
+  },
+  {
+   "id": "goliat", "nombre": "Goliat", "en": "Goliath", "tamano": ["mediano"], "velocidad": 35, "vision": 0,
+   "resumen": "Descendientes de gigantes, enormes y fuertes, con un don de su ancestro.",
+   "elecciones": [
+    { "id": "ancestro_gigante", "nombre": "Ancestro gigante", "recomendada": "piedra", "opciones": [
+      { "id": "nube", "nombre": "Salto de las nubes (gigante de las nubes)", "texto": "Como acción adicional te teletransportas hasta 30 pies a un espacio libre que veas." },
+      { "id": "fuego", "nombre": "Quemadura del fuego (gigante de fuego)", "texto": "Al impactar con una tirada de ataque y causar daño, añades 1d10 de daño de fuego." },
+      { "id": "escarcha", "nombre": "Frío de la escarcha (gigante de escarcha)", "texto": "Al impactar con un ataque y causar daño, añades 1d6 de frío y reduces su velocidad 10 pies hasta tu próximo turno." },
+      { "id": "colina", "nombre": "Caída de la colina (gigante de las colinas)", "texto": "Al impactar a una criatura Grande o más pequeña y causar daño, puedes dejarla Derribada." },
+      { "id": "piedra", "nombre": "Aguante de la piedra (gigante de piedra)", "texto": "Al recibir daño, como reacción tiras 1d12 + mod. de Constitución y reduces el daño en ese total." },
+      { "id": "tormenta", "nombre": "Trueno de la tormenta (gigante de las tormentas)", "texto": "Cuando una criatura a 60 pies te daña, como reacción le causas 1d8 de daño de trueno." } ] }
+   ],
+   "rasgos": [
+    { "nombre": "Ancestro gigante", "usos": "competencia", "recarga": "largo", "texto": "Un don sobrenatural de tu ancestro (ver tu elección). Usos: tu bonificador de competencia por descanso largo." },
+    { "nombre": "Forma grande", "nivel": 5, "texto": "Desde el nivel 5, como acción adicional te vuelves Grande durante 10 minutos si hay espacio: ventaja en pruebas de Fuerza y +10 pies de velocidad. Una vez por descanso largo." },
+    { "nombre": "Complexión poderosa", "texto": "Ventaja en pruebas para escapar del estado Agarrado; cuentas como una categoría de tamaño mayor para tu capacidad de carga." }
+   ]
+  },
+  {
+   "id": "mediano", "nombre": "Mediano", "en": "Halfling", "tamano": ["pequeño"], "velocidad": 30, "vision": 0,
+   "resumen": "Pequeños, valientes y con una suerte increíble.",
+   "rasgos": [
+    { "nombre": "Valiente", "texto": "Ventaja en salvaciones para evitar o terminar el estado Asustado." },
+    { "nombre": "Agilidad mediana", "texto": "Puedes moverte a través del espacio de criaturas de una categoría de tamaño mayor que la tuya (sin detenerte ahí)." },
+    { "nombre": "Suerte", "texto": "Cuando sacas un 1 en el d20 de una prueba d20, puedes volver a tirar y debes usar el nuevo resultado." },
+    { "nombre": "Sigilo natural", "texto": "Puedes usar la acción de Esconderse incluso si solo te oculta una criatura de al menos una categoría de tamaño mayor." }
+   ]
+  },
+  {
+   "id": "humano", "nombre": "Humano", "en": "Human", "tamano": ["mediano", "pequeño"], "velocidad": 30, "vision": 0,
+   "resumen": "Versátiles y ambiciosos; aprenden de todo un poco.",
+   "elecciones": [
+    { "id": "habilidad_extra", "nombre": "Habilidoso", "tipo": "habilidad", "opciones": "todas" },
+    { "id": "dote_origen", "nombre": "Versátil (dote de origen)", "tipo": "dote_origen", "recomendada": "habilidoso" }
+   ],
+   "rasgos": [
+    { "nombre": "Ingenioso", "texto": "Obtienes Inspiración heroica cada vez que terminas un descanso largo." },
+    { "nombre": "Habilidoso", "texto": "Competencia en una habilidad a tu elección." },
+    { "nombre": "Versátil", "texto": "Obtienes una dote de origen a tu elección (se recomienda Habilidoso)." }
+   ]
+  },
+  {
+   "id": "orco", "nombre": "Orco", "en": "Orc", "tamano": ["mediano"], "velocidad": 30, "vision": 120,
+   "resumen": "Fuertes e incansables, siguen de pie cuando otros ya cayeron.",
+   "rasgos": [
+    { "nombre": "Descarga de adrenalina", "usos": "competencia", "recarga": "corto", "texto": "Puedes usar la acción de Correr como acción adicional y ganas puntos de golpe temporales iguales a tu competencia. Usos: tu competencia por descanso corto o largo." },
+    { "nombre": "Visión en la oscuridad", "texto": "Ves en la oscuridad hasta 120 pies." },
+    { "nombre": "Aguante incansable", "usos": 1, "recarga": "largo", "texto": "Cuando quedas a 0 puntos de golpe sin morir en el acto, puedes quedarte a 1. Una vez por descanso largo." }
+   ]
+  },
+  {
+   "id": "tiflin", "nombre": "Tiflin", "en": "Tiefling", "tamano": ["mediano", "pequeño"], "velocidad": 30, "vision": 60,
+   "resumen": "Personas con un legado de los planos inferiores que se manifiesta como magia.",
+   "elecciones": [
+    { "id": "legado", "nombre": "Legado infernal", "recomendada": "infernal", "opciones": [
+      { "id": "abisal", "nombre": "Abisal", "texto": "Resistencia al veneno y el truco Rociada venenosa. Nivel 3: Rayo enfermizo. Nivel 5: Inmovilizar persona.", "trucos": ["poison-spray"], "conjuros": { "3": "ray-of-sickness", "5": "hold-person" }, "resistencia": "veneno" },
+      { "id": "ctonico", "nombre": "Ctónico", "texto": "Resistencia al daño necrótico y el truco Toque gélido. Nivel 3: Falsa vida. Nivel 5: Rayo debilitante.", "trucos": ["chill-touch"], "conjuros": { "3": "false-life", "5": "ray-of-enfeeblement" }, "resistencia": "necrótico" },
+      { "id": "infernal", "nombre": "Infernal", "texto": "Resistencia al fuego y el truco Descarga de fuego. Nivel 3: Reprensión infernal. Nivel 5: Oscuridad.", "trucos": ["fire-bolt"], "conjuros": { "3": "hellish-rebuke", "5": "darkness" }, "resistencia": "fuego" } ] },
+    { "id": "caracteristica_magia", "nombre": "Característica para lanzar", "tipo": "caracteristica", "opciones": ["int", "sab", "car"] }
+   ],
+   "rasgos": [
+    { "nombre": "Visión en la oscuridad", "texto": "Ves en la oscuridad hasta 60 pies." },
+    { "nombre": "Legado infernal", "texto": "Tu legado te da una resistencia, un truco y, en los niveles 3 y 5, un conjuro que siempre tienes preparado y puedes lanzar una vez sin espacio por descanso largo." },
+    { "nombre": "Presencia de otro mundo", "texto": "Conoces el truco Taumaturgia y lo lanzas con la misma característica que tu legado.", "trucos": ["thaumaturgy"] }
+   ]
+  }
+ ],
+ "trasfondos": [
+  { "id": "acolito", "nombre": "Acólito", "en": "Acolyte", "resumen": "Serviste en un templo, entre rezos y textos sagrados.",
+    "caracteristicas": ["int", "sab", "car"], "dote": { "id": "iniciado_en_la_magia", "lista": "Cleric" },
+    "habilidades": ["perspicacia", "religion"], "herramienta": "utiles_de_caligrafo",
+    "equipo": { "A": { "objetos": [["utiles_de_caligrafo", 1], ["libro", 1], ["simbolo_sagrado", 1], ["pergamino", 10], ["tunica", 1]], "oro": 8, "nota": "El libro es de oraciones." }, "B": { "objetos": [], "oro": 50 } } },
+  { "id": "criminal", "nombre": "Criminal", "en": "Criminal", "resumen": "Te ganaste la vida al margen de la ley, en callejones y tabernas.",
+    "caracteristicas": ["des", "con", "int"], "dote": { "id": "alerta" },
+    "habilidades": ["juego_de_manos", "sigilo"], "herramienta": "herramientas_de_ladron",
+    "equipo": { "A": { "objetos": [["daga", 2], ["herramientas_de_ladron", 1], ["palanca", 1], ["bolsa", 2], ["ropa_de_viaje", 1]], "oro": 16 }, "B": { "objetos": [], "oro": 50 } } },
+  { "id": "sabio", "nombre": "Sabio", "en": "Sage", "resumen": "Pasaste años entre bibliotecas, maestros y manuscritos.",
+    "caracteristicas": ["con", "int", "sab"], "dote": { "id": "iniciado_en_la_magia", "lista": "Wizard" },
+    "habilidades": ["arcanos", "historia"], "herramienta": "utiles_de_caligrafo",
+    "equipo": { "A": { "objetos": [["baston", 1], ["utiles_de_caligrafo", 1], ["libro", 1], ["pergamino", 8], ["tunica", 1]], "oro": 8, "nota": "El libro es de historia." }, "B": { "objetos": [], "oro": 50 } } },
+  { "id": "soldado", "nombre": "Soldado", "en": "Soldier", "resumen": "Te formaste en un ejército: disciplina, marchas y batallas.",
+    "caracteristicas": ["fue", "des", "con"], "dote": { "id": "atacante_salvaje" },
+    "habilidades": ["atletismo", "intimidacion"], "herramienta": { "elegir": 1, "grupo": "juego", "recomendada": "juego_de_dados" },
+    "equipo": { "A": { "objetos": [["lanza", 1], ["arco_corto", 1], ["flechas", 20], ["juego_de_dados", 1], ["botiquin", 1], ["carcaj", 1], ["ropa_de_viaje", 1]], "oro": 14 }, "B": { "objetos": [], "oro": 50 } } }
+ ],
+ "reglaTrasfondo": "Un trasfondo indica tres características: aumenta una en 2 y otra en 1, o las tres en 1 (ninguna por encima de 20).",
+ "dotes": [
+  { "id": "alerta", "nombre": "Alerta", "en": "Alert", "categoria": "origen",
+    "texto": "Sumas tu bonificador de competencia a la iniciativa. Justo después de tirar iniciativa puedes intercambiarla con un aliado dispuesto del mismo combate (si ninguno está Incapacitado).",
+    "efectos": [{ "tipo": "iniciativa", "valor": "competencia" }] },
+  { "id": "iniciado_en_la_magia", "nombre": "Iniciado en la magia", "en": "Magic Initiate", "categoria": "origen", "repetible": true,
+    "texto": "Aprendes dos trucos de la lista de Clérigo, Druida o Mago, y un conjuro de nivel 1 de esa misma lista que siempre tienes preparado: puedes lanzarlo una vez sin espacio por descanso largo, o con tus espacios. Usas Inteligencia, Sabiduría o Carisma (eliges al tomar la dote). Al subir de nivel puedes cambiar uno de estos conjuros." },
+  { "id": "atacante_salvaje", "nombre": "Atacante salvaje", "en": "Savage Attacker", "categoria": "origen",
+    "texto": "Una vez por turno, al impactar con un arma, puedes tirar los dados de daño dos veces y quedarte con el resultado que prefieras." },
+  { "id": "habilidoso", "nombre": "Habilidoso", "en": "Skilled", "categoria": "origen", "repetible": true,
+    "texto": "Ganas competencia en tres habilidades o herramientas, en cualquier combinación." },
+  { "id": "tiro_con_arco", "nombre": "Tiro con arco", "en": "Archery", "categoria": "estilo",
+    "texto": "+2 a las tiradas de ataque con armas a distancia.", "efectos": [{ "tipo": "ataque_distancia", "valor": 2 }] },
+  { "id": "defensa", "nombre": "Defensa", "en": "Defense", "categoria": "estilo",
+    "texto": "+1 a la CA mientras llevas armadura ligera, media o pesada.", "efectos": [{ "tipo": "ca", "valor": 1, "condicion": "con_armadura" }] },
+  { "id": "armas_grandes", "nombre": "Combate con armas grandes", "en": "Great Weapon Fighting", "categoria": "estilo",
+    "texto": "Al tirar daño con un arma cuerpo a cuerpo a dos manos (propiedad A dos manos o Versátil), cualquier 1 o 2 en un dado de daño cuenta como 3." },
+  { "id": "dos_armas", "nombre": "Combate con dos armas", "en": "Two-Weapon Fighting", "categoria": "estilo",
+    "texto": "Cuando haces el ataque extra por usar un arma Ligera, puedes sumar tu modificador de característica al daño de ese ataque." }
+ ]
+}

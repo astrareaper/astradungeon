@@ -1,0 +1,1058 @@
+{
+ "fuente": "SRD 5.2.1 (CC-BY-4.0)",
+ "armas": [
+  {
+   "id": "garrote",
+   "nombre": "Garrote",
+   "en": "Club",
+   "tipo": "arma",
+   "categoria": "sencilla",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d4",
+   "tipoDano": "contundente",
+   "propiedades": [
+    "ligera"
+   ],
+   "maestria": "lentitud",
+   "peso": 2,
+   "costo": "1 PP"
+  },
+  {
+   "id": "daga",
+   "nombre": "Daga",
+   "en": "Dagger",
+   "tipo": "arma",
+   "categoria": "sencilla",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d4",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "sutil",
+    "ligera",
+    "arrojadiza 20/60"
+   ],
+   "maestria": "mella",
+   "peso": 1,
+   "costo": "2 PO"
+  },
+  {
+   "id": "gran_garrote",
+   "nombre": "Gran garrote",
+   "en": "Greatclub",
+   "tipo": "arma",
+   "categoria": "sencilla",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d8",
+   "tipoDano": "contundente",
+   "propiedades": [
+    "a dos manos"
+   ],
+   "maestria": "empujar",
+   "peso": 10,
+   "costo": "2 PP"
+  },
+  {
+   "id": "hacha_de_mano",
+   "nombre": "Hacha de mano",
+   "en": "Handaxe",
+   "tipo": "arma",
+   "categoria": "sencilla",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d6",
+   "tipoDano": "cortante",
+   "propiedades": [
+    "ligera",
+    "arrojadiza 20/60"
+   ],
+   "maestria": "hostigar",
+   "peso": 2,
+   "costo": "5 PO"
+  },
+  {
+   "id": "jabalina",
+   "nombre": "Jabalina",
+   "en": "Javelin",
+   "tipo": "arma",
+   "categoria": "sencilla",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d6",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "arrojadiza 30/120"
+   ],
+   "maestria": "lentitud",
+   "peso": 2,
+   "costo": "5 PP"
+  },
+  {
+   "id": "martillo_ligero",
+   "nombre": "Martillo ligero",
+   "en": "Light Hammer",
+   "tipo": "arma",
+   "categoria": "sencilla",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d4",
+   "tipoDano": "contundente",
+   "propiedades": [
+    "ligera",
+    "arrojadiza 20/60"
+   ],
+   "maestria": "mella",
+   "peso": 2,
+   "costo": "2 PO"
+  },
+  {
+   "id": "maza",
+   "nombre": "Maza",
+   "en": "Mace",
+   "tipo": "arma",
+   "categoria": "sencilla",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d6",
+   "tipoDano": "contundente",
+   "propiedades": [],
+   "maestria": "debilitar",
+   "peso": 4,
+   "costo": "5 PO"
+  },
+  {
+   "id": "baston",
+   "nombre": "Bastón",
+   "en": "Quarterstaff",
+   "tipo": "arma",
+   "categoria": "sencilla",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d6",
+   "tipoDano": "contundente",
+   "propiedades": [
+    "versátil (1d8)"
+   ],
+   "maestria": "derribar",
+   "peso": 4,
+   "costo": "2 PP"
+  },
+  {
+   "id": "hoz",
+   "nombre": "Hoz",
+   "en": "Sickle",
+   "tipo": "arma",
+   "categoria": "sencilla",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d4",
+   "tipoDano": "cortante",
+   "propiedades": [
+    "ligera"
+   ],
+   "maestria": "mella",
+   "peso": 2,
+   "costo": "1 PO"
+  },
+  {
+   "id": "lanza",
+   "nombre": "Lanza",
+   "en": "Spear",
+   "tipo": "arma",
+   "categoria": "sencilla",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d6",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "arrojadiza 20/60",
+    "versátil (1d8)"
+   ],
+   "maestria": "debilitar",
+   "peso": 3,
+   "costo": "1 PO"
+  },
+  {
+   "id": "dardo",
+   "nombre": "Dardo",
+   "en": "Dart",
+   "tipo": "arma",
+   "categoria": "sencilla",
+   "alcance": "a distancia",
+   "dano": "1d4",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "sutil",
+    "arrojadiza 20/60"
+   ],
+   "maestria": "hostigar",
+   "peso": 0.25,
+   "costo": "5 PC"
+  },
+  {
+   "id": "ballesta_ligera",
+   "nombre": "Ballesta ligera",
+   "en": "Light Crossbow",
+   "tipo": "arma",
+   "categoria": "sencilla",
+   "alcance": "a distancia",
+   "dano": "1d8",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "munición 80/320 (virote)",
+    "carga",
+    "a dos manos"
+   ],
+   "maestria": "lentitud",
+   "peso": 5,
+   "costo": "25 PO"
+  },
+  {
+   "id": "arco_corto",
+   "nombre": "Arco corto",
+   "en": "Shortbow",
+   "tipo": "arma",
+   "categoria": "sencilla",
+   "alcance": "a distancia",
+   "dano": "1d6",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "munición 80/320 (flecha)",
+    "a dos manos"
+   ],
+   "maestria": "hostigar",
+   "peso": 2,
+   "costo": "25 PO"
+  },
+  {
+   "id": "honda",
+   "nombre": "Honda",
+   "en": "Sling",
+   "tipo": "arma",
+   "categoria": "sencilla",
+   "alcance": "a distancia",
+   "dano": "1d4",
+   "tipoDano": "contundente",
+   "propiedades": [
+    "munición 30/120 (bala)"
+   ],
+   "maestria": "lentitud",
+   "peso": 0,
+   "costo": "1 PP"
+  },
+  {
+   "id": "hacha_de_batalla",
+   "nombre": "Hacha de batalla",
+   "en": "Battleaxe",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d8",
+   "tipoDano": "cortante",
+   "propiedades": [
+    "versátil (1d10)"
+   ],
+   "maestria": "derribar",
+   "peso": 4,
+   "costo": "10 PO"
+  },
+  {
+   "id": "mangual",
+   "nombre": "Mangual",
+   "en": "Flail",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d8",
+   "tipoDano": "contundente",
+   "propiedades": [],
+   "maestria": "debilitar",
+   "peso": 2,
+   "costo": "10 PO"
+  },
+  {
+   "id": "guja",
+   "nombre": "Guja",
+   "en": "Glaive",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d10",
+   "tipoDano": "cortante",
+   "propiedades": [
+    "pesada",
+    "alcance",
+    "a dos manos"
+   ],
+   "maestria": "rozar",
+   "peso": 6,
+   "costo": "20 PO"
+  },
+  {
+   "id": "gran_hacha",
+   "nombre": "Gran hacha",
+   "en": "Greataxe",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d12",
+   "tipoDano": "cortante",
+   "propiedades": [
+    "pesada",
+    "a dos manos"
+   ],
+   "maestria": "hender",
+   "peso": 7,
+   "costo": "30 PO"
+  },
+  {
+   "id": "mandoble",
+   "nombre": "Mandoble",
+   "en": "Greatsword",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "2d6",
+   "tipoDano": "cortante",
+   "propiedades": [
+    "pesada",
+    "a dos manos"
+   ],
+   "maestria": "rozar",
+   "peso": 6,
+   "costo": "50 PO"
+  },
+  {
+   "id": "alabarda",
+   "nombre": "Alabarda",
+   "en": "Halberd",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d10",
+   "tipoDano": "cortante",
+   "propiedades": [
+    "pesada",
+    "alcance",
+    "a dos manos"
+   ],
+   "maestria": "hender",
+   "peso": 6,
+   "costo": "20 PO"
+  },
+  {
+   "id": "lanza_de_caballeria",
+   "nombre": "Lanza de caballería",
+   "en": "Lance",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d10",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "pesada",
+    "alcance",
+    "a dos manos (salvo montado)"
+   ],
+   "maestria": "derribar",
+   "peso": 6,
+   "costo": "10 PO"
+  },
+  {
+   "id": "espada_larga",
+   "nombre": "Espada larga",
+   "en": "Longsword",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d8",
+   "tipoDano": "cortante",
+   "propiedades": [
+    "versátil (1d10)"
+   ],
+   "maestria": "debilitar",
+   "peso": 3,
+   "costo": "15 PO"
+  },
+  {
+   "id": "mazo",
+   "nombre": "Mazo",
+   "en": "Maul",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "2d6",
+   "tipoDano": "contundente",
+   "propiedades": [
+    "pesada",
+    "a dos manos"
+   ],
+   "maestria": "derribar",
+   "peso": 10,
+   "costo": "10 PO"
+  },
+  {
+   "id": "lucero_del_alba",
+   "nombre": "Lucero del alba",
+   "en": "Morningstar",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d8",
+   "tipoDano": "perforante",
+   "propiedades": [],
+   "maestria": "debilitar",
+   "peso": 4,
+   "costo": "15 PO"
+  },
+  {
+   "id": "pica",
+   "nombre": "Pica",
+   "en": "Pike",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d10",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "pesada",
+    "alcance",
+    "a dos manos"
+   ],
+   "maestria": "empujar",
+   "peso": 18,
+   "costo": "5 PO"
+  },
+  {
+   "id": "estoque",
+   "nombre": "Estoque",
+   "en": "Rapier",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d8",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "sutil"
+   ],
+   "maestria": "hostigar",
+   "peso": 2,
+   "costo": "25 PO"
+  },
+  {
+   "id": "cimitarra",
+   "nombre": "Cimitarra",
+   "en": "Scimitar",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d6",
+   "tipoDano": "cortante",
+   "propiedades": [
+    "sutil",
+    "ligera"
+   ],
+   "maestria": "mella",
+   "peso": 3,
+   "costo": "25 PO"
+  },
+  {
+   "id": "espada_corta",
+   "nombre": "Espada corta",
+   "en": "Shortsword",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d6",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "sutil",
+    "ligera"
+   ],
+   "maestria": "hostigar",
+   "peso": 2,
+   "costo": "10 PO"
+  },
+  {
+   "id": "tridente",
+   "nombre": "Tridente",
+   "en": "Trident",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d8",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "arrojadiza 20/60",
+    "versátil (1d10)"
+   ],
+   "maestria": "derribar",
+   "peso": 4,
+   "costo": "5 PO"
+  },
+  {
+   "id": "martillo_de_guerra",
+   "nombre": "Martillo de guerra",
+   "en": "Warhammer",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d8",
+   "tipoDano": "contundente",
+   "propiedades": [
+    "versátil (1d10)"
+   ],
+   "maestria": "empujar",
+   "peso": 5,
+   "costo": "15 PO"
+  },
+  {
+   "id": "pico_de_guerra",
+   "nombre": "Pico de guerra",
+   "en": "War Pick",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d8",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "versátil (1d10)"
+   ],
+   "maestria": "debilitar",
+   "peso": 2,
+   "costo": "5 PO"
+  },
+  {
+   "id": "latigo",
+   "nombre": "Látigo",
+   "en": "Whip",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "cuerpo a cuerpo",
+   "dano": "1d4",
+   "tipoDano": "cortante",
+   "propiedades": [
+    "sutil",
+    "alcance"
+   ],
+   "maestria": "lentitud",
+   "peso": 3,
+   "costo": "2 PO"
+  },
+  {
+   "id": "cerbatana",
+   "nombre": "Cerbatana",
+   "en": "Blowgun",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "a distancia",
+   "dano": "1",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "munición 25/100 (aguja)",
+    "carga"
+   ],
+   "maestria": "hostigar",
+   "peso": 1,
+   "costo": "10 PO"
+  },
+  {
+   "id": "ballesta_de_mano",
+   "nombre": "Ballesta de mano",
+   "en": "Hand Crossbow",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "a distancia",
+   "dano": "1d6",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "munición 30/120 (virote)",
+    "ligera",
+    "carga"
+   ],
+   "maestria": "hostigar",
+   "peso": 3,
+   "costo": "75 PO"
+  },
+  {
+   "id": "ballesta_pesada",
+   "nombre": "Ballesta pesada",
+   "en": "Heavy Crossbow",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "a distancia",
+   "dano": "1d10",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "munición 100/400 (virote)",
+    "pesada",
+    "carga",
+    "a dos manos"
+   ],
+   "maestria": "empujar",
+   "peso": 18,
+   "costo": "50 PO"
+  },
+  {
+   "id": "arco_largo",
+   "nombre": "Arco largo",
+   "en": "Longbow",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "a distancia",
+   "dano": "1d8",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "munición 150/600 (flecha)",
+    "pesada",
+    "a dos manos"
+   ],
+   "maestria": "lentitud",
+   "peso": 2,
+   "costo": "50 PO"
+  },
+  {
+   "id": "mosquete",
+   "nombre": "Mosquete",
+   "en": "Musket",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "a distancia",
+   "dano": "1d12",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "munición 40/120 (bala)",
+    "carga",
+    "a dos manos"
+   ],
+   "maestria": "lentitud",
+   "peso": 10,
+   "costo": "500 PO"
+  },
+  {
+   "id": "pistola",
+   "nombre": "Pistola",
+   "en": "Pistol",
+   "tipo": "arma",
+   "categoria": "marcial",
+   "alcance": "a distancia",
+   "dano": "1d10",
+   "tipoDano": "perforante",
+   "propiedades": [
+    "munición 30/90 (bala)",
+    "carga"
+   ],
+   "maestria": "hostigar",
+   "peso": 3,
+   "costo": "250 PO"
+  }
+ ],
+ "armaduras": [
+  {
+   "id": "acolchada",
+   "nombre": "Armadura acolchada",
+   "en": "Padded Armor",
+   "tipo": "armadura",
+   "categoria": "ligera",
+   "caBase": 11,
+   "maxDes": null,
+   "fuerzaMinima": null,
+   "desventajaSigilo": true,
+   "peso": 8,
+   "costo": "5 PO"
+  },
+  {
+   "id": "cuero",
+   "nombre": "Armadura de cuero",
+   "en": "Leather Armor",
+   "tipo": "armadura",
+   "categoria": "ligera",
+   "caBase": 11,
+   "maxDes": null,
+   "fuerzaMinima": null,
+   "desventajaSigilo": false,
+   "peso": 10,
+   "costo": "10 PO"
+  },
+  {
+   "id": "cuero_tachonado",
+   "nombre": "Armadura de cuero tachonado",
+   "en": "Studded Leather Armor",
+   "tipo": "armadura",
+   "categoria": "ligera",
+   "caBase": 12,
+   "maxDes": null,
+   "fuerzaMinima": null,
+   "desventajaSigilo": false,
+   "peso": 13,
+   "costo": "45 PO"
+  },
+  {
+   "id": "pieles",
+   "nombre": "Armadura de pieles",
+   "en": "Hide Armor",
+   "tipo": "armadura",
+   "categoria": "media",
+   "caBase": 12,
+   "maxDes": 2,
+   "fuerzaMinima": null,
+   "desventajaSigilo": false,
+   "peso": 12,
+   "costo": "10 PO"
+  },
+  {
+   "id": "camisote_de_mallas",
+   "nombre": "Camisote de mallas",
+   "en": "Chain Shirt",
+   "tipo": "armadura",
+   "categoria": "media",
+   "caBase": 13,
+   "maxDes": 2,
+   "fuerzaMinima": null,
+   "desventajaSigilo": false,
+   "peso": 20,
+   "costo": "50 PO"
+  },
+  {
+   "id": "escamas",
+   "nombre": "Cota de escamas",
+   "en": "Scale Mail",
+   "tipo": "armadura",
+   "categoria": "media",
+   "caBase": 14,
+   "maxDes": 2,
+   "fuerzaMinima": null,
+   "desventajaSigilo": true,
+   "peso": 45,
+   "costo": "50 PO"
+  },
+  {
+   "id": "coraza",
+   "nombre": "Coraza",
+   "en": "Breastplate",
+   "tipo": "armadura",
+   "categoria": "media",
+   "caBase": 14,
+   "maxDes": 2,
+   "fuerzaMinima": null,
+   "desventajaSigilo": false,
+   "peso": 20,
+   "costo": "400 PO"
+  },
+  {
+   "id": "media_armadura",
+   "nombre": "Media armadura",
+   "en": "Half Plate Armor",
+   "tipo": "armadura",
+   "categoria": "media",
+   "caBase": 15,
+   "maxDes": 2,
+   "fuerzaMinima": null,
+   "desventajaSigilo": true,
+   "peso": 40,
+   "costo": "750 PO"
+  },
+  {
+   "id": "cota_de_anillas",
+   "nombre": "Cota de anillas",
+   "en": "Ring Mail",
+   "tipo": "armadura",
+   "categoria": "pesada",
+   "caBase": 14,
+   "maxDes": 0,
+   "fuerzaMinima": null,
+   "desventajaSigilo": true,
+   "peso": 40,
+   "costo": "30 PO"
+  },
+  {
+   "id": "cota_de_mallas",
+   "nombre": "Cota de mallas",
+   "en": "Chain Mail",
+   "tipo": "armadura",
+   "categoria": "pesada",
+   "caBase": 16,
+   "maxDes": 0,
+   "fuerzaMinima": 13,
+   "desventajaSigilo": true,
+   "peso": 55,
+   "costo": "75 PO"
+  },
+  {
+   "id": "bandas",
+   "nombre": "Armadura de bandas",
+   "en": "Splint Armor",
+   "tipo": "armadura",
+   "categoria": "pesada",
+   "caBase": 17,
+   "maxDes": 0,
+   "fuerzaMinima": 15,
+   "desventajaSigilo": true,
+   "peso": 60,
+   "costo": "200 PO"
+  },
+  {
+   "id": "placas",
+   "nombre": "Armadura de placas",
+   "en": "Plate Armor",
+   "tipo": "armadura",
+   "categoria": "pesada",
+   "caBase": 18,
+   "maxDes": 0,
+   "fuerzaMinima": 15,
+   "desventajaSigilo": true,
+   "peso": 65,
+   "costo": "1500 PO"
+  },
+  {
+   "id": "escudo",
+   "nombre": "Escudo",
+   "en": "Shield",
+   "tipo": "armadura",
+   "categoria": "escudo",
+   "bonoCa": 2,
+   "peso": 6,
+   "costo": "10 PO"
+  }
+ ],
+ "paquetes": [
+  {
+   "id": "paquete_ladron",
+   "nombre": "Paquete de ladrón",
+   "en": "Burglar’s Pack",
+   "costo": "16 PO",
+   "contenido": "Mochila, cojinetes de bolas, campana, 10 velas, palanca, linterna sorda, 7 frascos de aceite, raciones para 5 días, cuerda, yesquero y odre",
+   "tipo": "paquete"
+  },
+  {
+   "id": "paquete_diplomatico",
+   "nombre": "Paquete de diplomático",
+   "en": "Diplomat’s Pack",
+   "costo": "39 PO",
+   "contenido": "Cofre, ropa fina, tinta, 5 plumas, lámpara, 2 estuches para mapas o pergaminos, 4 frascos de aceite, 5 hojas de papel, 5 hojas de pergamino, perfume y yesquero",
+   "tipo": "paquete"
+  },
+  {
+   "id": "paquete_explorador_mazmorras",
+   "nombre": "Paquete de explorador de mazmorras",
+   "en": "Dungeoneer’s Pack",
+   "costo": "12 PO",
+   "contenido": "Mochila, abrojos, palanca, 2 frascos de aceite, raciones para 10 días, cuerda, yesquero, 10 antorchas y odre",
+   "tipo": "paquete"
+  },
+  {
+   "id": "paquete_artista",
+   "nombre": "Paquete de artista",
+   "en": "Entertainer’s Pack",
+   "costo": "40 PO",
+   "contenido": "Mochila, saco de dormir, campana, linterna de ojo de buey, 3 disfraces, espejo, 8 frascos de aceite, raciones para 9 días, yesquero y odre",
+   "tipo": "paquete"
+  },
+  {
+   "id": "paquete_explorador",
+   "nombre": "Paquete de explorador",
+   "en": "Explorer’s Pack",
+   "costo": "10 PO",
+   "contenido": "Mochila, saco de dormir, 2 frascos de aceite, raciones para 10 días, cuerda, yesquero, 10 antorchas y odre",
+   "tipo": "paquete"
+  },
+  {
+   "id": "paquete_sacerdote",
+   "nombre": "Paquete de sacerdote",
+   "en": "Priest’s Pack",
+   "costo": "33 PO",
+   "contenido": "Mochila, manta, agua bendita, lámpara, raciones para 7 días, túnica y yesquero",
+   "tipo": "paquete"
+  },
+  {
+   "id": "paquete_erudito",
+   "nombre": "Paquete de erudito",
+   "en": "Scholar’s Pack",
+   "costo": "40 PO",
+   "contenido": "Mochila, libro, tinta, pluma, lámpara, 10 frascos de aceite, 10 hojas de pergamino y yesquero",
+   "tipo": "paquete"
+  }
+ ],
+ "objetos": [
+  {
+   "id": "simbolo_sagrado",
+   "nombre": "Símbolo sagrado",
+   "en": "Holy Symbol",
+   "tipo": "foco"
+  },
+  {
+   "id": "foco_druidico",
+   "nombre": "Foco druídico",
+   "en": "Druidic Focus",
+   "tipo": "foco"
+  },
+  {
+   "id": "foco_arcano",
+   "nombre": "Foco arcano",
+   "en": "Arcane Focus",
+   "tipo": "foco"
+  },
+  {
+   "id": "libro_de_conjuros",
+   "nombre": "Libro de conjuros",
+   "en": "Spellbook",
+   "tipo": "foco"
+  },
+  {
+   "id": "flechas",
+   "nombre": "Flechas",
+   "en": "Arrows",
+   "tipo": "municion"
+  },
+  {
+   "id": "carcaj",
+   "nombre": "Carcaj",
+   "en": "Quiver",
+   "tipo": "equipo"
+  },
+  {
+   "id": "tunica",
+   "nombre": "Túnica",
+   "en": "Robe",
+   "tipo": "ropa"
+  },
+  {
+   "id": "libro",
+   "nombre": "Libro",
+   "en": "Book",
+   "tipo": "equipo"
+  },
+  {
+   "id": "pergamino",
+   "nombre": "Pergamino (hoja)",
+   "en": "Parchment",
+   "tipo": "equipo"
+  },
+  {
+   "id": "palanca",
+   "nombre": "Palanca",
+   "en": "Crowbar",
+   "tipo": "equipo"
+  },
+  {
+   "id": "bolsa",
+   "nombre": "Bolsa",
+   "en": "Pouch",
+   "tipo": "equipo"
+  },
+  {
+   "id": "ropa_de_viaje",
+   "nombre": "Ropa de viaje",
+   "en": "Traveler’s Clothes",
+   "tipo": "ropa"
+  },
+  {
+   "id": "botiquin",
+   "nombre": "Botiquín de sanador",
+   "en": "Healer’s Kit",
+   "tipo": "equipo"
+  }
+ ],
+ "herramientas": [
+  {
+   "id": "herramientas_de_ladron",
+   "nombre": "Herramientas de ladrón",
+   "en": "Thieves’ Tools",
+   "grupo": "otras",
+   "tipo": "herramienta"
+  },
+  {
+   "id": "utiles_de_herbolario",
+   "nombre": "Útiles de herbolario",
+   "en": "Herbalism Kit",
+   "grupo": "otras",
+   "tipo": "herramienta"
+  },
+  {
+   "id": "utiles_de_caligrafo",
+   "nombre": "Útiles de calígrafo",
+   "en": "Calligrapher’s Supplies",
+   "grupo": "artesano",
+   "tipo": "herramienta"
+  },
+  {
+   "id": "herramientas_de_herrero",
+   "nombre": "Herramientas de herrero",
+   "en": "Smith’s Tools",
+   "grupo": "artesano",
+   "tipo": "herramienta"
+  },
+  {
+   "id": "herramientas_de_carpintero",
+   "nombre": "Herramientas de carpintero",
+   "en": "Carpenter’s Tools",
+   "grupo": "artesano",
+   "tipo": "herramienta"
+  },
+  {
+   "id": "utiles_de_alquimista",
+   "nombre": "Útiles de alquimista",
+   "en": "Alchemist’s Supplies",
+   "grupo": "artesano",
+   "tipo": "herramienta"
+  },
+  {
+   "id": "utensilios_de_cocinero",
+   "nombre": "Utensilios de cocinero",
+   "en": "Cook’s Utensils",
+   "grupo": "artesano",
+   "tipo": "herramienta"
+  },
+  {
+   "id": "utiles_de_pintor",
+   "nombre": "Útiles de pintor",
+   "en": "Painter’s Supplies",
+   "grupo": "artesano",
+   "tipo": "herramienta"
+  },
+  {
+   "id": "juego_de_dados",
+   "nombre": "Juego de dados",
+   "en": "Dice",
+   "grupo": "juego",
+   "tipo": "herramienta"
+  },
+  {
+   "id": "juego_de_cartas",
+   "nombre": "Baraja de cartas",
+   "en": "Playing Cards",
+   "grupo": "juego",
+   "tipo": "herramienta"
+  },
+  {
+   "id": "laud",
+   "nombre": "Laúd",
+   "en": "Lute",
+   "grupo": "instrumento",
+   "tipo": "herramienta"
+  },
+  {
+   "id": "flauta",
+   "nombre": "Flauta",
+   "en": "Flute",
+   "grupo": "instrumento",
+   "tipo": "herramienta"
+  },
+  {
+   "id": "tambor",
+   "nombre": "Tambor",
+   "en": "Drum",
+   "grupo": "instrumento",
+   "tipo": "herramienta"
+  },
+  {
+   "id": "lira",
+   "nombre": "Lira",
+   "en": "Lyre",
+   "grupo": "instrumento",
+   "tipo": "herramienta"
+  }
+ ],
+ "maestrias": {
+  "hender": "Cleave: si golpeas a una criatura, puedes hacer un segundo ataque contra otra criatura a 5 pies de la primera (sin sumar tu modificador al daño). Una vez por turno.",
+  "rozar": "Graze: si fallas, el objetivo recibe daño igual al modificador de característica que usaste.",
+  "mella": "Nick: el ataque extra de la propiedad Ligera forma parte de tu acción de Ataque, no de tu acción adicional. Una vez por turno.",
+  "empujar": "Push: si golpeas, puedes empujar al objetivo hasta 10 pies en línea recta si es Grande o más pequeño.",
+  "debilitar": "Sap: si golpeas, el objetivo tiene desventaja en su siguiente tirada de ataque antes de tu próximo turno.",
+  "lentitud": "Slow: si golpeas y causas daño, la velocidad del objetivo baja 10 pies hasta el inicio de tu próximo turno.",
+  "derribar": "Topple: si golpeas, el objetivo hace una salvación de Constitución (CD 8 + tu modificador + competencia) o queda Derribado.",
+  "hostigar": "Vex: si golpeas y causas daño, tienes ventaja en tu siguiente ataque contra ese objetivo antes del final de tu próximo turno."
+ }
+}
