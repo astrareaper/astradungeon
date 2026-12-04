@@ -1,6 +1,6 @@
 // Firestore reads and writes for characters and their campaign copies.
 import {
-  db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, writeBatch, serverTimestamp
+  db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, writeBatch, runTransaction, serverTimestamp
 } from "./firebase.js";
 import { estado, nombreEnPerfil } from "./estado.js";
 import { ms } from "./ui.js";
@@ -130,22 +130,34 @@ export async function responderPersonaje(cid, solicitud, aprobar, nota = "") {
 }
 
 // Saves a campaign sheet together with its history entry (the security rules require both).
-// `antes` is the sheet exactly as it is stored now.
+// `antes` is the version this edit started from. The stored sheet is read again inside a transaction,
+// and only the sections this edit changed are applied on top of it, so changes made meanwhile
+// (by the DM, the player or another tab) are kept instead of rejected or overwritten.
 export async function guardarHojaCampana(cid, sid, hoja, antes, { rol = "player", tipo = "edit", motivo = "" } = {}) {
-  const despues = limpiar(hoja);
-  const previo = limpiar(antes);
-  const cambioRef = doc(collection(db, "campaigns", cid, "sheets", sid, "history"));
-  const campos = camposCambiados(previo, despues);
-  const lote = writeBatch(db);
-  lote.set(cambioRef, {
-    byUid: uid(), byName: nombreEnPerfil(rol === "dm" ? "dm" : "player"), byRole: rol, kind: tipo,
-    at: serverTimestamp(), antes: previo, despues, campos, alert: rol !== "dm" && hayAlerta(previo, despues), reason: motivo
+  const hojaRef = doc(db, "campaigns", cid, "sheets", sid);
+  const mia = limpiar(hoja);
+  const base = limpiar(antes);
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(hojaRef);
+    if (!snap.exists()) throw Object.assign(new Error("Esta hoja ya no existe."), { code: "not-found" });
+    const previo = snap.data().sheet || {};
+    const despues = { ...previo };
+    for (const k of new Set([...Object.keys(base), ...Object.keys(mia)])) {
+      if (JSON.stringify(base[k]) === JSON.stringify(mia[k])) continue; // this edit didn't touch it
+      if (k in mia) despues[k] = mia[k]; else delete despues[k];
+    }
+    const campos = camposCambiados(previo, despues);
+    if (!campos.length) return previo; // nothing new to save
+    const cambioRef = doc(collection(db, "campaigns", cid, "sheets", sid, "history"));
+    tx.set(cambioRef, {
+      byUid: uid(), byName: nombreEnPerfil(rol === "dm" ? "dm" : "player"), byRole: rol, kind: tipo,
+      at: serverTimestamp(), antes: previo, despues, campos, alert: rol !== "dm" && hayAlerta(previo, despues), reason: motivo
+    });
+    tx.update(hojaRef, {
+      sheet: despues, name: despues.historia?.nombre || "Sin nombre", lastChangeId: cambioRef.id, updatedAt: serverTimestamp()
+    });
+    return despues;
   });
-  lote.update(doc(db, "campaigns", cid, "sheets", sid), {
-    sheet: despues, name: despues.historia?.nombre || "Sin nombre", lastChangeId: cambioRef.id, updatedAt: serverTimestamp()
-  });
-  await lote.commit();
-  return despues;
 }
 
 // Which sections of the sheet changed, in words (for the history list).

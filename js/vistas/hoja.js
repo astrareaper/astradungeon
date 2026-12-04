@@ -1,6 +1,6 @@
 // Character sheet rendering (read-only view used by players and DMs).
 import { calcular, conSigno, CARS } from "../reglas.js";
-import { esc } from "../ui.js";
+import { esc, mensajeError } from "../ui.js";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["conjuros", "Conjuros"],
@@ -389,8 +389,14 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
           try {
             const res = await guardar(copia, guardada);
             guardada = res ? structuredClone(res) : copia;
+            // If the stored sheet brought in changes made elsewhere and nothing new was clicked meanwhile, show them.
+            if (res && JSON.stringify(hoja) === JSON.stringify(copia) && JSON.stringify(res) !== JSON.stringify(copia)) {
+              hoja = structuredClone(res);
+              dibujar();
+            }
           } catch (e) {
-            avisar(`No se pudo guardar: ${e.message}`, "error");
+            console.error("Error al guardar la hoja", e);
+            avisar(`No se pudo guardar: ${mensajeError(e)}`, "error");
           }
         });
       }, 600);

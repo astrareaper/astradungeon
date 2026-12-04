@@ -126,6 +126,14 @@ with sync_playwright() as p:
     pag.click(".lista li[data-cid] a"); pag.wait_for_selector(".hoja-cabecera")
     pag.click(".ajuste-pg[data-pg='-1']"); pag.click("[data-pestana=inventario]"); pag.fill("#oro", "999"); pag.press("#oro", "Tab")
     pag.wait_for_timeout(1000); paso("player edits on campaign sheet")
+    # the DM changes the sheet while the player still has it open: the player's next click must still save
+    pag.evaluate("""() => { for (const [k, v] of window.__db) if (/^campaigns\\/[^/]+\\/sheets\\/[^/]+$/.test(k)) v.sheet.ajustes = { ...(v.sheet.ajustes || {}), ca: 19 }; }""")
+    antes_pg = pag.evaluate("""() => [...window.__db.entries()].filter(([k]) => /^campaigns\\/[^/]+\\/sheets\\/[^/]+$/.test(k)).map(([,v]) => [v.sheet.ajustes?.ca, v.sheet.estado?.pg])""")[0][1]
+    pag.click(".ajuste-pg[data-pg='-1']"); pag.wait_for_timeout(1000)
+    hojas = pag.evaluate("""() => [...window.__db.entries()].filter(([k]) => /^campaigns\\/[^/]+\\/sheets\\/[^/]+$/.test(k)).map(([,v]) => [v.sheet.ajustes?.ca, v.sheet.estado?.pg])""")
+    if not hojas or hojas[0][0] != 19: errores.append(f"player save overwrote the DM's change: {hojas}")
+    if not hojas or hojas[0][1] != antes_pg - 1: errores.append(f"player save after a DM change was rejected: {antes_pg} -> {hojas}")
+    paso(f"player saves over a newer DM change, kept DM value (ca, pg): {hojas}")
 
     # ---- DM: checkpoint, level-up, history with alert, forced values, revert
     pag.goto(URL + "#/dm"); pag.locator("a.campana").first.click(); pag.wait_for_selector("#form-punto")
@@ -134,7 +142,7 @@ with sync_playwright() as p:
     nivel = pag.inner_text(".tabla tbody tr td small"); paso(f"checkpoint + level-up ({nivel})")
     pag.click("text=Ver hoja"); pag.wait_for_selector(".historial")
     hist = pag.inner_text(".historial")
-    if "Alerta" not in hist: errores.append("no alert for gold increase")
+    if "Alerta" not in hist: errores.append("no alert for gold increase: " + hist[:600])
     if "Subida de nivel" not in hist: errores.append("level-up not in history")
     pag.fill("#form-forzar input[name=ca]", "18"); pag.fill("#form-forzar input[name=motivo]", "Escudo mágico"); pag.click("#form-forzar button")
     pag.wait_for_selector("text=Cambio forzado")
