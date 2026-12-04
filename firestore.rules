@@ -1,0 +1,99 @@
+rules_version = '2';
+
+// AstraDungeon security rules — foundation version (profiles, campaigns, invites, join requests).
+// Paste this whole file into Firebase console → Firestore Database → Rules, then click Publish.
+// Anything not explicitly allowed below is denied.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function campaignDoc(cid) { return get(/databases/$(database)/documents/campaigns/$(cid)); }
+    function isDm(cid) {
+      return exists(/databases/$(database)/documents/campaigns/$(cid))
+        && campaignDoc(cid).data.dmUid == me();
+    }
+    function validInvite(code, cid) {
+      let path = /databases/$(database)/documents/invites/$(code);
+      return code is string && exists(path)
+        && get(path).data.campaignId == cid
+        && get(path).data.active == true;
+    }
+
+    // ---------- Users: each person only sees and edits their own profile ----------
+    match /users/{userId} {
+      allow read, write: if signedIn() && me() == userId;
+
+      match /myRequests/{campaignId} {
+        allow read, write: if signedIn() && me() == userId;
+      }
+    }
+
+    // ---------- Campaigns ----------
+    match /campaigns/{cid} {
+      // Anyone signed in can create a campaign where they are the DM, starting with no members.
+      allow create: if signedIn()
+        && request.resource.data.dmUid == me()
+        && request.resource.data.memberUids.size() == 0
+        && request.resource.data.members.size() == 0;
+
+      // The DM and members can read it.
+      allow read: if signedIn()
+        && (resource.data.dmUid == me() || me() in resource.data.memberUids);
+
+      // The DM edits freely (but can't hand the campaign to someone else yet).
+      // A member can only remove themselves.
+      allow update: if signedIn() && (
+        (resource.data.dmUid == me() && request.resource.data.dmUid == me())
+        || (
+          me() in resource.data.memberUids
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids', 'members'])
+          && !(me() in request.resource.data.memberUids)
+          && request.resource.data.memberUids.size() == resource.data.memberUids.size() - 1
+          && !(me() in request.resource.data.members)
+          && request.resource.data.members.size() == resource.data.members.size() - 1
+        )
+      );
+
+      allow delete: if signedIn() && resource.data.dmUid == me();
+
+      // ---------- Join requests ----------
+      match /requests/{rid} {
+        // A player creates their own join request, only with a valid active invite for this campaign.
+        allow create: if signedIn()
+          && rid == 'join_' + me()
+          && request.resource.data.fromUid == me()
+          && request.resource.data.type == 'unirse'
+          && request.resource.data.status == 'pendiente'
+          && validInvite(request.resource.data.inviteCode, cid);
+
+        // The sender can read their own request; the DM can read and list all of them.
+        allow get: if signedIn() && (resource.data.fromUid == me() || isDm(cid));
+        allow list: if signedIn() && isDm(cid);
+
+        // The DM resolves requests. The sender can only re-send a resolved request (with a valid invite).
+        allow update: if signedIn() && (
+          isDm(cid)
+          || (
+            resource.data.fromUid == me()
+            && resource.data.status != 'pendiente'
+            && request.resource.data.fromUid == me()
+            && request.resource.data.type == 'unirse'
+            && request.resource.data.status == 'pendiente'
+            && validInvite(request.resource.data.inviteCode, cid)
+          )
+        );
+      }
+    }
+
+    // ---------- Invite codes ----------
+    match /invites/{code} {
+      // Anyone signed in can look up a code they were given, but nobody can list all codes.
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.createdBy == me()
+        && isDm(request.resource.data.campaignId);
+      allow update, delete: if signedIn() && resource.data.createdBy == me();
+    }
+  }
+}

@@ -1,0 +1,233 @@
+// All Firestore reads and writes for profiles, campaigns, invites and join requests.
+// The structure follows claude/estructura-de-datos.md in the project.
+import {
+  db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs,
+  writeBatch, serverTimestamp, arrayUnion, arrayRemove, deleteField
+} from "./firebase.js";
+import { estado, nombreEnPerfil } from "./estado.js";
+import { ms } from "./ui.js";
+
+const uid = () => estado.user.uid;
+
+// ---------- Users and profiles ----------
+
+export async function leerUsuario() {
+  const snap = await getDoc(doc(db, "users", uid()));
+  estado.usuario = snap.exists() ? snap.data() : null;
+  return estado.usuario;
+}
+
+export async function crearUsuario(nombre, perfil) {
+  const datos = {
+    displayName: nombre,
+    profiles: { [perfil]: { name: nombre, active: true } },
+    activeProfile: perfil,
+    createdAt: serverTimestamp()
+  };
+  await setDoc(doc(db, "users", uid()), datos);
+  return leerUsuario();
+}
+
+// Switches to a profile, creating it first if the user doesn't have it yet.
+export async function cambiarPerfil(perfil) {
+  const cambios = { activeProfile: perfil };
+  if (!estado.usuario.profiles?.[perfil]?.active) {
+    cambios[`profiles.${perfil}`] = { name: estado.usuario.displayName, active: true };
+  }
+  await updateDoc(doc(db, "users", uid()), cambios);
+  return leerUsuario();
+}
+
+export async function renombrarPerfil(perfil, nombre) {
+  await updateDoc(doc(db, "users", uid()), { [`profiles.${perfil}.name`]: nombre });
+  return leerUsuario();
+}
+
+// ---------- Campaigns ----------
+
+const porFecha = (a, b) => ms(b.createdAt) - ms(a.createdAt);
+
+export async function misCampanasDM() {
+  const q = query(collection(db, "campaigns"), where("dmUid", "==", uid()));
+  const snap = await getDocs(q);
+  return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort(porFecha);
+}
+
+export async function misCampanasJugador() {
+  const q = query(collection(db, "campaigns"), where("memberUids", "array-contains", uid()));
+  const snap = await getDocs(q);
+  return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort(porFecha);
+}
+
+export async function leerCampana(id) {
+  const snap = await getDoc(doc(db, "campaigns", id));
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+}
+
+export async function crearCampana({ nombre, descripcion }) {
+  const ref = doc(collection(db, "campaigns"));
+  await setDoc(ref, {
+    name: nombre,
+    description: descripcion,
+    dmUid: uid(),
+    dmName: nombreEnPerfil("dm"),
+    memberUids: [],
+    members: {},
+    levelingType: "hitos",
+    settings: { acceptVisitors: true, approvalRequired: true, allowMerges: true },
+    inviteCode: null,
+    createdAt: serverTimestamp()
+  });
+  await nuevoCodigo(ref.id, nombre, null);
+  return ref.id;
+}
+
+export async function editarCampana(id, { nombre, descripcion }) {
+  await updateDoc(doc(db, "campaigns", id), { name: nombre, description: descripcion });
+}
+
+// ---------- Invite codes ----------
+
+const LETRAS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I/L to avoid confusion
+
+function codigoAleatorio() {
+  const numeros = new Uint32Array(6);
+  crypto.getRandomValues(numeros);
+  return Array.from(numeros, n => LETRAS[n % LETRAS.length]).join("");
+}
+
+export function enlaceInvitacion(codigo) {
+  return `${location.origin}${location.pathname}#/unirse/${codigo}`;
+}
+
+// Creates a new active code for a campaign and turns the previous one off.
+export async function nuevoCodigo(campanaId, campanaNombre, codigoAnterior) {
+  if (codigoAnterior) {
+    await updateDoc(doc(db, "invites", codigoAnterior), { active: false });
+  }
+  let codigo;
+  for (let intento = 0; intento < 5; intento++) {
+    codigo = codigoAleatorio();
+    const existe = await getDoc(doc(db, "invites", codigo));
+    if (!existe.exists()) break;
+  }
+  await setDoc(doc(db, "invites", codigo), {
+    campaignId: campanaId,
+    campaignName: campanaNombre,
+    dmName: nombreEnPerfil("dm"),
+    createdBy: uid(),
+    active: true,
+    createdAt: serverTimestamp()
+  });
+  await updateDoc(doc(db, "campaigns", campanaId), { inviteCode: codigo });
+  return codigo;
+}
+
+export async function desactivarCodigo(campanaId, codigo) {
+  await updateDoc(doc(db, "invites", codigo), { active: false });
+  await updateDoc(doc(db, "campaigns", campanaId), { inviteCode: null });
+}
+
+export async function leerInvitacion(codigo) {
+  const snap = await getDoc(doc(db, "invites", codigo.toUpperCase()));
+  return snap.exists() ? { code: snap.id, ...snap.data() } : null;
+}
+
+// ---------- Join requests ----------
+
+const idSolicitud = (u) => `join_${u}`;
+
+// Player side: sends (or re-sends) a join request using an invite.
+// Returns "enviada", "ya_pendiente" or "ya_miembro".
+export async function enviarSolicitud(invitacion) {
+  const cid = invitacion.campaignId;
+  const ref = doc(db, "campaigns", cid, "requests", idSolicitud(uid()));
+  const puntero = doc(db, "users", uid(), "myRequests", cid);
+
+  const yaTengo = await getDoc(puntero);
+  if (yaTengo.exists()) {
+    const actual = await getDoc(ref);
+    const status = actual.exists() ? actual.data().status : null;
+    if (status === "pendiente") return "ya_pendiente";
+    if (status === "aprobada" && await soyMiembro(cid)) return "ya_miembro";
+  }
+
+  const datos = {
+    type: "unirse",
+    fromUid: uid(),
+    fromName: nombreEnPerfil("player"),
+    inviteCode: invitacion.code,
+    status: "pendiente",
+    createdAt: serverTimestamp(),
+    resolvedAt: null
+  };
+  const lote = writeBatch(db);
+  if (yaTengo.exists()) lote.update(ref, datos);
+  else lote.set(ref, datos);
+  lote.set(puntero, {
+    campaignId: cid,
+    campaignName: invitacion.campaignName,
+    dmName: invitacion.dmName || "",
+    requestId: idSolicitud(uid()),
+    createdAt: serverTimestamp()
+  });
+  await lote.commit();
+  return "enviada";
+}
+
+async function soyMiembro(cid) {
+  try {
+    const c = await leerCampana(cid);
+    return !!c && c.memberUids.includes(uid());
+  } catch {
+    return false; // not readable means not a member
+  }
+}
+
+// Player side: my requests with their current status.
+export async function misSolicitudes() {
+  const punteros = await getDocs(collection(db, "users", uid(), "myRequests"));
+  const lista = await Promise.all(punteros.docs.map(async p => {
+    const info = p.data();
+    try {
+      const s = await getDoc(doc(db, "campaigns", info.campaignId, "requests", info.requestId));
+      return { ...info, status: s.exists() ? s.data().status : "desconocido" };
+    } catch {
+      return { ...info, status: "desconocido" };
+    }
+  }));
+  return lista.sort(porFecha);
+}
+
+// DM side: pending requests of a campaign.
+export async function solicitudesPendientes(cid) {
+  const q = query(collection(db, "campaigns", cid, "requests"), where("status", "==", "pendiente"));
+  const snap = await getDocs(q);
+  return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(a.createdAt) - ms(b.createdAt));
+}
+
+// DM side: approve (adds the player to the campaign) or reject.
+export async function responderSolicitud(cid, solicitud, aprobar) {
+  const lote = writeBatch(db);
+  lote.update(doc(db, "campaigns", cid, "requests", solicitud.id), {
+    status: aprobar ? "aprobada" : "rechazada",
+    resolvedAt: serverTimestamp()
+  });
+  if (aprobar) {
+    lote.update(doc(db, "campaigns", cid), {
+      memberUids: arrayUnion(solicitud.fromUid),
+      [`members.${solicitud.fromUid}`]: { name: solicitud.fromName, joinedAt: serverTimestamp() }
+    });
+  }
+  await lote.commit();
+}
+
+// DM removes a player, or a player leaves (same write, the rules check who does it).
+export async function quitarDeCampana(cid, jugadorUid) {
+  await updateDoc(doc(db, "campaigns", cid), {
+    memberUids: arrayRemove(jugadorUid),
+    [`members.${jugadorUid}`]: deleteField()
+  });
+}
+
+export const salirDeCampana = (cid) => quitarDeCampana(cid, uid());
