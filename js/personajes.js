@@ -7,12 +7,15 @@ import { ms } from "./ui.js";
 
 const uid = () => estado.user.uid;
 
+// Firestore rejects `undefined`: a JSON round trip drops it (and turns it into null inside arrays).
+export const limpiar = (x) => JSON.parse(JSON.stringify(x));
+
 export async function crearPersonaje(hoja) {
   const ref = doc(collection(db, "characters"));
   await setDoc(ref, {
     ownerUid: uid(),
     name: hoja.historia.nombre || "Sin nombre",
-    sheet: hoja,
+    sheet: limpiar(hoja),
     campaigns: [],
     origin: {},
     createdAt: serverTimestamp(),
@@ -22,7 +25,7 @@ export async function crearPersonaje(hoja) {
 }
 
 export async function guardarPersonaje(id, hoja) {
-  await updateDoc(doc(db, "characters", id), { sheet: hoja, name: hoja.historia.nombre || "Sin nombre", updatedAt: serverTimestamp() });
+  await updateDoc(doc(db, "characters", id), { sheet: limpiar(hoja), name: hoja.historia.nombre || "Sin nombre", updatedAt: serverTimestamp() });
 }
 
 export async function misPersonajes() {
@@ -63,7 +66,7 @@ export async function enviarACampana(personaje, campana) {
   lote.set(hojaRef, {
     characterId: personaje.id, ownerUid: uid(), ownerName: nombreEnPerfil("player"),
     name: personaje.sheet.historia.nombre || "Sin nombre",
-    mode: "principal", status: "pendiente", sheet: personaje.sheet,
+    mode: "principal", status: "pendiente", sheet: limpiar(personaje.sheet),
     createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   });
   lote.set(doc(db, "campaigns", campana.id, "requests", solicitudId), {
@@ -126,6 +129,57 @@ export async function responderPersonaje(cid, solicitud, aprobar, nota = "") {
   await lote.commit();
 }
 
-export async function guardarHojaCampana(cid, sid, hoja) {
-  await updateDoc(doc(db, "campaigns", cid, "sheets", sid), { sheet: hoja, name: hoja.historia.nombre || "Sin nombre", updatedAt: serverTimestamp() });
+// Saves a campaign sheet together with its history entry (the security rules require both).
+// `antes` is the sheet exactly as it is stored now.
+export async function guardarHojaCampana(cid, sid, hoja, antes, { rol = "player", tipo = "edit", motivo = "" } = {}) {
+  const despues = limpiar(hoja);
+  const previo = limpiar(antes);
+  const cambioRef = doc(collection(db, "campaigns", cid, "sheets", sid, "history"));
+  const campos = camposCambiados(previo, despues);
+  const lote = writeBatch(db);
+  lote.set(cambioRef, {
+    byUid: uid(), byName: nombreEnPerfil(rol === "dm" ? "dm" : "player"), byRole: rol, kind: tipo,
+    at: serverTimestamp(), antes: previo, despues, campos, alert: rol !== "dm" && hayAlerta(previo, despues), reason: motivo
+  });
+  lote.update(doc(db, "campaigns", cid, "sheets", sid), {
+    sheet: despues, name: despues.historia?.nombre || "Sin nombre", lastChangeId: cambioRef.id, updatedAt: serverTimestamp()
+  });
+  await lote.commit();
+  return despues;
+}
+
+// Which sections of the sheet changed, in words (for the history list).
+function camposCambiados(a, b) {
+  const nombres = { estado: "estado en juego", inventario: "inventario", historia: "historia", identidad: "identidad y nivel",
+    caracteristicas: "características", elecciones: "elecciones", ajustes: "valores fijados por el DM", rasgosPropios: "rasgos personalizados" };
+  return Object.keys({ ...a, ...b }).filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])).map(k => nombres[k] || k);
+}
+
+// A player change that the DM should look at: gold going up or new items appearing.
+function hayAlerta(a, b) {
+  if ((b.inventario?.oro || 0) > (a.inventario?.oro || 0)) return true;
+  const cantidades = (inv) => Object.fromEntries((inv?.objetos || []).map(o => [o.id, o.cantidad]));
+  const ca = cantidades(a.inventario), cb = cantidades(b.inventario);
+  return Object.entries(cb).some(([id, n]) => n > (ca[id] || 0));
+}
+
+export async function historialHoja(cid, sid) {
+  const snap = await getDocs(collection(db, "campaigns", cid, "sheets", sid, "history"));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => ms(y.at) - ms(x.at));
+}
+
+// ---------- Checkpoints (DM) ----------
+
+export async function crearPuntoControl(cid, nombre, hojas, automatico = false) {
+  const ref = doc(collection(db, "campaigns", cid, "checkpoints"));
+  await setDoc(ref, {
+    name: nombre, auto: automatico, createdBy: uid(), at: serverTimestamp(),
+    sheets: Object.fromEntries(hojas.map(h => [h.id, { name: h.name, sheet: limpiar(h.sheet) }]))
+  });
+  return ref.id;
+}
+
+export async function puntosDeControl(cid) {
+  const snap = await getDocs(collection(db, "campaigns", cid, "checkpoints"));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => ms(y.at) - ms(x.at));
 }

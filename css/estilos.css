@@ -314,3 +314,16 @@ button.tarjeta { font: inherit; color: inherit; text-align: left; cursor: pointe
 .fila-espacios { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--borde); padding: .2rem 0; }
 .fila-espacios > span { color: var(--tenue); font-size: .9rem; }
 span.pentagrama { cursor: default; width: 30px; height: 30px; }
+
+.inspiracion { display: inline-flex; align-items: center; gap: .1rem; }
+.inventario .acciones { align-items: center; gap: .3rem; }
+.inventario .cantidad { min-width: 1.6rem; text-align: center; font-weight: 600; }
+.btn-activo { border-color: var(--acento); color: var(--acento); }
+.campo.oro input { max-width: 9rem; }
+.agregar { margin-top: 1rem; border-top: 1px solid var(--borde); padding-top: 1rem; }
+
+.historial li.con-alerta { border-left: 3px solid var(--peligro); padding-left: .6rem; }
+.historial small { display: block; }
+.formulario.en-linea.seis { flex-wrap: wrap; }
+.formulario.en-linea.seis label { flex: 1 1 70px; }
+.formulario.en-linea label { display: grid; gap: .3rem; }

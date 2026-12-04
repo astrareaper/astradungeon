@@ -84,7 +84,7 @@ export async function vistaHojaCampanaJugador(vista, cid, sid) {
   }
   vista.innerHTML = `
     <a href="#/jugador/p/${esc(h.characterId)}" class="migas">← Copia personal</a>
-    <p class="nota">Hoja oficial en la campaña. Tu DM ve estos cambios.</p>
+    <p class="nota">Hoja oficial en la campaña. Puedes cambiar tu estado en juego, tu inventario y tu historia; tu DM ve cada cambio. Para cambiar otra cosa, pídeselo a tu DM.</p>
     <div id="hoja"></div>`;
-  montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, (hoja) => guardarHojaCampana(cid, sid, hoja), toast);
+  montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, (hoja, antes) => guardarHojaCampana(cid, sid, hoja, antes, { rol: "player" }), toast);
 }

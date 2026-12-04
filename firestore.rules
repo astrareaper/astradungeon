@@ -97,21 +97,50 @@ service cloud.firestore {
 
       // ---------- Campaign copies of characters ----------
       match /sheets/{sid} {
+        function cambioPath(hid) {
+          return /databases/$(database)/documents/campaigns/$(cid)/sheets/$(sid)/history/$(hid);
+        }
+        // Any change to the sheet itself must come with a history entry, written in the same batch,
+        // whose "before" and "after" match exactly what was stored and what is being stored.
+        function conHistorial() {
+          return request.resource.data.sheet == resource.data.sheet
+            || (request.resource.data.lastChangeId is string
+              && existsAfter(cambioPath(request.resource.data.lastChangeId))
+              && getAfter(cambioPath(request.resource.data.lastChangeId)).data.antes == resource.data.sheet
+              && getAfter(cambioPath(request.resource.data.lastChangeId)).data.despues == request.resource.data.sheet);
+        }
         // A member adds their own character, always as pending for the DM to review.
         allow create: if signedIn()
           && request.resource.data.ownerUid == me()
           && request.resource.data.status == 'pendiente'
           && isMember(cid);
         allow read: if signedIn() && (resource.data.ownerUid == me() || isDm(cid));
-        // The DM edits anything. The owner can edit the sheet but not its status, mode or owner.
-        allow update: if signedIn() && (
+        // The DM edits anything. The owner can only change the in-play state, inventory and story
+        // (everything else is locked), and never the status, mode or owner.
+        allow update: if signedIn() && conHistorial() && (
           isDm(cid)
           || (resource.data.ownerUid == me()
             && request.resource.data.ownerUid == me()
             && request.resource.data.status == resource.data.status
-            && request.resource.data.mode == resource.data.mode)
+            && request.resource.data.mode == resource.data.mode
+            && request.resource.data.sheet.diff(resource.data.sheet).affectedKeys().hasOnly(['estado', 'inventario', 'historia']))
         );
         allow delete: if signedIn() && isDm(cid);
+
+        // Change history: can be created only together with its sheet update, and never edited or deleted.
+        match /history/{hid} {
+          allow read: if signedIn() && (isDm(cid)
+            || get(/databases/$(database)/documents/campaigns/$(cid)/sheets/$(sid)).data.ownerUid == me());
+          allow create: if signedIn()
+            && request.resource.data.byUid == me()
+            && getAfter(/databases/$(database)/documents/campaigns/$(cid)/sheets/$(sid)).data.lastChangeId == hid
+            && (isDm(cid) || get(/databases/$(database)/documents/campaigns/$(cid)/sheets/$(sid)).data.ownerUid == me());
+        }
+      }
+
+      // ---------- Checkpoints: only the DM ----------
+      match /checkpoints/{pid} {
+        allow read, write: if signedIn() && isDm(cid);
       }
     }
 

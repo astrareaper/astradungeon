@@ -33,10 +33,11 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas" 
         </div>
         ${jugable ? `<button class="btn ajuste-pg" data-pg="1" aria-label="Curar">+</button>` : ""}
       </div>
+      ${!jugable && est.inspiracion ? `<p class="nota">Tiene inspiración heroica.</p>` : ""}
       ${jugable ? `<div class="vida-cantidad">
         <label>Cantidad <input type="number" id="cantidad-pg" min="1" max="999" value="1" inputmode="numeric"></label>
         <button class="btn btn-chico" id="pg-temp">Dar PG temporales</button>
-        <label class="casilla"><input type="checkbox" id="inspiracion" ${est.inspiracion ? "checked" : ""}> Inspiración heroica</label>
+        <span class="inspiracion">Inspiración heroica ${pentagramas(1, est.inspiracion ? 0 : 1, true, "inspiracion")}</span>
       </div>` : ""}
       <div class="hoja-resumen">
         ${dato("CA", r.ca, r.caDetalle)}
@@ -129,15 +130,35 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas" 
     </section>
 
     <section class="panel-pestana" data-panel="inventario" ${pestana === "inventario" ? "" : "hidden"}>
-      <p><strong>Oro:</strong> ${hoja.inventario.oro} PO</p>
-      <ul class="lista">
-        ${hoja.inventario.objetos.map(o => {
+      ${jugable ? `<label class="campo oro">Oro (PO) <input type="number" id="oro" min="0" step="1" value="${hoja.inventario.oro}"></label>`
+        : `<p><strong>Oro:</strong> ${hoja.inventario.oro} PO</p>`}
+      <ul class="lista inventario">
+        ${hoja.inventario.objetos.map((o, i) => {
           const d = srd.objetos[o.id];
-          return `<li><div><strong>${esc(d?.nombre || o.nombre || o.id)}</strong>${o.cantidad > 1 ? ` × ${o.cantidad}` : ""}
-            ${d?.contenido ? `<small>${esc(d.contenido)}</small>` : ""}</div>
-            ${o.equipado ? `<span class="estado ok">Equipado</span>` : ""}</li>`;
+          const equipable = d && (d.tipo === "arma" || d.tipo === "armadura");
+          return `<li>
+            <div><strong>${esc(d?.nombre || o.nombre || o.id)}</strong>${!jugable && o.cantidad > 1 ? ` × ${o.cantidad}` : ""}
+              ${d?.contenido ? `<small>${esc(d.contenido)}</small>` : ""}${!d ? `<small>Objeto personalizado</small>` : ""}</div>
+            ${jugable ? `<div class="acciones">
+              <button class="btn btn-chico" data-cantidad="${i}" data-delta="-1" aria-label="Uno menos">−</button>
+              <span class="cantidad">${o.cantidad}</span>
+              <button class="btn btn-chico" data-cantidad="${i}" data-delta="1" aria-label="Uno más">+</button>
+              ${equipable ? `<button class="btn btn-chico ${o.equipado ? "btn-activo" : ""}" data-equipar="${i}">${o.equipado ? "Equipado" : "Equipar"}</button>` : ""}
+              <button class="btn btn-chico btn-peligro" data-quitar="${i}" aria-label="Quitar ${esc(d?.nombre || o.nombre || "")}">Quitar</button>
+            </div>` : o.equipado ? `<span class="estado ok">Equipado</span>` : ""}
+          </li>`;
         }).join("")}
       </ul>
+      ${jugable ? `<form id="agregar-objeto" class="formulario agregar">
+        <label>Añadir objeto
+          <select name="id">
+            <option value="">— Elige del equipo del SRD —</option>
+            ${[["armas", "Armas"], ["armaduras", "Armaduras"], ["paquetes", "Paquetes"], ["herramientas", "Herramientas"], ["objetos", "Otros"]].map(([g, t]) =>
+              `<optgroup label="${t}">${srd.equipo[g].map(x => `<option value="${x.id}">${esc(x.nombre)}${x.costo ? ` (${esc(x.costo)})` : ""}</option>`).join("")}</optgroup>`).join("")}
+          </select></label>
+        <label>…o escribe uno propio <input name="nombre" maxlength="60" placeholder="Ej. Poción de curación"></label>
+        <div class="formulario en-linea"><input name="cantidad" type="number" min="1" value="1" aria-label="Cantidad"><button class="btn btn-primario" type="submit">Añadir</button></div>
+      </form>` : ""}
     </section>
 
     <section class="panel-pestana" data-panel="historia" ${pestana === "historia" ? "" : "hidden"}>
@@ -244,17 +265,16 @@ export function descansar(srd, hoja, tipo) {
   return est;
 }
 
-// Wires up the in-play controls. `cambiar(nuevoEstado)` must save and re-render.
-export function activarJuego(raiz, srd, hoja, cambiar) {
+// Wires up the in-play controls. `aplicar(fn, mensaje)` runs fn on the sheet, then saves and re-renders.
+export function activarJuego(raiz, srd, hoja, aplicar) {
   const r = calcular(srd, hoja);
-  const est = () => structuredClone(hoja.estado || {});
   const cantidad = () => Math.max(1, Number(raiz.querySelector("#cantidad-pg")?.value) || 1);
+  const conEstado = (fn, mensaje) => aplicar((h) => { h.estado = h.estado || {}; fn(h.estado); }, mensaje);
 
   raiz.querySelectorAll(".ajuste-pg").forEach(b => {
-    b.onclick = () => {
-      const e = est();
+    b.onclick = () => conEstado(e => {
       let pg = e.pg ?? r.pgMax;
-      let n = cantidad();
+      const n = cantidad();
       if (b.dataset.pg === "-1") {
         const temp = e.pgTemp || 0;
         const deTemp = Math.min(temp, n);
@@ -264,38 +284,83 @@ export function activarJuego(raiz, srd, hoja, cambiar) {
         pg = Math.min(r.pgMax, pg + n);
       }
       e.pg = pg;
-      cambiar(e);
-    };
+    });
   });
-  raiz.querySelector("#pg-temp")?.addEventListener("click", () => {
-    const e = est();
+  raiz.querySelector("#pg-temp")?.addEventListener("click", () => conEstado(e => {
     e.pgTemp = Math.max(e.pgTemp || 0, cantidad()); // temporary HP don't stack: keep the higher
-    cambiar(e);
-  });
-  raiz.querySelector("#inspiracion")?.addEventListener("change", (ev) => {
-    const e = est(); e.inspiracion = ev.target.checked; cambiar(e);
-  });
+  }));
   raiz.querySelectorAll("[data-gastar]").forEach(b => {
     b.onclick = (ev) => {
       ev.preventDefault();
-      const e = est();
       const [tipo, ...resto] = b.dataset.gastar.split(":");
       const delta = b.dataset.disponible === "true" ? 1 : -1;
-      if (tipo === "espacio") {
-        const i = Number(resto[0]);
-        e.espaciosUsados = e.espaciosUsados || [];
-        e.espaciosUsados[i] = Math.max(0, Math.min(r.magia.clase.espacios[i], (e.espaciosUsados[i] || 0) + delta));
-      } else {
-        const k = resto.join(":");
-        const rasgo = r.rasgos.find(x => claveRasgo(x) === k);
-        e.usos = e.usos || {};
-        e.usos[k] = Math.max(0, Math.min(rasgo?.usos || 0, (e.usos[k] || 0) + delta));
-      }
-      cambiar(e);
+      conEstado(e => {
+        if (tipo === "inspiracion") {
+          e.inspiracion = delta < 0;
+        } else if (tipo === "espacio") {
+          const i = Number(resto[0]);
+          e.espaciosUsados = e.espaciosUsados || [];
+          e.espaciosUsados[i] = Math.max(0, Math.min(r.magia.clase.espacios[i], (e.espaciosUsados[i] || 0) + delta));
+        } else {
+          const k = resto.join(":");
+          const rasgo = r.rasgos.find(x => claveRasgo(x) === k);
+          e.usos = e.usos || {};
+          e.usos[k] = Math.max(0, Math.min(rasgo?.usos || 0, (e.usos[k] || 0) + delta));
+        }
+      });
     };
   });
-  raiz.querySelector("#descanso-corto")?.addEventListener("click", () => cambiar(descansar(srd, hoja, "corto"), "Descanso corto: recuperaste tus usos de descanso corto."));
-  raiz.querySelector("#descanso-largo")?.addEventListener("click", () => cambiar(descansar(srd, hoja, "largo"), "Descanso largo: PG, espacios y usos recuperados."));
+  raiz.querySelector("#descanso-corto")?.addEventListener("click", () =>
+    aplicar(h => { h.estado = descansar(srd, h, "corto"); }, "Descanso corto: recuperaste tus usos de descanso corto."));
+  raiz.querySelector("#descanso-largo")?.addEventListener("click", () =>
+    aplicar(h => { h.estado = descansar(srd, h, "largo"); }, "Descanso largo: PG, espacios y usos recuperados."));
+
+  // Inventory
+  raiz.querySelector("#oro")?.addEventListener("change", (ev) =>
+    aplicar(h => { h.inventario.oro = Math.max(0, Math.floor(Number(ev.target.value) || 0)); }));
+  raiz.querySelectorAll("[data-cantidad]").forEach(b => {
+    b.onclick = () => aplicar(h => {
+      const o = h.inventario.objetos[Number(b.dataset.cantidad)];
+      o.cantidad = Math.max(0, o.cantidad + Number(b.dataset.delta));
+    });
+  });
+  raiz.querySelectorAll("[data-equipar]").forEach(b => {
+    b.onclick = () => aplicar(h => {
+      const o = h.inventario.objetos[Number(b.dataset.equipar)];
+      const d = srd.objetos[o.id];
+      const ponerse = !o.equipado;
+      // only one body armor and one shield at a time
+      if (ponerse && d?.tipo === "armadura") {
+        for (const x of h.inventario.objetos) {
+          const dx = srd.objetos[x.id];
+          if (dx?.tipo === "armadura" && (dx.categoria === "escudo") === (d.categoria === "escudo")) x.equipado = false;
+        }
+      }
+      o.equipado = ponerse;
+    });
+  });
+  raiz.querySelectorAll("[data-quitar]").forEach(b => {
+    b.onclick = () => {
+      if (!confirm("¿Quitar este objeto del inventario?")) return;
+      aplicar(h => { h.inventario.objetos.splice(Number(b.dataset.quitar), 1); });
+    };
+  });
+  raiz.querySelector("#agregar-objeto")?.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const d = new FormData(ev.target);
+    const id = d.get("id");
+    const nombre = d.get("nombre").trim();
+    const n = Math.max(1, Number(d.get("cantidad")) || 1);
+    if (!id && !nombre) return;
+    aplicar(h => {
+      if (id) {
+        const ya = h.inventario.objetos.find(o => o.id === id);
+        if (ya) ya.cantidad += n; else h.inventario.objetos.push({ id, cantidad: n, equipado: false });
+      } else {
+        h.inventario.objetos.push({ id: `propio_${Date.now().toString(36)}`, nombre, cantidad: n, equipado: false });
+      }
+    }, "Objeto añadido");
+  });
 }
 
 export function pestanaActiva(raiz) {
@@ -303,19 +368,32 @@ export function pestanaActiva(raiz) {
 }
 
 // Mounts a playable sheet in `contenedor`: re-renders on every change and saves with a short delay.
+// `guardar(hoja, antes)` receives the sheet and the last saved version (needed for the campaign history).
 export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}) {
   let pestana = "estadisticas";
   let temporizador = null;
+  let guardada = structuredClone(hoja);
+  let guardando = Promise.resolve();
   const dibujar = () => {
     contenedor.innerHTML = htmlHoja(srd, hoja, { jugable: true, pestana });
     activarPestanas(contenedor);
     contenedor.querySelectorAll("[data-pestana]").forEach(b => b.addEventListener("click", () => { pestana = b.dataset.pestana; }));
-    activarJuego(contenedor, srd, hoja, (nuevo, mensaje) => {
-      hoja.estado = nuevo;
+    activarJuego(contenedor, srd, hoja, (fn, mensaje) => {
+      fn(hoja);
       dibujar();
       if (mensaje) avisar(mensaje);
       clearTimeout(temporizador);
-      temporizador = setTimeout(() => guardar(hoja).catch(e => avisar(`No se pudo guardar: ${e.message}`, "error")), 600);
+      temporizador = setTimeout(() => {
+        const copia = structuredClone(hoja);
+        guardando = guardando.then(async () => {
+          try {
+            const res = await guardar(copia, guardada);
+            guardada = res ? structuredClone(res) : copia;
+          } catch (e) {
+            avisar(`No se pudo guardar: ${e.message}`, "error");
+          }
+        });
+      }, 600);
     });
   };
   dibujar();

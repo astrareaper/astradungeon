@@ -4,9 +4,9 @@ import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, nuevoCodigo, desactivarCodigo,
   enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana
 } from "../datos.js";
-import { hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana } from "../personajes.js";
+import { hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl } from "../personajes.js";
 import { cargarSrd } from "../srd.js";
-import { calcular, conSigno } from "../reglas.js";
+import { calcular, conSigno, CARS } from "../reglas.js";
 import { montarHojaJugable } from "./hoja.js";
 import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js";
 
@@ -75,14 +75,14 @@ export async function vistaInicioDM(vista) {
 
 export async function vistaCampanaDM(vista, id) {
   cargando(vista);
-  let c, pendientes, hojas, srd;
+  let c, pendientes, hojas, srd, puntos;
   try {
     c = await leerCampana(id);
     if (!c || c.dmUid !== estado.user.uid) {
       vista.innerHTML = `<p class="error">Esta campaña no existe o no eres su DM.</p><a href="#/dm" class="btn">Volver</a>`;
       return;
     }
-    [pendientes, hojas, srd] = await Promise.all([solicitudesPendientes(id), hojasDeCampana(id), cargarSrd()]);
+    [pendientes, hojas, srd, puntos] = await Promise.all([solicitudesPendientes(id), hojasDeCampana(id), cargarSrd(), puntosDeControl(id)]);
   } catch (e) {
     vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p><a href="#/dm" class="btn">Volver</a>`;
     return;
@@ -150,6 +150,20 @@ export async function vistaCampanaDM(vista, id) {
     <section class="tarjeta">
       <h2>Panel del grupo</h2>
       ${panelGrupo(srd, id, hojas.filter(h => h.status === "activo"))}
+      ${hojas.some(h => h.status === "activo") ? `<div class="acciones"><button id="subir-grupo" class="btn btn-primario">Subir de nivel a todo el grupo (hito)</button></div>
+      <p class="nota">Antes de subir de nivel se guarda un punto de control automático.</p>` : ""}
+    </section>
+
+    <section class="tarjeta">
+      <h2>Puntos de control</h2>
+      <p class="nota">Una foto de todas las hojas del grupo. Si algo sale mal, puedes volver a ella.</p>
+      <form id="form-punto" class="formulario en-linea">
+        <input name="nombre" required maxlength="60" placeholder="Ej. Cierre de sesión 12">
+        <button class="btn btn-primario" type="submit">Guardar punto</button>
+      </form>
+      ${puntos.length ? `<ul class="lista">${puntos.slice(0, 20).map(pc => `
+        <li><div><strong>${esc(pc.name)}</strong><small>${esc(fecha(pc.at))} · ${Object.keys(pc.sheets || {}).length} hojas${pc.auto ? " · automático" : ""}</small></div>
+          <button class="btn btn-chico" data-restaurar="${esc(pc.id)}">Restaurar</button></li>`).join("")}</ul>` : ""}
     </section>
 
     <section class="tarjeta">
@@ -220,6 +234,56 @@ export async function vistaCampanaDM(vista, id) {
     });
   });
 
+  // Milestone level-up and checkpoints
+  const activas = hojas.filter(h => h.status === "activo");
+  const subirNivel = async (lista) => {
+    await crearPuntoControl(id, `Antes de subir de nivel (${lista.map(h => h.name).join(", ")})`, activas, true);
+    for (const h of lista) {
+      const hoja = structuredClone(h.sheet);
+      const antes = calcular(srd, hoja).pgMax;
+      hoja.identidad.nivel = Math.min(20, (hoja.identidad.nivel || 1) + 1);
+      const despues = calcular(srd, hoja).pgMax;
+      hoja.estado = hoja.estado || {};
+      hoja.estado.pg = Math.min(despues, (hoja.estado.pg ?? antes) + (despues - antes));
+      await guardarHojaCampana(id, h.id, hoja, h.sheet, { rol: "dm", tipo: "levelup", motivo: `Nivel ${hoja.identidad.nivel}` });
+    }
+  };
+  vista.querySelector("#subir-grupo")?.addEventListener("click", (ev) => {
+    if (!confirm(`¿Subir de nivel a ${activas.length} personaje(s)?`)) return;
+    conCarga(ev.currentTarget, async () => { await subirNivel(activas.filter(h => (h.sheet.identidad.nivel || 1) < 20)); toast("¡El grupo subió de nivel!"); estado.render(); });
+  });
+  vista.querySelectorAll("[data-subir]").forEach(b => {
+    b.onclick = () => conCarga(b, async () => {
+      const h = activas.find(x => x.id === b.dataset.subir);
+      await subirNivel([h]);
+      toast(`${h.name} subió de nivel`);
+      estado.render();
+    });
+  });
+  const formP = vista.querySelector("#form-punto");
+  formP.onsubmit = (ev) => {
+    ev.preventDefault();
+    conCarga(formP.querySelector("button"), async () => {
+      await crearPuntoControl(id, new FormData(formP).get("nombre").trim(), activas);
+      toast("Punto de control guardado");
+      estado.render();
+    });
+  };
+  vista.querySelectorAll("[data-restaurar]").forEach(b => {
+    b.onclick = () => {
+      const pc = puntos.find(x => x.id === b.dataset.restaurar);
+      if (!confirm(`¿Restaurar "${pc.name}"? Las hojas vuelven a como estaban en ese momento; los cambios posteriores quedan en el historial.`)) return;
+      conCarga(b, async () => {
+        for (const [sid, guardado] of Object.entries(pc.sheets || {})) {
+          const actual = hojas.find(h => h.id === sid);
+          if (actual) await guardarHojaCampana(id, sid, guardado.sheet, actual.sheet, { rol: "dm", tipo: "restore", motivo: pc.name });
+        }
+        toast("Punto de control restaurado");
+        estado.render();
+      });
+    };
+  });
+
   // Remove players
   vista.querySelectorAll("li[data-uid] .quitar").forEach(boton => {
     boton.onclick = () => {
@@ -244,22 +308,33 @@ function panelGrupo(srd, cid, hojas) {
       const clase = srd.clases[h.sheet.identidad.clase];
       return `<tr><td><strong>${esc(h.name)}</strong><br><small>${esc(clase.nombre)} ${r.nivel}</small></td>
         <td>${esc(h.ownerName || "")}</td><td>${h.sheet.estado?.pg ?? r.pgMax} / ${r.pgMax}</td><td>${r.ca}</td><td>${r.percepcionPasiva}</td>
-        <td><a class="btn btn-chico" href="#/dm/c/${esc(cid)}/h/${esc(h.id)}">Ver hoja</a></td></tr>`;
+        <td><div class="acciones"><a class="btn btn-chico" href="#/dm/c/${esc(cid)}/h/${esc(h.id)}">Ver hoja</a>
+          <button class="btn btn-chico" data-subir="${esc(h.id)}" ${r.nivel >= 20 ? "disabled" : ""}>Subir nivel</button></div></td></tr>`;
     }).join("")}</tbody></table></div>`;
 }
 
 // DM: review a character sheet in their campaign, approve or reject it, and add custom traits.
 export async function vistaHojaDM(vista, cid, sid) {
   cargando(vista);
-  let srd, h, c;
+  let srd, h, c, historial;
   try {
     [srd, h, c] = await Promise.all([cargarSrd(), leerHojaCampana(cid, sid), leerCampana(cid)]);
     if (!h || !c || c.dmUid !== estado.user.uid) throw new Error("No encontramos esta hoja o no eres el DM de la campaña.");
+    historial = await historialHoja(cid, sid);
   } catch (e) {
     vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p><a href="#/dm/c/${esc(cid)}" class="btn">Volver</a>`;
     return;
   }
+  let guardada = structuredClone(h.sheet); // exactly what is stored now
+  const guardarDM = async (hoja, tipo, motivo = "") => {
+    guardada = await guardarHojaCampana(cid, sid, hoja, guardada, { rol: "dm", tipo, motivo });
+  };
   const pendiente = h.status === "pendiente";
+  const alertas = historial.filter(x => x.alert).length;
+  const r = calcular(srd, h.sheet);
+  const aj = h.sheet.ajustes || {};
+  const TIPOS = { edit: "Edición", force: "Cambio forzado", revert: "Reversión", restore: "Restaurado desde punto de control", levelup: "Subida de nivel" };
+
   vista.innerHTML = `
     <a href="#/dm/c/${esc(cid)}" class="migas">← ${esc(c.name)}</a>
     ${pendiente ? `<section class="tarjeta destacada">
@@ -270,8 +345,38 @@ export async function vistaHojaDM(vista, cid, sid) {
         <button id="aprobar" class="btn btn-primario">Aprobar personaje</button>
         <button id="rechazar" class="btn btn-peligro">Rechazar</button>
       </div>
-    </section>` : `<p class="nota">Estado: ${esc(h.status)}</p>`}
+    </section>` : ""}
     <div id="hoja"></div>
+
+    <section class="tarjeta">
+      <h2>Historial de cambios ${alertas ? `<span class="insignia">${alertas}</span>` : ""}</h2>
+      <p class="nota">Cada cambio queda registrado y nadie puede borrarlo. Las alertas marcan oro u objetos que aumentaron sin pasar por ti.</p>
+      ${historial.length ? `<ul class="lista historial">${historial.slice(0, 40).map(x => `
+        <li class="${x.alert ? "con-alerta" : ""}">
+          <div><strong>${esc(x.byName || "")}</strong> <small>${esc(TIPOS[x.kind] || x.kind)} · ${esc(fechaHora(x.at))}</small>
+            <small>Cambió: ${esc((x.campos || []).join(", ") || "—")}${x.reason ? ` · Motivo: ${esc(x.reason)}` : ""}</small>
+            ${x.alert ? `<span class="estado mal">Alerta</span>` : ""}</div>
+          <button class="btn btn-chico" data-revertir="${esc(x.id)}">Volver a antes de esto</button>
+        </li>`).join("")}</ul>` : `<p class="nota">Sin cambios todavía.</p>`}
+    </section>
+
+    <section class="tarjeta">
+      <h2>Forzar valores</h2>
+      <p class="nota">Como DM puedes fijar cualquier valor; reemplaza la versión del jugador y queda en el historial. Deja vacío para usar el valor calculado por las reglas.</p>
+      <form id="form-forzar" class="formulario">
+        <div class="formulario en-linea">
+          <label>Nivel <input name="nivel" type="number" min="1" max="20" value="${h.sheet.identidad.nivel}"></label>
+          <label>PG máximos <input name="pgMax" type="number" min="1" placeholder="${r.pgCalculado}" value="${aj.pgMax ?? ""}"></label>
+          <label>CA <input name="ca" type="number" min="1" placeholder="${r.caCalculada}" value="${aj.ca ?? ""}"></label>
+        </div>
+        <div class="formulario en-linea seis">
+          ${CARS.map(k => `<label>${k.toUpperCase()} <input name="car_${k}" type="number" min="1" max="30" value="${h.sheet.caracteristicas[k]}"></label>`).join("")}
+        </div>
+        <label>Motivo (lo verá el jugador) <input name="motivo" maxlength="200"></label>
+        <button class="btn btn-primario" type="submit">Guardar cambios</button>
+      </form>
+    </section>
+
     <section class="tarjeta">
       <h2>Añadir rasgo personalizado</h2>
       <p class="nota">Por ejemplo, algo que nace de su historia. Aparece en la pestaña Rasgos de esta campaña.</p>
@@ -286,7 +391,7 @@ export async function vistaHojaDM(vista, cid, sid) {
         <button class="btn btn-primario" type="submit">Añadir rasgo</button>
       </form>
     </section>`;
-  montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, (hoja) => guardarHojaCampana(cid, sid, hoja), toast);
+  montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, async (hoja) => { await guardarDM(hoja, "edit"); return guardada; }, toast);
 
   const solicitudId = `pj_${sid}`;
   vista.querySelector("#aprobar")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {
@@ -302,20 +407,53 @@ export async function vistaHojaDM(vista, cid, sid) {
       location.hash = `#/dm/c/${cid}`;
     });
   });
+
+  vista.querySelectorAll("[data-revertir]").forEach(b => {
+    b.onclick = () => {
+      const x = historial.find(y => y.id === b.dataset.revertir);
+      if (!confirm("La hoja volverá a como estaba antes de este cambio (y se perderán los cambios posteriores). ¿Continuar?")) return;
+      conCarga(b, async () => { await guardarDM(x.antes, "revert", "Reversión del DM"); toast("Hoja restaurada"); estado.render(); });
+    };
+  });
+
+  const formF = vista.querySelector("#form-forzar");
+  formF.onsubmit = (ev) => {
+    ev.preventDefault();
+    const d = new FormData(formF);
+    const hoja = structuredClone(guardada);
+    hoja.identidad.nivel = Math.max(1, Math.min(20, Number(d.get("nivel")) || 1));
+    hoja.ajustes = hoja.ajustes || {};
+    for (const campo of ["pgMax", "ca"]) {
+      const v = d.get(campo);
+      if (v === "") delete hoja.ajustes[campo]; else hoja.ajustes[campo] = Number(v);
+    }
+    for (const k of CARS) hoja.caracteristicas[k] = Number(d.get(`car_${k}`)) || hoja.caracteristicas[k];
+    conCarga(formF.querySelector("button"), async () => {
+      await guardarDM(hoja, "force", d.get("motivo").trim());
+      toast("Cambios guardados");
+      estado.render();
+    });
+  };
+
   const form = vista.querySelector("#form-rasgo");
   form.onsubmit = (ev) => {
     ev.preventDefault();
     const d = new FormData(form);
-    const hoja = structuredClone(h.sheet);
+    const hoja = structuredClone(guardada);
     hoja.rasgosPropios = hoja.rasgosPropios || [];
     hoja.rasgosPropios.push({
       nombre: d.get("nombre").trim(), texto: d.get("texto").trim(), fuente: "Rasgo del DM",
       usos: d.get("usos") ? Number(d.get("usos")) : null, recarga: d.get("recarga") || null
     });
     conCarga(form.querySelector("button"), async () => {
-      await guardarHojaCampana(cid, sid, hoja);
+      await guardarDM(hoja, "edit");
       toast("Rasgo añadido");
       estado.render();
     });
   };
+}
+
+function fechaHora(ts) {
+  const d = ts?.toDate ? ts.toDate() : null;
+  return d ? d.toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 }
