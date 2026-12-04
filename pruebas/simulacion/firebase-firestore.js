@@ -77,3 +77,17 @@ export async function runTransaction(_db, fn) {
   for (const op of ops) await op();
   return res;
 }
+// Live listener stand-in: checks for changes every 200 ms and answers like the real onSnapshot.
+export function onSnapshot(ref, alCambiar) {
+  let ultima;
+  const mirar = async () => {
+    const r = ref.tipo === "doc" ? snap(ref) : await getDocs(ref);
+    const firma = JSON.stringify(ref.tipo === "doc" ? r.data() : r.docs.map(d => [d.id, d.data()]));
+    if (firma === ultima) return;
+    ultima = firma;
+    alCambiar(Object.assign(r, { metadata: { hasPendingWrites: false } }));
+  };
+  mirar();
+  const t = setInterval(mirar, 200);
+  return () => clearInterval(t);
+}

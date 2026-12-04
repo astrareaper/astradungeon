@@ -5,6 +5,8 @@ import { misCampanasJugador } from "../datos.js";
 import { montarHojaJugable } from "./hoja.js";
 import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js";
 import { estado } from "../estado.js";
+import { db, doc } from "../firebase.js";
+import { escuchar, refrescarVista } from "../vivo.js";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
 
@@ -18,6 +20,10 @@ export async function vistaPersonaje(vista, id) {
   } catch (e) {
     vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p><a href="#/jugador" class="btn">Volver</a>`;
     return;
+  }
+  // Live: the DM approving or rejecting a campaign copy updates the status here.
+  for (const c of p.campaigns || []) {
+    escuchar(doc(db, "campaigns", c.campaignId, "sheets", c.sheetId), () => refrescarVista(vista), (x) => x?.status ?? null);
   }
   const disponibles = campanas.filter(c => !(p.campaigns || []).some(x => x.campaignId === c.id));
 
@@ -86,5 +92,10 @@ export async function vistaHojaCampanaJugador(vista, cid, sid) {
     <a href="#/jugador/p/${esc(h.characterId)}" class="migas">← Copia personal</a>
     <p class="nota">Hoja oficial en la campaña. Puedes cambiar tu estado en juego, tu inventario y tu historia; tu DM ve cada cambio. Para cambiar otra cosa, pídeselo a tu DM.</p>
     <div id="hoja"></div>`;
-  montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, (hoja, antes) => guardarHojaCampana(cid, sid, hoja, antes, { rol: "player" }), toast);
+  const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, (hoja, antes) => guardarHojaCampana(cid, sid, hoja, antes, { rol: "player" }), toast);
+  // Live: changes made by the DM show up right away.
+  escuchar(doc(db, "campaigns", cid, "sheets", sid), (nueva) => {
+    if (!nueva) return refrescarVista(vista);
+    if (jugable.recibir(nueva.sheet)) toast("Tu DM actualizó la hoja");
+  }, (x) => x && { sheet: x.sheet, status: x.status });
 }

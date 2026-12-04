@@ -9,6 +9,8 @@ import { cargarSrd } from "../srd.js";
 import { calcular, conSigno, CARS } from "../reglas.js";
 import { montarHojaJugable } from "./hoja.js";
 import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js";
+import { db, doc, collection } from "../firebase.js";
+import { escuchar, refrescarVista } from "../vivo.js";
 
 export async function vistaInicioDM(vista) {
   cargando(vista, "Cargando tus campañas…");
@@ -87,6 +89,11 @@ export async function vistaCampanaDM(vista, id) {
     vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p><a href="#/dm" class="btn">Volver</a>`;
     return;
   }
+
+  // Live: new requests, players joining or leaving, and every sheet change (HP, AC, level) in the party table.
+  escuchar(doc(db, "campaigns", id), () => refrescarVista(vista), (x) => x && { members: x.members, inviteCode: x.inviteCode, name: x.name, description: x.description });
+  escuchar(collection(db, "campaigns", id, "requests"), () => refrescarVista(vista), (l) => l.map(s => [s.id, s.status]));
+  escuchar(collection(db, "campaigns", id, "sheets"), () => refrescarVista(vista), (l) => l.map(s => [s.id, s.status, s.sheet]));
 
   const miembros = Object.entries(c.members || {})
     .map(([uid, m]) => ({ uid, ...m }))
@@ -330,10 +337,22 @@ export async function vistaHojaDM(vista, cid, sid) {
     guardada = await guardarHojaCampana(cid, sid, hoja, guardada, { rol: "dm", tipo, motivo });
   };
   const pendiente = h.status === "pendiente";
-  const alertas = historial.filter(x => x.alert).length;
   const r = calcular(srd, h.sheet);
   const aj = h.sheet.ajustes || {};
   const TIPOS = { edit: "Edición", force: "Cambio forzado", revert: "Reversión", restore: "Restaurado desde punto de control", levelup: "Subida de nivel" };
+  function htmlHistorial() {
+    const alertas = historial.filter(x => x.alert).length;
+    return `
+      <h2>Historial de cambios ${alertas ? `<span class="insignia">${alertas}</span>` : ""}</h2>
+      <p class="nota">Cada cambio queda registrado y nadie puede borrarlo. Las alertas marcan oro u objetos que aumentaron sin pasar por ti.</p>
+      ${historial.length ? `<ul class="lista historial">${historial.slice(0, 40).map(x => `
+        <li class="${x.alert ? "con-alerta" : ""}">
+          <div><strong>${esc(x.byName || "")}</strong> <small>${esc(TIPOS[x.kind] || x.kind)} · ${esc(fechaHora(x.at))}</small>
+            <small>Cambió: ${esc((x.campos || []).join(", ") || "—")}${x.reason ? ` · Motivo: ${esc(x.reason)}` : ""}</small>
+            ${x.alert ? `<span class="estado mal">Alerta</span>` : ""}</div>
+          <button class="btn btn-chico" data-revertir="${esc(x.id)}">Volver a antes de esto</button>
+        </li>`).join("")}</ul>` : `<p class="nota">Sin cambios todavía.</p>`}`;
+  }
 
   vista.innerHTML = `
     <a href="#/dm/c/${esc(cid)}" class="migas">← ${esc(c.name)}</a>
@@ -348,17 +367,7 @@ export async function vistaHojaDM(vista, cid, sid) {
     </section>` : ""}
     <div id="hoja"></div>
 
-    <section class="tarjeta">
-      <h2>Historial de cambios ${alertas ? `<span class="insignia">${alertas}</span>` : ""}</h2>
-      <p class="nota">Cada cambio queda registrado y nadie puede borrarlo. Las alertas marcan oro u objetos que aumentaron sin pasar por ti.</p>
-      ${historial.length ? `<ul class="lista historial">${historial.slice(0, 40).map(x => `
-        <li class="${x.alert ? "con-alerta" : ""}">
-          <div><strong>${esc(x.byName || "")}</strong> <small>${esc(TIPOS[x.kind] || x.kind)} · ${esc(fechaHora(x.at))}</small>
-            <small>Cambió: ${esc((x.campos || []).join(", ") || "—")}${x.reason ? ` · Motivo: ${esc(x.reason)}` : ""}</small>
-            ${x.alert ? `<span class="estado mal">Alerta</span>` : ""}</div>
-          <button class="btn btn-chico" data-revertir="${esc(x.id)}">Volver a antes de esto</button>
-        </li>`).join("")}</ul>` : `<p class="nota">Sin cambios todavía.</p>`}
-    </section>
+    <section class="tarjeta" id="historial">${htmlHistorial()}</section>
 
     <section class="tarjeta">
       <h2>Forzar valores</h2>
@@ -391,7 +400,7 @@ export async function vistaHojaDM(vista, cid, sid) {
         <button class="btn btn-primario" type="submit">Añadir rasgo</button>
       </form>
     </section>`;
-  montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, async (hoja) => { await guardarDM(hoja, "edit"); return guardada; }, toast);
+  const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, async (hoja) => { await guardarDM(hoja, "edit"); return guardada; }, toast);
 
   const solicitudId = `pj_${sid}`;
   vista.querySelector("#aprobar")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {
@@ -408,13 +417,27 @@ export async function vistaHojaDM(vista, cid, sid) {
     });
   });
 
-  vista.querySelectorAll("[data-revertir]").forEach(b => {
+  const activarHistorial = () => vista.querySelectorAll("[data-revertir]").forEach(b => {
     b.onclick = () => {
       const x = historial.find(y => y.id === b.dataset.revertir);
       if (!confirm("La hoja volverá a como estaba antes de este cambio (y se perderán los cambios posteriores). ¿Continuar?")) return;
       conCarga(b, async () => { await guardarDM(x.antes, "revert", "Reversión del DM"); toast("Hoja restaurada"); estado.render(); });
     };
   });
+  activarHistorial();
+
+  // Live: the player's changes appear in the sheet and in the history as they happen.
+  escuchar(doc(db, "campaigns", cid, "sheets", sid), async (nueva) => {
+    if (!nueva) return refrescarVista(vista);
+    if (nueva.status !== h.status) return refrescarVista(vista);
+    guardada = structuredClone(nueva.sheet);
+    if (jugable.recibir(nueva.sheet)) toast(`${nueva.name || "El jugador"} actualizó su hoja`);
+    try {
+      historial = await historialHoja(cid, sid);
+      const sec = vista.querySelector("#historial");
+      if (sec) { sec.innerHTML = htmlHistorial(); activarHistorial(); }
+    } catch (e) { console.warn(e); }
+  }, (x) => x && { sheet: x.sheet, status: x.status });
 
   const formF = vista.querySelector("#form-forzar");
   formF.onsubmit = (ev) => {

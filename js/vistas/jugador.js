@@ -4,6 +4,8 @@ import {
   misCampanasJugador, misSolicitudes, leerInvitacion, enviarSolicitud, salirDeCampana, cambiarPerfil
 } from "../datos.js";
 import { misPersonajes } from "../personajes.js";
+import { db, doc, collection, query, where } from "../firebase.js";
+import { escuchar, refrescarVista } from "../vivo.js";
 import { cargarSrd } from "../srd.js";
 import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js";
 
@@ -22,6 +24,12 @@ export async function vistaInicioJugador(vista) {
   } catch (e) {
     vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p>`;
     return;
+  }
+  // Live: approvals, rejections and campaigns joined or left show up without reloading.
+  escuchar(query(collection(db, "campaigns"), where("memberUids", "array-contains", estado.user.uid)), () => refrescarVista(vista),
+    (lista) => lista.map(c => [c.id, c.name, c.description]));
+  for (const s of solicitudes) {
+    escuchar(doc(db, "campaigns", s.campaignId, "requests", s.requestId), () => refrescarVista(vista), (x) => x?.status ?? null);
   }
   const idsMiembro = new Set(campanas.map(c => c.id));
   const visibles = solicitudes.filter(s => !(s.status === "aprobada" && (s.type === "nuevo_personaje" || idsMiembro.has(s.campaignId))));

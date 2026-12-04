@@ -8,8 +8,11 @@ Live site: https://astrareaper.github.io/astradungeon/
 - `index.html`: app shell
 - `css/estilos.css`: styles
 - `js/app.js`: sign-in state, top bar, routing (`#/jugador`, `#/dm`, `#/dm/c/{id}`, `#/unirse/{código}`)
-- `js/datos.js`: all Firestore reads and writes
-- `js/vistas/`: screens (sign-in, welcome, DM, player)
+- `js/datos.js`, `js/personajes.js`: Firestore reads and writes
+- `js/vivo.js`: live updates (Firestore listeners) while a screen is open
+- `js/reglas.js`: rules engine; `js/encuesta.js`: class survey
+- `js/vistas/`: screens (sign-in, welcome, DM, player, builder, sheet)
+- `CLAUDE.md`: working guide for Claude sessions on this repo
 - `firestore.rules`: security rules. **They are not deployed automatically:** after changing them, paste the file into Firebase console → Firestore Database → Rules → Publish.
 
 ## Running locally

@@ -182,6 +182,16 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--a
 .aviso-error { border-color: var(--acento); color: var(--peligro); }
 .aviso.salir { opacity: 0; transform: translateY(8px); }
 
+/* Floating "new changes · update" button (live updates while a form is being filled in) */
+.aviso-vivo { position: fixed; top: 4.5rem; left: 50%; transform: translateX(-50%); z-index: 21;
+  display: inline-flex; align-items: center; gap: .45rem; padding: .55rem 1rem; border-radius: 999px;
+  background: var(--panel-2); color: var(--texto); border: 1px solid var(--acento); box-shadow: var(--sombra);
+  font: 600 .9rem var(--fuente-texto, inherit); cursor: pointer; animation: bajar .3s ease-out; }
+.aviso-vivo:hover { background: var(--acento); color: var(--sobre-acento); }
+.aviso-vivo svg { width: 18px; height: 18px; animation: girar 2.4s linear infinite; }
+.aviso-vivo path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linejoin: round; }
+@keyframes bajar { from { opacity: 0; transform: translate(-50%, -8px); } }
+
 .pie { text-align: center; font-size: .68rem; color: #7f918e; padding: 1rem; border-top: 1px solid var(--borde); }
 .pie a { color: var(--tenue); }
 

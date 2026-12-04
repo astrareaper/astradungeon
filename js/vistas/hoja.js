@@ -1,6 +1,7 @@
 // Character sheet rendering (read-only view used by players and DMs).
 import { calcular, conSigno, CARS } from "../reglas.js";
 import { esc, mensajeError } from "../ui.js";
+import { firmaDe } from "../vivo.js";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["conjuros", "Conjuros"],
@@ -374,6 +375,7 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
   let temporizador = null;
   let guardada = structuredClone(hoja);
   let guardando = Promise.resolve();
+  let enCurso = 0; // saves scheduled or running
   const dibujar = () => {
     contenedor.innerHTML = htmlHoja(srd, hoja, { jugable: true, pestana });
     activarPestanas(contenedor);
@@ -382,25 +384,40 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
       fn(hoja);
       dibujar();
       if (mensaje) avisar(mensaje);
+      if (!temporizador) enCurso++;
       clearTimeout(temporizador);
       temporizador = setTimeout(() => {
+        temporizador = null;
         const copia = structuredClone(hoja);
         guardando = guardando.then(async () => {
           try {
             const res = await guardar(copia, guardada);
             guardada = res ? structuredClone(res) : copia;
             // If the stored sheet brought in changes made elsewhere and nothing new was clicked meanwhile, show them.
-            if (res && JSON.stringify(hoja) === JSON.stringify(copia) && JSON.stringify(res) !== JSON.stringify(copia)) {
+            if (res && firmaDe(hoja) === firmaDe(copia) && firmaDe(res) !== firmaDe(copia)) {
               hoja = structuredClone(res);
               dibujar();
             }
           } catch (e) {
             console.error("Error al guardar la hoja", e);
             avisar(`No se pudo guardar: ${mensajeError(e)}`, "error");
+          } finally {
+            enCurso--;
           }
         });
       }, 600);
     });
   };
   dibujar();
+  return {
+    // A newer version arrived from elsewhere (live update). Shown right away unless a save of ours is
+    // pending; in that case that save merges it and redraws. Returns true if the sheet changed.
+    recibir(nueva) {
+      if (!nueva || enCurso > 0 || firmaDe(nueva) === firmaDe(guardada)) return false;
+      hoja = structuredClone(nueva);
+      guardada = structuredClone(nueva);
+      dibujar();
+      return true;
+    }
+  };
 }

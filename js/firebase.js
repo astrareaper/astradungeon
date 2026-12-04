@@ -9,7 +9,7 @@ export {
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 export {
   doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs,
-  writeBatch, runTransaction, serverTimestamp, arrayUnion, arrayRemove, deleteField
+  writeBatch, runTransaction, onSnapshot, serverTimestamp, arrayUnion, arrayRemove, deleteField
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
 const firebaseConfig = {

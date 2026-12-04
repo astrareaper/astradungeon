@@ -9,6 +9,7 @@ import { vistaInicioJugador, vistaUnirse } from "./vistas/jugador.js";
 import { vistaCreador } from "./vistas/creador.js";
 import { vistaPersonaje, vistaHojaCampanaJugador } from "./vistas/personajes.js";
 import { vistaHojaDM } from "./vistas/dm.js";
+import { soltarEscuchas } from "./vivo.js";
 
 const MARCA = (ruta) => `<a href="${ruta}" class="marca" aria-label="Astra Dungeon, inicio"><img src="img/astra-estrella.png" alt=""><span>Dungeon</span></a>`;
 const vista = document.getElementById("vista");
@@ -68,6 +69,7 @@ async function asegurarPerfil(perfil) {
 }
 
 async function render() {
+  soltarEscuchas(); // stop the previous screen's live updates
   dibujarBarra();
   if (!estado.user) return vistaLogin(vista);
   if (!estado.usuario) return vistaBienvenida(vista);

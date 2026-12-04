@@ -1,0 +1,68 @@
+# AstraDungeon: guide for working on this repo
+
+Spanish-language D&D 2024 (SRD 5.2.1) character builder and campaign manager for the owner's own campaigns
+(3–4 campaigns, up to 20 players). Live: https://astrareaper.github.io/astradungeon/
+
+The owner writes in Spanish: **answer in Spanish**. Code comments, commit messages and docs are in English;
+everything the user sees in the app is in Spanish. Identifiers are Spanish (`hoja`, `guardar`, `campana`…).
+
+Product decisions, user flows, data model and visual identity live in the claude.ai project
+"dungeons and dragons" (docs `plan-y-pendientes.md`, `flujo-de-usuarios.md`, `estructura-de-datos.md`,
+`identidad-visual.md`, `contexto-para-nuevos-chats.md`). Read `plan-y-pendientes.md` before starting new work.
+
+## Stack and hard limits
+- Static site on GitHub Pages: plain HTML/CSS/ES modules, **no build step, no npm dependencies**, hash routing.
+- Firebase free Spark plan: Google sign-in + Firestore only. **No Cloud Functions, no server code.**
+  Firebase JS SDK 13.2.0 imported from the gstatic CDN, always through `js/firebase.js`.
+- **`firestore.rules` is the only enforcement.** It is not deployed automatically: after any change, tell the owner to
+  paste the whole file into Firebase console → Firestore Database → Reglas → Publicar.
+- Copyright: the public site shows only SRD 5.2.1 text (CC-BY-4.0, attribution in the footer), homebrew and the
+  DM's own words. Non-SRD book content goes in as mechanics + page reference only; never reword books in bulk.
+
+## Files
+- `index.html` shell (`#barra`, `#vista`, `#avisos`, footer with "hecho por astra" + SRD attribution).
+- `css/estilos.css` all styles, Astra palette as CSS variables (no inline styles).
+- `js/app.js` router (`#/jugador`, `#/jugador/crear`, `#/jugador/p/{id}`, `#/jugador/c/{cid}/h/{sid}`, `#/dm`,
+  `#/dm/c/{id}`, `#/dm/c/{cid}/h/{sid}`, `#/unirse/{code}`); calls `soltarEscuchas()` before each render.
+- `js/estado.js` signed-in user, `users/{uid}` doc, profiles (Jugador / DM).
+- `js/ui.js` `esc`, `toast`, `conCarga`, `mensajeError`, `cargando`.
+- `js/datos.js` users, campaigns, invites, join requests. `js/personajes.js` characters, campaign sheets,
+  history, checkpoints.
+- `js/vivo.js` live updates: `escuchar(ref, alCambiar, elegir)` (onSnapshot that skips the first answer and
+  own pending writes, fires only when `elegir(datos)` changes), `refrescarVista(vista)` (re-render keeping scroll;
+  if a form is being typed, shows the floating "Hay cambios nuevos · Actualizar" button instead), `firmaDe`.
+- `js/reglas.js` the rules engine: `calcular(srd, hoja)` derives everything; `construirAutomatico` builds a level 1
+  character. `js/encuesta.js` the 8-question class survey. `js/srd.js` loads `datos/srd/*.json`.
+- `js/vistas/`: `inicio.js`, `jugador.js`, `creador.js` (wizard, draft in localStorage), `personajes.js`,
+  `hoja.js` (sheet HTML, in-play controls, `montarHojaJugable` → returns `{ recibir(nueva) }`), `dm.js`.
+- `datos/srd/` static SRD JSON (12 classes level 1 only, 9 species, 4 backgrounds, 339 spells, equipment, rules).
+  `herramientas/` Python scripts that generated it from the SRD PDF.
+
+## Data model essentials
+- `characters/{id}`: owner's personal copy `{ownerUid, name, sheet, campaigns:[{campaignId, campaignName, sheetId, mode}]}`.
+- `campaigns/{cid}` `{dmUid, members, memberUids, inviteCode…}`; subcollections `requests` (`join_{uid}`,
+  `pj_{sheetId}`), `sheets/{sid}` (campaign copy, `status` pendiente/activo/rechazado), `sheets/{sid}/history`,
+  `checkpoints`. `invites/{code}`. `users/{uid}/myRequests`.
+- A sheet (`hoja`) stores only choices and state: `identidad`, `caracteristicas`, `elecciones`, `ajustes`
+  (DM-forced values), `estado` (HP, slots, uses, inspiration), `inventario`, `rasgosPropios`, `historia`.
+  Never store derived values.
+- **Campaign sheet saves** go only through `guardarHojaCampana`: a transaction re-reads the stored sheet, applies
+  only the top-level sections this edit changed, and writes a history doc whose `antes`/`despues` match exactly
+  (the rules check this). Players may only change `estado`, `inventario`, `historia`.
+- Run every write through `limpiar()` (Firestore rejects `undefined`).
+
+## Rules of the product
+- Rules suggest, never block: every value can be Rules / Roll / Custom.
+- The player owns the character; each DM decides what enters their campaign.
+- Mobile first. Pentagrams (★ style from the Astra logo) are the toggle/slot indicator, including heroic inspiration.
+
+## Tests (run both before every push)
+- `node pruebas/motor.test.mjs`: 432 class/species/background combinations through the engine.
+- `cd pruebas/simulacion && python3 prueba_flujo.py`: whole player + DM flow in headless Chromium
+  (`/opt/pw-browsers`), with in-memory Firebase stubs in `pruebas/simulacion/`. The stub enforces the campaign
+  history rule and polls for `onSnapshot`; other security rules are **not** tested. When adding a Firestore
+  function to `js/firebase.js`, add it to the stub too.
+
+## Working conventions
+- Commit to `main` and push only when the owner agrees; GitHub Pages deploys in ~1 minute (hard refresh to see it).
+- After a session that changes status or decisions, update the project doc `plan-y-pendientes.md`.
