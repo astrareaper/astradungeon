@@ -3,7 +3,8 @@ import { cargarSrd } from "../srd.js";
 import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana } from "../personajes.js";
 import { misCampanasJugador, leerCampana } from "../datos.js";
 import { misAvisos, sinLeer, enviarAviso } from "../avisos.js";
-import { htmlBarra, pestanasJugador, vigilarAvisos, htmlAvisos, htmlTarjetasGrupo } from "./campana.js";
+import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar } from "./campana.js";
+import { montarConvoy } from "./convoy.js";
 import { montarHojaJugable } from "./hoja.js";
 import { nivelesPendientes } from "../subida.js";
 import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js";
@@ -87,7 +88,7 @@ export async function vistaPersonaje(vista, id) {
   };
 }
 
-// Player: campaign space for one character (bottom bar: Hoja · Grupo · Avisos).
+// Player: campaign space for one character (bottom bar: Hoja · Grupo · Convoy · Avisos).
 export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja") {
   cargando(vista);
   let srd, h, c, avisos;
@@ -108,11 +109,23 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
       ${htmlTarjetasGrupo(srd, hojas, { miUid: estado.user.uid, enlace: (x) => x.id === sid ? `#/jugador/c/${cid}/h/${sid}` : null })}</section>${barra}`;
     escuchar(collection(db, "campaigns", cid, "sheets"), () => refrescarVista(vista), (l) => l.map(x => [x.id, x.status, x.sheet?.estado, x.sheet?.identidad]));
     vigilarAvisos(vista, cid, false);
+    vigilarConvoy(vista, cid, false);
+    return;
+  }
+  if (seccion === "convoy") {
+    const hojas = (await hojasDeCampana(cid)).filter(x => x.status === "activo");
+    vista.innerHTML = `${cabecera}<div id="convoy" class="con-barra"></div>${barra}`;
+    await montarConvoy(vista, vista.querySelector("#convoy"), { cid, c, srd, soyDm: false, miHoja: h, hojas });
+    vigilarAvisos(vista, cid, false);
+    vigilarConvoy(vista, cid, false);
     return;
   }
   if (seccion === "avisos") {
-    vista.innerHTML = `${cabecera}<section class="con-barra"><h2>Avisos</h2>${await htmlAvisos(cid, avisos)}</section>${barra}`;
+    const porAprobar = await aprobables(cid, false);
+    vista.innerHTML = `${cabecera}<section class="con-barra"><h2>Avisos</h2>${await htmlAvisos(cid, avisos, { convoyHref: `#/jugador/c/${cid}/h/${sid}/convoy`, porAprobar })}</section>${barra}`;
+    activarAprobar(vista, cid, false);
     escuchar(collection(db, "campaigns", cid, "avisos"), () => refrescarVista(vista), (l) => l.map(a => a.id));
+    vigilarConvoy(vista, cid, false);
     return;
   }
 
@@ -120,6 +133,7 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
     <p class="nota">Hoja oficial en la campaña. Puedes cambiar tu estado en juego, tu inventario, tu historia y tus elecciones al subir de nivel; tu DM ve cada cambio. Para cambiar otra cosa, pídeselo a tu DM.</p>
     <div id="hoja" class="con-barra"></div>${barra}`;
   const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, (hoja, antes) => guardarHojaCampana(cid, sid, hoja, antes, { rol: "player" }), toast, {
+    enlaceConvoy: `#/jugador/c/${cid}/h/${sid}/convoy`,
     alElegirNivel: (n) => enviarAviso(cid, { tipo: "nivel", titulo: `${h.name} eligió sus mejoras de nivel ${n}`, para: "dm", enlace: `#/dm/c/${cid}/h/${sid}` }).catch(e => console.warn(e))
   });
   // Live: changes made by the DM show up right away.
@@ -128,4 +142,5 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
     if (jugable.recibir(nueva.sheet)) toast("Tu DM actualizó la hoja");
   }, (x) => x && { sheet: x.sheet, status: x.status });
   vigilarAvisos(vista, cid, false);
+  vigilarConvoy(vista, cid, false);
 }

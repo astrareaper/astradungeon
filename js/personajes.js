@@ -146,18 +146,28 @@ export async function guardarHojaCampana(cid, sid, hoja, antes, { rol = "player"
       if (JSON.stringify(base[k]) === JSON.stringify(mia[k])) continue; // this edit didn't touch it
       if (k in mia) despues[k] = mia[k]; else delete despues[k];
     }
-    const campos = camposCambiados(previo, despues);
-    if (!campos.length) return previo; // nothing new to save
-    const cambioRef = doc(collection(db, "campaigns", cid, "sheets", sid, "history"));
-    tx.set(cambioRef, {
-      byUid: uid(), byName: nombreEnPerfil(rol === "dm" ? "dm" : "player"), byRole: rol, kind: tipo,
-      at: serverTimestamp(), antes: previo, despues, campos, alert: rol !== "dm" && hayAlerta(previo, despues), reason: motivo
-    });
-    tx.update(hojaRef, {
-      sheet: despues, name: despues.historia?.nombre || "Sin nombre", lastChangeId: cambioRef.id, updatedAt: serverTimestamp()
-    });
+    if (!escribirCambioHoja(tx, cid, sid, previo, despues, { rol, tipo, motivo })) return previo; // nothing new to save
     return despues;
   });
+}
+
+// Writes a campaign sheet change plus its history entry inside a transaction (the rules require both).
+// Used by guardarHojaCampana and by the convoy (js/convoy.js). Returns false when nothing changed.
+export function escribirCambioHoja(tx, cid, sid, previo, despues, { rol = "player", tipo = "edit", motivo = "" } = {}) {
+  const campos = camposCambiados(previo, despues);
+  if (!campos.length) return false;
+  const hojaRef = doc(db, "campaigns", cid, "sheets", sid);
+  const cambioRef = doc(collection(db, "campaigns", cid, "sheets", sid, "history"));
+  tx.set(cambioRef, {
+    byUid: uid(), byName: nombreEnPerfil(rol === "dm" ? "dm" : "player"), byRole: rol, kind: tipo,
+    at: serverTimestamp(), antes: previo, despues, campos,
+    // convoy moves are already logged in the convoy history, so they don't raise an alert
+    alert: rol !== "dm" && tipo !== "convoy" && hayAlerta(previo, despues), reason: motivo
+  });
+  tx.update(hojaRef, {
+    sheet: despues, name: despues.historia?.nombre || "Sin nombre", lastChangeId: cambioRef.id, updatedAt: serverTimestamp()
+  });
+  return true;
 }
 
 // Which sections of the sheet changed, in words (for the history list).

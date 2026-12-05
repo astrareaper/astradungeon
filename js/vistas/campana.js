@@ -1,15 +1,17 @@
 // Campaign space: the bar fixed to the bottom of the screen and the shared pieces of its sections
-// (notices list, party cards). Players: Hoja · Grupo · Avisos. DM: Grupo · Jugadores · Avisos · Campaña.
-import { esc, fecha } from "../ui.js";
+// (notices list, party cards). Players: Hoja · Grupo · Convoy · Avisos. DM: Grupo · Jugadores · Convoy · Avisos · Campaña.
+import { esc, fecha, toast, conCarga } from "../ui.js";
 import { calcular } from "../reglas.js";
 import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js";
 import { db, collection } from "../firebase.js";
 import { escuchar } from "../vivo.js";
+import { envios, solicitudes, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js";
 
 const ICONOS = {
   hoja: `<path d="M11 5 H25 L31 11 V35 H11 Z M25 5 V11 H31 M16 18 H26 M16 23 H26 M16 28 H22"/>`,
   grupo: `<path d="M15 19 A5.5 5.5 0 1 1 15.01 19 Z M27.5 20 A4.5 4.5 0 1 1 27.51 20 Z M5 34 C5 27 9 23.5 15 23.5 C21 23.5 25 27 25 34 M25.5 24.5 C26.3 24.2 27 24 27.8 24 C32 24 35 27 35 32"/>`,
   avisos: `<path d="M20 6 C14 6 11 10 11 16 V23 L8 28 H32 L29 23 V16 C29 10 26 6 20 6 Z M16 31 C16 34 18 35 20 35 C22 35 24 34 24 31"/>`,
+  convoy: `<path d="M7 17 H33 V33 H7 Z M7 17 C7 10.5 11 7.5 20 7.5 C29 7.5 33 10.5 33 17 M7 23 H33 M17.5 20.5 H22.5 V26 H17.5 Z"/>`,
   jugadores: `<path d="M8 12 H32 V30 H8 Z M8 12 L20 22 L32 12"/>`,
   campana: `<path d="M20 4.5 L29.11 32.5 L5.26 15.2 L34.74 15.2 L10.89 32.5 Z"/>`
 };
@@ -29,6 +31,7 @@ export function pestanasJugador(cid, sid, noLeidos = 0) {
   return [
     { id: "hoja", texto: "Hoja", icono: "hoja", href: base },
     { id: "grupo", texto: "Grupo", icono: "grupo", href: `${base}/grupo` },
+    { id: "convoy", texto: "Convoy", icono: "convoy", href: `${base}/convoy` },
     { id: "avisos", texto: "Avisos", icono: "avisos", href: `${base}/avisos`, cuenta: noLeidos }
   ];
 }
@@ -38,6 +41,7 @@ export function pestanasDM(cid, noLeidos = 0, solicitudes = 0) {
   return [
     { id: "grupo", texto: "Grupo", icono: "grupo", href: base },
     { id: "jugadores", texto: "Jugadores", icono: "jugadores", href: `${base}/jugadores`, cuenta: solicitudes },
+    { id: "convoy", texto: "Convoy", icono: "convoy", href: `${base}/convoy` },
     { id: "avisos", texto: "Avisos", icono: "avisos", href: `${base}/avisos`, cuenta: noLeidos },
     { id: "campana", texto: "Campaña", icono: "campana", href: `${base}/campana` }
   ];
@@ -52,16 +56,57 @@ export function vigilarAvisos(vista, cid, soyDm) {
   }, (l) => l.map(a => [a.id, (a.leidoPor || []).length]));
 }
 
+// Keeps the Convoy tab's counter (things to accept + requests to approve) up to date, and players
+// receive automatically what an approved request of theirs sent them.
+export function vigilarConvoy(vista, cid, soyDm) {
+  const pintar = async () => {
+    try {
+      const [e, s] = await Promise.all([envios(cid), solicitudes(cid)]);
+      const n = pendientesPara(e, s, soyDm).total;
+      const el = vista.querySelector('[data-pestana-campana="convoy"] .cuenta-barra');
+      if (el) { el.textContent = n || ""; el.hidden = !n; }
+    } catch (err) { console.warn(err); }
+  };
+  const recibir = () => { if (!soyDm) aceptarAutomaticos(cid).catch(err => console.warn(err)); };
+  pintar();
+  recibir();
+  escuchar(collection(db, "campaigns", cid, "envios"), () => { pintar(); recibir(); }, (l) => l.map(x => [x.id, x.estado]));
+  escuchar(collection(db, "campaigns", cid, "solicitudes"), pintar, (l) => l.map(x => [x.id, x.estado]));
+}
+
+// Request ids this person can approve right now (pending and not their own).
+export async function aprobables(cid, soyDm) {
+  return new Set(pendientesPara([], await solicitudes(cid), soyDm).porAprobar.map(s => s.id));
+}
+
+// Quick "Aprobar" buttons on request notices.
+export function activarAprobar(raiz, cid, soyDm) {
+  raiz.querySelectorAll("[data-aprobar-solicitud]").forEach(b => {
+    b.onclick = () => conCarga(b, async () => {
+      const s = (await solicitudes(cid)).find(x => x.id === b.dataset.aprobarSolicitud);
+      if (!s || s.estado !== "pendiente") throw new Error("Esta solicitud ya se resolvió.");
+      await resolverSolicitud(cid, s, true, soyDm ? "dm" : "player");
+      toast("Aprobado");
+      b.replaceWith(Object.assign(document.createElement("span"), { className: "estado ok", textContent: "Aprobado" }));
+    });
+  });
+}
+
 // Notices section. Marks everything as read once shown.
-export async function htmlAvisos(cid, avisos) {
+// `convoyHref`: where "convoy" links lead for this person; `porAprobar`: ids of requests they can approve.
+export async function htmlAvisos(cid, avisos, { convoyHref = "", porAprobar = new Set() } = {}) {
   const nuevos = new Set(sinLeer(avisos).map(a => a.id));
   marcarLeidos(cid, avisos).catch(e => console.warn(e));
-  if (!avisos.length) return `<p class="nota">Aún no hay avisos. Aquí aparecerán las subidas de nivel, los mensajes del DM y, pronto, las recompensas.</p>`;
+  if (!avisos.length) return `<p class="nota">Aún no hay avisos. Aquí aparecerán las subidas de nivel, los mensajes del DM, las recompensas y los movimientos del convoy.</p>`;
   return `<ul class="lista avisos-lista">${avisos.slice(0, 60).map(a => `
     <li class="${nuevos.has(a.id) ? "nuevo" : ""}">
       <div><strong>${esc(a.titulo)}</strong>${a.texto ? `<p>${esc(a.texto)}</p>` : ""}
         <small>${esc(a.deNombre || "")} · ${esc(fecha(a.creado))}</small></div>
-      ${a.enlace ? `<a class="btn btn-chico" href="${esc(a.enlace)}">Abrir</a>` : ""}
+      <div class="acciones">
+        ${a.solicitudId && porAprobar.has(a.solicitudId) ? `<button class="btn btn-chico btn-primario" data-aprobar-solicitud="${esc(a.solicitudId)}">Aprobar</button>` : ""}
+        ${a.enlace === "convoy" ? (convoyHref ? `<a class="btn btn-chico" href="${esc(convoyHref)}">Ver convoy</a>` : "")
+          : a.enlace ? `<a class="btn btn-chico" href="${esc(a.enlace)}">Abrir</a>` : ""}
+      </div>
     </li>`).join("")}</ul>`;
 }
 

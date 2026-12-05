@@ -22,14 +22,19 @@ Product decisions, user flows, data model and visual identity live in the claude
 ## Files
 - `index.html` shell (`#barra`, `#vista`, `#avisos`, footer with "hecho por astra" + SRD attribution).
 - `css/estilos.css` all styles, Astra palette as CSS variables (no inline styles).
-- `js/app.js` router (`#/jugador`, `#/jugador/crear`, `#/jugador/p/{id}`, `#/jugador/c/{cid}/h/{sid}[/grupo|/avisos]`,
-  `#/dm`, `#/dm/c/{id}[/jugadores|/avisos|/campana]`, `#/dm/c/{cid}/h/{sid}`, `#/unirse/{code}`); calls `soltarEscuchas()`
+- `js/app.js` router (`#/jugador`, `#/jugador/crear`, `#/jugador/p/{id}`, `#/jugador/c/{cid}/h/{sid}[/grupo|/convoy|/avisos]`,
+  `#/dm`, `#/dm/c/{id}[/jugadores|/convoy|/avisos|/campana]`, `#/dm/c/{cid}/h/{sid}`, `#/unirse/{code}`); calls `soltarEscuchas()`
   before each render.
 - Campaign space: every campaign screen has a bottom bar (`js/vistas/campana.js`: `htmlBarra`, `pestanasJugador`
-  Hoja · Grupo · Avisos, `pestanasDM` Grupo · Jugadores · Avisos · Campaña, party cards, notices list). Player home
+  Hoja · Grupo · Convoy · Avisos, `pestanasDM` Grupo · Jugadores · Convoy · Avisos · Campaña, party cards, notices list with
+  quick "Aprobar", `vigilarConvoy` badge + automatic receipt of approved requests). Player home
   "Mis personajes" is a card grid with one card per copy (Personal original, Campaña, Esperando al DM, Rechazado) and filters.
 - `js/avisos.js` campaign notices (the bell): `enviarAviso`, `misAvisos`, `sinLeer`, `marcarLeidos`. Sent on DM level-up
   (to the owner), character approved/rejected, player level-up picks (to "dm"), and DM messages to the party.
+- `js/convoy.js` party convoy and rewards (logic); `js/vistas/convoy.js` the Convoy screen (player and DM: rewards,
+  take / send / split / leave, inbox "Por recibir", requests, DM move and undo, history). Every convoy change runs in one
+  transaction through `operar` (re-reads convoy + sheets, writes sheet history via `escribirCambioHoja` and a convoy
+  movement whose `antes`/`despues` match the stored convoy; the rules check it).
 - `js/estado.js` signed-in user, `users/{uid}` doc, profiles (Jugador / DM).
 - `js/ui.js` `esc`, `toast`, `conCarga`, `mensajeError`, `cargando`.
 - `js/datos.js` users, campaigns, invites, join requests. `js/personajes.js` characters, campaign sheets,
@@ -55,12 +60,18 @@ Product decisions, user flows, data model and visual identity live in the claude
 - `characters/{id}`: owner's personal copy `{ownerUid, name, sheet, campaigns:[{campaignId, campaignName, sheetId, mode}]}`.
 - `campaigns/{cid}` `{dmUid, members, memberUids, inviteCode…}`; subcollections `requests` (`join_{uid}`,
   `pj_{sheetId}`), `sheets/{sid}` (campaign copy, `status` pendiente/activo/rechazado), `sheets/{sid}/history`,
-  `checkpoints`, `avisos` (`{tipo, titulo, texto, para: ["todos"|"dm"|uid…], deUid, deNombre, enlace, creado, leidoPor}`).
+  `checkpoints`, `avisos` (`{tipo, titulo, texto, para: ["todos"|"dm"|uid…], deUid, deNombre, enlace, solicitudId?, creado, leidoPor}`;
+  `enlace: "convoy"` = each person's own Convoy tab).
+  Convoy: `convoy/estado` `{modo: libre|aprobacion, contenido: {oro, objetos}, ultimoMovimiento}`, `convoy/estado/movimientos`
+  (create-only; DM may set `deshecho`), `envios` (`por_recibir` → `aceptado`/`rechazado`/`cancelado`, `autoAceptar` for
+  approved requests), `solicitudes` (`pendiente` → `aprobada`/`rechazada` by someone else / `cancelada` by the requester).
+  Objects travel as `{id, nombre, descripcion?, cantidad}`; custom ids start with `propio_`.
   `invites/{code}`. `users/{uid}/myRequests`. Party members can read every sheet of their campaign (party view).
 - A sheet (`hoja`) stores only choices and state: `identidad`, `caracteristicas`, `elecciones`, `ajustes`
   (DM-forced values), `estado` (HP, slots, uses, inspiration), `inventario`, `rasgosPropios`, `historia`.
   Never store derived values.
-- **Campaign sheet saves** go only through `guardarHojaCampana`: a transaction re-reads the stored sheet, applies
+- **Campaign sheet saves** go only through `guardarHojaCampana` (or the convoy's `operar`, which uses the same
+  `escribirCambioHoja`): a transaction re-reads the stored sheet, applies
   only the top-level sections this edit changed, and writes a history doc whose `antes`/`despues` match exactly
   (the rules check this). Players may only change `estado`, `inventario`, `historia`, and inside `elecciones` only
   `porNivel`, `trucos`, `conjuros`, `libro`, `maestrias` (level-up picks; flagged as an alert for the DM).
@@ -80,7 +91,7 @@ Product decisions, user flows, data model and visual identity live in the claude
   levelled 1→20 with the assistant's suggested picks.
 - `cd pruebas/simulacion && python3 prueba_flujo.py`: whole player + DM flow in headless Chromium
   (`/opt/pw-browsers`), with in-memory Firebase stubs in `pruebas/simulacion/`. The stub enforces the campaign
-  history rule and polls for `onSnapshot`; other security rules are **not** tested. When adding a Firestore
+  history rule and the convoy movement rule, can switch user (`window.__cambiarUsuario`) and polls for `onSnapshot`; other security rules are **not** tested. When adding a Firestore
   function to `js/firebase.js`, add it to the stub too.
 
 ## Working conventions

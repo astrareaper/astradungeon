@@ -9,7 +9,7 @@ const PESTANAS = [
   ["rasgos", "Rasgos"], ["inventario", "Inventario"], ["historia", "Historia"]
 ];
 
-export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas" } = {}) {
+export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas", enlaceConvoy = "" } = {}) {
   const r = calcular(srd, hoja);
   const clase = srd.clases[hoja.identidad.clase];
   const especie = srd.especies[hoja.identidad.especie];
@@ -140,7 +140,7 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas" 
           const equipable = d && (d.tipo === "arma" || d.tipo === "armadura");
           return `<li>
             <div><strong>${esc(d?.nombre || o.nombre || o.id)}</strong>${!jugable && o.cantidad > 1 ? ` × ${o.cantidad}` : ""}
-              ${d?.contenido ? `<small>${esc(d.contenido)}</small>` : ""}${!d ? `<small>Objeto personalizado</small>` : ""}</div>
+              ${d?.contenido ? `<small>${esc(d.contenido)}</small>` : ""}${!d ? `<small>${esc(o.descripcion || "Objeto personalizado")}</small>` : ""}</div>
             ${jugable ? `<div class="acciones">
               <button class="btn btn-chico" data-cantidad="${i}" data-delta="-1" aria-label="Uno menos">−</button>
               <span class="cantidad">${o.cantidad}</span>
@@ -151,6 +151,7 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas" 
           </li>`;
         }).join("")}
       </ul>
+      ${enlaceConvoy ? `<p class="acciones"><a class="btn btn-chico" href="${esc(enlaceConvoy)}">Enviar a un compañero o dejar en el convoy</a></p>` : ""}
       ${jugable ? `<form id="agregar-objeto" class="formulario agregar">
         <label>Añadir objeto
           <select name="id">
@@ -399,7 +400,7 @@ export function pestanaActiva(raiz) {
 
 // Mounts a playable sheet in `contenedor`: re-renders on every change and saves with a short delay.
 // `guardar(hoja, antes)` receives the sheet and the last saved version (needed for the campaign history).
-export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}, { alElegirNivel = null } = {}) {
+export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}, { alElegirNivel = null, enlaceConvoy = "" } = {}) {
   let pestana = "estadisticas";
   let temporizador = null;
   let guardada = structuredClone(hoja);
@@ -423,7 +424,7 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
       });
       return;
     }
-    contenedor.innerHTML = htmlAvisoSubida(srd, hoja) + htmlHoja(srd, hoja, { jugable: true, pestana });
+    contenedor.innerHTML = htmlAvisoSubida(srd, hoja) + htmlHoja(srd, hoja, { jugable: true, pestana, enlaceConvoy });
     contenedor.querySelector("[data-abrir-subida]")?.addEventListener("click", (ev) => {
       subida = { n: Number(ev.currentTarget.dataset.abrirSubida), valores: {} };
       dibujar();

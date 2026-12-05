@@ -1,0 +1,376 @@
+// Party convoy and rewards (phase 2).
+//   campaigns/{cid}/convoy/estado                 { modo: "libre"|"aprobacion", contenido: { oro, objetos }, ultimoMovimiento }
+//   campaigns/{cid}/convoy/estado/movimientos/{id} convoy history (create-only; the DM can only mark one as undone)
+//   campaigns/{cid}/envios/{id}                    inbox "por recibir": the receiver accepts or rejects
+//   campaigns/{cid}/solicitudes/{id}               requests in "Con aprobación" mode (another person approves)
+// Every change runs in ONE transaction through `operar`: it re-reads the convoy and the sheets involved, applies the
+// quantities, writes the sheet history (escribirCambioHoja) and a movement whose antes/despues match the stored convoy
+// exactly (firestore.rules checks it, like the sheet history).
+// Objects travel as { id, nombre, descripcion?, cantidad }: SRD ids as they are, custom ones start with "propio_".
+import { db, doc, collection, getDoc, getDocs, setDoc, query, where, runTransaction, serverTimestamp } from "./firebase.js";
+import { estado, nombreEnPerfil } from "./estado.js";
+import { limpiar, escribirCambioHoja } from "./personajes.js";
+import { enviarAviso } from "./avisos.js";
+import { ms } from "./ui.js";
+
+const yo = () => estado.user.uid;
+const vacio = () => ({ oro: 0, objetos: [] });
+const ref = {
+  convoy: (cid) => doc(db, "campaigns", cid, "convoy", "estado"),
+  movs: (cid) => collection(db, "campaigns", cid, "convoy", "estado", "movimientos"),
+  mov: (cid, id) => doc(db, "campaigns", cid, "convoy", "estado", "movimientos", id),
+  envios: (cid) => collection(db, "campaigns", cid, "envios"),
+  envio: (cid, id) => doc(db, "campaigns", cid, "envios", id),
+  solicitudes: (cid) => collection(db, "campaigns", cid, "solicitudes"),
+  solicitud: (cid, id) => doc(db, "campaigns", cid, "solicitudes", id),
+  hoja: (cid, sid) => doc(db, "campaigns", cid, "sheets", sid)
+};
+
+// Movement types the DM can undo (receiving, returning and undoing are consequences, not moves of their own).
+export const DESHACIBLES = ["recompensa", "tomar", "depositar", "enviar", "repartir", "mover"];
+export const ORIGENES_CONVOY = ["convoy", "reparto", "aprobacion"]; // a rejected envío of these goes back to the convoy
+
+export const nuevoIdPropio = () => `propio_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+const neg = (objetos = []) => objetos.map(o => ({ ...o, cantidad: -o.cantidad }));
+const yoNombre = () => nombreEnPerfil();
+
+// "50 PO, Poción de curación ×2, Cuerda"
+export function textoObjetos(objetos = [], oro = 0) {
+  const partes = [];
+  if (oro) partes.push(`${oro} PO`);
+  for (const o of objetos) partes.push(o.cantidad > 1 ? `${o.nombre} ×${o.cantidad}` : o.nombre);
+  return partes.join(", ") || "nada";
+}
+
+// ---------- Reading ----------
+
+export async function leerConvoy(cid) {
+  const s = await getDoc(ref.convoy(cid));
+  const d = s.exists() ? s.data() : {};
+  return { modo: d.modo || "libre", contenido: d.contenido || vacio() };
+}
+
+const lista = async (col) => (await getDocs(col)).docs.map(d => ({ id: d.id, ...d.data() }));
+export const movimientos = async (cid) => (await lista(ref.movs(cid))).sort((a, b) => ms(b.creado) - ms(a.creado));
+export const envios = async (cid) => (await lista(ref.envios(cid))).sort((a, b) => ms(b.creado) - ms(a.creado));
+export const solicitudes = async (cid) => (await lista(ref.solicitudes(cid))).sort((a, b) => ms(b.creado) - ms(a.creado));
+
+// What is waiting for me: envíos to accept (not the automatic ones) and requests I can approve.
+export function pendientesPara(listaEnvios, listaSolicitudes, soyDm) {
+  const porRecibir = listaEnvios.filter(e => e.estado === "por_recibir" && e.paraUid === yo() && !e.autoAceptar);
+  const porAprobar = listaSolicitudes.filter(s => s.estado === "pendiente" && (soyDm || s.deUid !== yo()));
+  return { porRecibir, porAprobar, total: porRecibir.length + porAprobar.length };
+}
+
+// ---------- The transaction behind everything ----------
+
+// Adds (cantidad > 0) or removes (cantidad < 0) objects. Removing more than there is throws.
+function cambiarObjetos(actual, cambios, enHoja, donde) {
+  const l = structuredClone(actual || []);
+  for (const c of cambios) {
+    if (!c.cantidad) continue;
+    const i = l.findIndex(o => o.id === c.id);
+    if (c.cantidad > 0) {
+      if (i >= 0) l[i].cantidad = (l[i].cantidad || 0) + c.cantidad;
+      else if (enHoja) l.push(limpiar({ id: c.id, ...(c.id.startsWith("propio_") ? { nombre: c.nombre, descripcion: c.descripcion || undefined } : {}), cantidad: c.cantidad, equipado: false }));
+      else l.push(limpiar({ id: c.id, nombre: c.nombre, descripcion: c.descripcion || undefined, cantidad: c.cantidad }));
+    } else {
+      const hay = i >= 0 ? l[i].cantidad || 0 : 0;
+      if (hay < -c.cantidad) throw new Error(`${donde} ya no tiene ${c.nombre}${-c.cantidad > 1 ? ` ×${-c.cantidad}` : ""}. Actualiza e inténtalo de nuevo.`);
+      l[i].cantidad = hay + c.cantidad;
+      if (l[i].cantidad <= 0) l.splice(i, 1);
+    }
+  }
+  return l;
+}
+
+function cambiarOro(actual, delta, donde) {
+  const hay = actual || 0;
+  if (delta < 0 && hay < -delta) throw new Error(`${donde} solo tiene ${hay} PO.`);
+  return hay + delta;
+}
+
+// convoy: { objetos: [±], oro: ± } or null (convoy untouched); hojas: { sid: { objetos, oro } };
+// envios: data of new envíos; actualizar: [{ ref, campos, si(datos), error }] (si = condition on the stored doc);
+// mov: the movement (tipo, texto, nota, objetos, oro, desde, aConvoy, aHojas, solicitudId, deshaceA).
+async function operar(cid, { convoy = null, hojas = {}, envios: nuevos = [], actualizar = [], mov, rol = "player" }) {
+  const movRef = doc(ref.movs(cid));
+  const envioRefs = nuevos.map(() => doc(ref.envios(cid)));
+  const perfil = rol === "dm" ? "dm" : "player";
+  await runTransaction(db, async (tx) => {
+    // reads first (Firestore requires every read before any write)
+    const cSnap = convoy ? await tx.get(ref.convoy(cid)) : null;
+    const previas = {};
+    for (const sid of Object.keys(hojas)) {
+      const s = await tx.get(ref.hoja(cid, sid));
+      if (!s.exists()) throw new Error("No encontramos la hoja de ese personaje.");
+      previas[sid] = s.data().sheet;
+    }
+    for (const a of actualizar) {
+      if (!a.si) continue;
+      const s = await tx.get(a.ref);
+      if (!a.si(s.exists() ? s.data() : null)) throw new Error(a.error || "Esto ya cambió. Actualiza e inténtalo de nuevo.");
+    }
+    let antes = null, despues = null, modo = "libre";
+    if (convoy) {
+      const d = cSnap.exists() ? cSnap.data() : {};
+      modo = d.modo || "libre";
+      antes = d.contenido || vacio();
+      despues = limpiar({ oro: cambiarOro(antes.oro, convoy.oro || 0, "El convoy"), objetos: cambiarObjetos(antes.objetos, convoy.objetos || [], false, "El convoy") });
+    }
+    const nuevas = {};
+    for (const [sid, delta] of Object.entries(hojas)) {
+      const h = structuredClone(previas[sid]);
+      const quien = h.historia?.nombre || "Esa hoja";
+      h.inventario = h.inventario || { oro: 0, objetos: [] };
+      h.inventario.oro = cambiarOro(h.inventario.oro, delta.oro || 0, quien);
+      h.inventario.objetos = cambiarObjetos(h.inventario.objetos, delta.objetos || [], true, quien);
+      nuevas[sid] = limpiar(h);
+    }
+    // writes: the movement goes before the convoy (the rules look for it with getAfter)
+    tx.set(movRef, { ...limpiar({ ...mov, porUid: yo(), porNombre: nombreEnPerfil(perfil), rol, antes, despues, envioIds: envioRefs.map(r => r.id) }), creado: serverTimestamp() });
+    if (convoy) tx.set(ref.convoy(cid), { modo, contenido: despues, ultimoMovimiento: movRef.id, actualizado: serverTimestamp() });
+    for (const sid of Object.keys(nuevas)) escribirCambioHoja(tx, cid, sid, previas[sid], nuevas[sid], { rol, tipo: "convoy", motivo: mov.texto });
+    nuevos.forEach((e, i) => tx.set(envioRefs[i], {
+      ...limpiar({ ...e, deUid: yo(), deNombre: nombreEnPerfil(perfil), estado: "por_recibir", movimientoId: movRef.id }), creado: serverTimestamp()
+    }));
+    for (const a of actualizar) tx.update(a.ref, a.campos);
+  });
+  return movRef.id;
+}
+
+const aviso = (cid, datos) => enviarAviso(cid, { enlace: "convoy", ...datos }).catch(e => console.warn("Aviso no enviado", e));
+
+// ---------- DM ----------
+
+export async function cambiarModo(cid, modo) {
+  await runTransaction(db, async (tx) => {
+    const s = await tx.get(ref.convoy(cid));
+    if (s.exists()) tx.update(ref.convoy(cid), { modo });
+    else tx.set(ref.convoy(cid), { modo, contenido: vacio(), actualizado: serverTimestamp() });
+  });
+  aviso(cid, { tipo: "convoy", titulo: modo === "libre" ? "El convoy ahora es libre" : "El convoy ahora pide aprobación",
+    texto: modo === "libre" ? "Cualquiera puede tomar cosas; todos verán quién tomó qué." : "Para tomar, enviar o repartir del convoy, otro jugador tiene que aprobarlo." });
+}
+
+// Reward to the convoy (destino null) or straight to one character ({ sid, uid, nombre }).
+export async function darRecompensa(cid, { destino = null, objetos = [], oro = 0, nota = "" }) {
+  if (!objetos.length && !oro) throw new Error("Añade oro u objetos a la recompensa.");
+  const para = destino ? destino.nombre : "el convoy";
+  await operar(cid, {
+    rol: "dm",
+    convoy: destino ? null : { objetos, oro },
+    hojas: destino ? { [destino.sid]: { objetos, oro } } : {},
+    mov: { tipo: "recompensa", texto: `Recompensa para ${para}: ${textoObjetos(objetos, oro)}`, nota, objetos, oro,
+      desde: { t: "fuera" }, aConvoy: destino ? null : { objetos, oro }, aHojas: destino ? [{ ...destino, objetos, oro }] : [] }
+  });
+  aviso(cid, { tipo: "recompensa", titulo: "¡Recompensa recibida!", texto: `${destino ? `Para ${destino.nombre}` : "Para el convoy"}: ${textoObjetos(objetos, oro)}${nota ? `. ${nota}` : ""}` });
+}
+
+// The DM moves things from one character to the convoy.
+export async function moverAlConvoy(cid, hoja, { objetos = [], oro = 0 }) {
+  const texto = `El DM movió ${textoObjetos(objetos, oro)} de ${hoja.nombre} al convoy`;
+  await operar(cid, { rol: "dm", convoy: { objetos, oro }, hojas: { [hoja.sid]: { objetos: neg(objetos), oro: -oro } },
+    mov: { tipo: "mover", texto, objetos, oro, desde: { t: "hoja", ...hoja }, aConvoy: { objetos, oro } } });
+  aviso(cid, { tipo: "convoy", titulo: texto, para: [hoja.uid] });
+}
+
+// Undoes a movement: takes back what reached the convoy, sheets or envíos and returns it where it came from.
+export async function deshacer(cid, mov) {
+  const convoy = { objetos: [], oro: 0 };
+  let tocaConvoy = false;
+  const hojas = {};
+  const enHoja = (sid) => (hojas[sid] ??= { objetos: [], oro: 0 });
+  const sumar = (d, objetos = [], oro = 0) => { d.objetos.push(...objetos); d.oro += oro; };
+  const devolver = { objetos: [], oro: 0 };
+  const actualizar = [{ ref: ref.mov(cid, mov.id), campos: { deshecho: true, deshechoPor: yo() }, si: d => d && !d.deshecho, error: "Ese movimiento ya se deshizo." }];
+  if (mov.aConvoy) { tocaConvoy = true; sumar(convoy, neg(mov.aConvoy.objetos), -(mov.aConvoy.oro || 0)); sumar(devolver, mov.aConvoy.objetos, mov.aConvoy.oro || 0); }
+  for (const h of mov.aHojas || []) { sumar(enHoja(h.sid), neg(h.objetos), -(h.oro || 0)); sumar(devolver, h.objetos, h.oro || 0); }
+  for (const id of mov.envioIds || []) {
+    const s = await getDoc(ref.envio(cid, id));
+    if (!s.exists()) continue;
+    const e = s.data();
+    if (e.estado === "por_recibir") {
+      actualizar.push({ ref: ref.envio(cid, id), campos: { estado: "cancelado", resueltoPor: yo(), resuelto: serverTimestamp() },
+        si: d => d?.estado === "por_recibir", error: "Un envío cambió mientras tanto. Actualiza e inténtalo de nuevo." });
+      sumar(devolver, e.objetos, e.oro || 0);
+    } else if (e.estado === "aceptado") {
+      sumar(enHoja(e.paraSheetId), neg(e.objetos), -(e.oro || 0));
+      sumar(devolver, e.objetos, e.oro || 0);
+    } // rejected or cancelled envíos already went back
+  }
+  if (mov.desde?.t === "convoy") { tocaConvoy = true; sumar(convoy, devolver.objetos, devolver.oro); }
+  else if (mov.desde?.t === "hoja") sumar(enHoja(mov.desde.sid), devolver.objetos, devolver.oro);
+  await operar(cid, { rol: "dm", convoy: tocaConvoy ? convoy : null, hojas, actualizar,
+    mov: { tipo: "deshacer", deshaceA: mov.id, texto: `El DM deshizo: ${mov.texto}`, objetos: devolver.objetos, oro: devolver.oro } });
+  aviso(cid, { tipo: "convoy", titulo: `El DM deshizo: ${mov.texto}` });
+}
+
+// ---------- Taking, leaving, sending, splitting ----------
+
+// Take from the convoy into a sheet. The DM uses it to give something straight to a character.
+export async function tomar(cid, hoja, { objetos = [], oro = 0 }, rol = "player") {
+  const dm = rol === "dm";
+  const texto = dm ? `El DM le dio a ${hoja.nombre} ${textoObjetos(objetos, oro)} del convoy` : `${hoja.nombre} tomó ${textoObjetos(objetos, oro)} del convoy`;
+  await operar(cid, { rol, convoy: { objetos: neg(objetos), oro: -oro }, hojas: { [hoja.sid]: { objetos, oro } },
+    mov: { tipo: dm ? "mover" : "tomar", texto, objetos, oro, desde: { t: "convoy" }, aHojas: [{ ...hoja, objetos, oro }] } });
+  aviso(cid, { tipo: "convoy", titulo: texto });
+}
+
+// Leave something from my sheet in the convoy (never needs approval).
+export async function depositar(cid, hoja, { objetos = [], oro = 0 }) {
+  const texto = `${hoja.nombre} dejó ${textoObjetos(objetos, oro)} en el convoy`;
+  await operar(cid, { convoy: { objetos, oro }, hojas: { [hoja.sid]: { objetos: neg(objetos), oro: -oro } },
+    mov: { tipo: "depositar", texto, objetos, oro, desde: { t: "hoja", ...hoja }, aConvoy: { objetos, oro } } });
+  aviso(cid, { tipo: "convoy", titulo: texto });
+}
+
+// Send to a teammate (`para`), from the convoy (desde = "convoy") or from my sheet (desde = { sid, uid, nombre }).
+// The teammate gets it in "Por recibir" and must accept it.
+// `quien`: the sender's character name when sending from the convoy.
+export async function enviar(cid, { desde, para, objetos = [], oro = 0, nota = "", quien = "" }, rol = "player") {
+  const deConvoy = desde === "convoy";
+  const texto = deConvoy ? `${rol === "dm" ? "El DM" : quien || yoNombre()} envió ${textoObjetos(objetos, oro)} del convoy a ${para.nombre}`
+    : `${desde.nombre} envió ${textoObjetos(objetos, oro)} a ${para.nombre}`;
+  await operar(cid, {
+    rol,
+    convoy: deConvoy ? { objetos: neg(objetos), oro: -oro } : null,
+    hojas: deConvoy ? {} : { [desde.sid]: { objetos: neg(objetos), oro: -oro } },
+    envios: [{ paraUid: para.uid, paraSheetId: para.sid, paraNombre: para.nombre, deSheetId: deConvoy ? null : desde.sid,
+      deEtiqueta: deConvoy ? "Del convoy" : desde.nombre, objetos, oro, nota, origen: deConvoy ? "convoy" : "jugador" }],
+    mov: { tipo: "enviar", texto, nota, objetos, oro, desde: deConvoy ? { t: "convoy" } : { t: "hoja", ...desde } }
+  });
+  if (deConvoy) aviso(cid, { tipo: "convoy", titulo: texto });
+  else aviso(cid, { tipo: "envio", titulo: `${desde.nombre} te envía algo`, texto: `${textoObjetos(objetos, oro)}${nota ? `. ${nota}` : ""}`, para: [para.uid] });
+}
+
+// Split convoy gold evenly among `destinos` (characters). The rest stays in the convoy.
+// The DM's split lands on the sheets; a player's split goes as envíos (their own share straight to their sheet).
+export function partes(oro, n) {
+  const cada = n ? Math.floor(oro / n) : 0;
+  return { cada, total: cada * n, sobra: oro - cada * n };
+}
+
+export async function repartir(cid, { destinos, oro, miHoja = null }, rol = "player") {
+  const { cada, total } = partes(oro, destinos.length);
+  if (!cada) throw new Error("No alcanza el oro para repartir entre tantos.");
+  const dm = rol === "dm";
+  const directos = destinos.filter(d => dm || d.sid === miHoja?.sid);
+  const porEnvio = destinos.filter(d => !directos.includes(d));
+  const texto = `${dm ? "El DM" : miHoja.nombre} repartió ${total} PO del convoy: ${cada} PO para ${destinos.map(d => d.nombre).join(", ")}`;
+  await operar(cid, {
+    rol, convoy: { oro: -total },
+    hojas: Object.fromEntries(directos.map(d => [d.sid, { oro: cada }])),
+    envios: porEnvio.map(d => ({ paraUid: d.uid, paraSheetId: d.sid, paraNombre: d.nombre, deEtiqueta: "Reparto del convoy", objetos: [], oro: cada, origen: "reparto" })),
+    mov: { tipo: "repartir", texto, objetos: [], oro: total, desde: { t: "convoy" }, aHojas: directos.map(d => ({ ...d, objetos: [], oro: cada })) }
+  });
+  aviso(cid, { tipo: "convoy", titulo: texto });
+}
+
+// ---------- Inbox ----------
+
+export async function aceptarEnvio(cid, e) {
+  await operar(cid, {
+    hojas: { [e.paraSheetId]: { objetos: e.objetos || [], oro: e.oro || 0 } },
+    actualizar: [{ ref: ref.envio(cid, e.id), campos: { estado: "aceptado", resueltoPor: yo(), resuelto: serverTimestamp() },
+      si: d => d?.estado === "por_recibir", error: "Este envío ya no está disponible." }],
+    mov: { tipo: "recibir", texto: `${e.paraNombre} recibió ${textoObjetos(e.objetos, e.oro)} (${e.deEtiqueta})`, objetos: e.objetos || [], oro: e.oro || 0 }
+  });
+}
+
+// Rejecting: things from the convoy go back to the convoy; things from a teammate go back to their inbox.
+export async function rechazarEnvio(cid, e) {
+  const alConvoy = ORIGENES_CONVOY.includes(e.origen);
+  const texto = `${e.paraNombre} rechazó ${textoObjetos(e.objetos, e.oro)}${alConvoy ? " y volvió al convoy" : ` de ${e.deEtiqueta}`}`;
+  await operar(cid, {
+    convoy: alConvoy ? { objetos: e.objetos || [], oro: e.oro || 0 } : null,
+    envios: alConvoy ? [] : [{ paraUid: e.deUid, paraSheetId: e.deSheetId, paraNombre: e.deEtiqueta, deSheetId: e.paraSheetId,
+      deEtiqueta: `Devuelto por ${e.paraNombre}`, objetos: e.objetos || [], oro: e.oro || 0, origen: "devuelto" }],
+    actualizar: [{ ref: ref.envio(cid, e.id), campos: { estado: "rechazado", resueltoPor: yo(), resuelto: serverTimestamp() },
+      si: d => d?.estado === "por_recibir", error: "Este envío ya no está disponible." }],
+    mov: { tipo: "devolver", texto, objetos: e.objetos || [], oro: e.oro || 0 }
+  });
+  aviso(cid, alConvoy ? { tipo: "convoy", titulo: texto } : { tipo: "envio", titulo: texto, para: [e.deUid] });
+}
+
+// Envíos that arrive already approved (my own approved request) are accepted as soon as I open the campaign.
+export async function aceptarAutomaticos(cid) {
+  const snap = await getDocs(query(ref.envios(cid), where("paraUid", "==", yo()), where("estado", "==", "por_recibir")));
+  for (const d of snap.docs) {
+    const e = { id: d.id, ...d.data() };
+    if (!e.autoAceptar) continue;
+    try { await aceptarEnvio(cid, e); } catch (err) { console.warn("No se pudo recibir", err); }
+  }
+}
+
+// ---------- Requests ("Con aprobación" mode) ----------
+
+export function textoSolicitud(s) {
+  if (s.tipo === "tomar") return `${s.deNombre} pide tomar ${textoObjetos(s.objetos, s.oro)} del convoy`;
+  if (s.tipo === "enviar") return `${s.deNombre} pide enviar ${textoObjetos(s.objetos, s.oro)} del convoy a ${s.para?.nombre}`;
+  return `${s.deNombre} pide repartir ${s.oro} PO del convoy entre ${(s.destinos || []).map(d => d.nombre).join(", ")}`;
+}
+
+// tipo: "tomar" | "enviar" (para) | "repartir" (destinos, oro = what gets handed out).
+export async function pedir(cid, { tipo, miHoja, objetos = [], oro = 0, para = null, destinos = null, nota = "" }, memberUids = []) {
+  const r = doc(ref.solicitudes(cid));
+  const s = limpiar({ tipo, deUid: yo(), deNombre: miHoja.nombre, deSheetId: miHoja.sid, objetos, oro, para, destinos, nota, estado: "pendiente" });
+  await setDoc(r, { ...s, creado: serverTimestamp() });
+  aviso(cid, { tipo: "solicitud", titulo: textoSolicitud(s), texto: "Basta con que alguien más lo apruebe.", solicitudId: r.id,
+    para: [...memberUids.filter(u => u !== yo()), "dm"] });
+}
+
+export async function cancelarSolicitud(cid, s) {
+  await runTransaction(db, async (tx) => {
+    const d = await tx.get(ref.solicitud(cid, s.id));
+    if (d.data()?.estado !== "pendiente") throw new Error("Esta solicitud ya se resolvió.");
+    tx.update(ref.solicitud(cid, s.id), { estado: "cancelada", resueltaPor: yo(), resueltaNombre: yoNombre(), resuelta: serverTimestamp() });
+  });
+}
+
+// Approve or reject someone else's request. Approving moves things out of the convoy right away:
+// the DM puts them on the sheets; a player sends them as envíos (the requester's own ones are accepted automatically).
+export async function resolverSolicitud(cid, s, aprobar, rol = "player") {
+  if (s.deUid === yo()) throw new Error("Otra persona tiene que aprobar tu solicitud.");
+  const cierre = { ref: ref.solicitud(cid, s.id),
+    campos: { estado: aprobar ? "aprobada" : "rechazada", resueltaPor: yo(), resueltaNombre: yoNombre(), resuelta: serverTimestamp() },
+    si: d => d?.estado === "pendiente", error: "Esta solicitud ya se resolvió." };
+  if (!aprobar) {
+    await runTransaction(db, async (tx) => {
+      const d = await tx.get(cierre.ref);
+      if (!cierre.si(d.data())) throw new Error(cierre.error);
+      tx.update(cierre.ref, cierre.campos);
+    });
+    aviso(cid, { tipo: "solicitud", titulo: `${yoNombre()} rechazó tu solicitud`, texto: textoSolicitud(s), para: [s.deUid] });
+    return;
+  }
+  const dm = rol === "dm";
+  const solicitante = { sid: s.deSheetId, uid: s.deUid, nombre: s.deNombre };
+  const objetos = s.objetos || [];
+  const base = { rol, actualizar: [cierre] };
+  const sello = ` (aprobó ${dm ? "el DM" : yoNombre()})`;
+  if (s.tipo === "tomar") {
+    const texto = `${s.deNombre} tomó ${textoObjetos(objetos, s.oro)} del convoy${sello}`;
+    await operar(cid, { ...base, convoy: { objetos: neg(objetos), oro: -s.oro },
+      hojas: dm ? { [s.deSheetId]: { objetos, oro: s.oro } } : {},
+      envios: dm ? [] : [{ paraUid: s.deUid, paraSheetId: s.deSheetId, paraNombre: s.deNombre, deEtiqueta: "Del convoy (aprobado)", objetos, oro: s.oro, origen: "aprobacion", autoAceptar: true }],
+      mov: { tipo: "tomar", texto, objetos, oro: s.oro, solicitudId: s.id, desde: { t: "convoy" }, aHojas: dm ? [{ ...solicitante, objetos, oro: s.oro }] : [] } });
+    aviso(cid, { tipo: "convoy", titulo: texto });
+  } else if (s.tipo === "enviar") {
+    const texto = `${s.deNombre} envió ${textoObjetos(objetos, s.oro)} del convoy a ${s.para.nombre}${sello}`;
+    await operar(cid, { ...base, convoy: { objetos: neg(objetos), oro: -s.oro },
+      envios: [{ paraUid: s.para.uid, paraSheetId: s.para.sid, paraNombre: s.para.nombre, deEtiqueta: "Del convoy", objetos, oro: s.oro, nota: s.nota, origen: "convoy" }],
+      mov: { tipo: "enviar", texto, objetos, oro: s.oro, solicitudId: s.id, desde: { t: "convoy" } } });
+    aviso(cid, { tipo: "convoy", titulo: texto });
+  } else {
+    const destinos = s.destinos || [];
+    const cada = destinos.length ? s.oro / destinos.length : 0;
+    const texto = `${s.deNombre} repartió ${s.oro} PO del convoy: ${cada} PO para ${destinos.map(d => d.nombre).join(", ")}${sello}`;
+    await operar(cid, { ...base, convoy: { oro: -s.oro },
+      hojas: dm ? Object.fromEntries(destinos.map(d => [d.sid, { oro: cada }])) : {},
+      envios: dm ? [] : destinos.map(d => ({ paraUid: d.uid, paraSheetId: d.sid, paraNombre: d.nombre, deEtiqueta: "Reparto del convoy", objetos: [], oro: cada,
+        origen: "reparto", autoAceptar: d.sid === s.deSheetId })),
+      mov: { tipo: "repartir", texto, objetos: [], oro: s.oro, solicitudId: s.id, desde: { t: "convoy" }, aHojas: dm ? destinos.map(d => ({ ...d, objetos: [], oro: cada })) : [] } });
+    aviso(cid, { tipo: "convoy", titulo: texto });
+  }
+}

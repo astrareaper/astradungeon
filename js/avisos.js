@@ -8,10 +8,11 @@ import { ms } from "./ui.js";
 const yo = () => estado.user.uid;
 
 // Sends a notice. `para`: "todos", "dm" or a list of player uids.
-export async function enviarAviso(cid, { tipo = "general", titulo, texto = "", para = "todos", enlace = "" }) {
+// `enlace` "convoy" opens each person's own Convoy tab; `solicitudId` adds a quick "Aprobar" button.
+export async function enviarAviso(cid, { tipo = "general", titulo, texto = "", para = "todos", enlace = "", solicitudId = "" }) {
   const ref = doc(collection(db, "campaigns", cid, "avisos"));
   await setDoc(ref, {
-    tipo, titulo, texto, enlace,
+    tipo, titulo, texto, enlace, ...(solicitudId ? { solicitudId } : {}),
     para: Array.isArray(para) ? para : [para],
     deUid: yo(), deNombre: nombreEnPerfil(),
     creado: serverTimestamp(), leidoPor: [yo()]

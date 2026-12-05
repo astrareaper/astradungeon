@@ -231,6 +231,99 @@ with sync_playwright() as p:
     dote = pag.evaluate("""() => [...window.__db.entries()].filter(([k]) => /^campaigns\\/[^/]+\\/sheets\\/[^/]+$/.test(k)).map(([,v]) => v.sheet.elecciones.porNivel?.[4]?.dote)[0]""")
     if not dote or dote.get("mejoras") != {"con": 1, "sab": 1}: errores.append(f"level 4 ASI not saved: {dote}")
     paso(f"level 4 ability score improvement {dote.get('mejoras') if dote else '?'}")
+
+    # ---- phase 2: convoy and rewards, with a second player (Bea, character Brom) added straight to the stub
+    cid = pag.evaluate("""() => [...window.__db.keys()].find(k => /^campaigns\/[^/]+$/.test(k)).split('/')[1]""")
+    thalia = pag.evaluate("""(cid) => [...window.__db.entries()].find(([k, v]) => k.startsWith(`campaigns/${cid}/sheets/`) && k.split('/').length === 4 && v.name === 'Thalia')[0].split('/')[3]""", cid)
+    pag.evaluate("""([cid, sid]) => {
+      const db = window.__db, ts = { toMillis: () => Date.now(), toDate: () => new Date() };
+      db.set('users/u_bea', { displayName: 'Bea', activeProfile: 'player', profiles: { player: { name: 'Bea', active: true } } });
+      const c = db.get('campaigns/' + cid); c.memberUids.push('u_bea'); c.members.u_bea = { name: 'Bea', joinedAt: ts };
+      const hoja = JSON.parse(JSON.stringify(db.get(`campaigns/${cid}/sheets/${sid}`).sheet));
+      hoja.historia.nombre = 'Brom'; hoja.inventario = { oro: 5, objetos: [] };
+      db.set(`campaigns/${cid}/sheets/brom`, { characterId: 'x', ownerUid: 'u_bea', ownerName: 'Bea', name: 'Brom', mode: 'principal', status: 'activo', sheet: hoja, createdAt: ts, updatedAt: ts });
+    }""", [cid, thalia])
+    hoja_de = lambda sid: pag.evaluate("([cid, sid]) => JSON.parse(JSON.stringify(window.__db.get(`campaigns/${cid}/sheets/${sid}`).sheet.inventario))", [cid, sid])
+    convoy = lambda: pag.evaluate("(cid) => JSON.parse(JSON.stringify(window.__db.get(`campaigns/${cid}/convoy/estado`) || null))", cid)
+    cant = lambda inv, id: sum(o["cantidad"] for o in inv["objetos"] if o["id"] == id)
+    def como(uid, nombre):
+        pag.evaluate("(u) => window.__cambiarUsuario(u)", {"uid": uid, "displayName": nombre, "email": f"{uid}@prueba.test"} if uid else None)
+        pag.wait_for_timeout(300)
+    def convoy_de(ruta):
+        pag.goto(URL + ruta); pag.wait_for_selector(".convoy-cabeza")
+
+    # DM reward to the convoy: gold, an SRD item and a custom item with a note
+    convoy_de(f"#/dm/c/{cid}/convoy")
+    pag.click("#abrir-recompensa"); pag.fill("#form-recompensa input[name=oro]", "100")
+    pag.select_option("#form-recompensa select[name=srd]", "daga"); pag.fill("#form-recompensa input[name=cant_srd]", "2"); pag.click("#agregar-srd")
+    pag.fill("#form-recompensa input[name=propio]", "Amuleto de la luna"); pag.fill("#form-recompensa input[name=desc_propio]", "Brilla de noche."); pag.click("#agregar-propio")
+    pag.fill("#form-recompensa textarea[name=nota]", "Del cofre del dragón")
+    pag.screenshot(path="/tmp/ad_recompensa.png", full_page=True)
+    pag.click("#form-recompensa button[type=submit]"); pag.wait_for_selector(".objetos-convoy li:has-text('Daga')"); pag.wait_for_timeout(300)
+    cv = convoy()
+    if not cv or cv["contenido"]["oro"] != 100 or len(cv["contenido"]["objetos"]) != 2: errores.append(f"reward not in the convoy: {cv}")
+    amuleto = next((o["id"] for o in (cv or {}).get("contenido", {}).get("objetos", []) if o.get("nombre") == "Amuleto de la luna"), None)
+    if not pag.evaluate("(cid) => [...window.__db.entries()].some(([k, v]) => k.startsWith(`campaigns/${cid}/avisos/`) && v.tipo === 'recompensa')", cid): errores.append("no reward notice")
+    paso("DM reward to the convoy (100 PO, 2 daggers, custom amulet)")
+
+    # Thalia (libre): take a dagger, send the amulet to Brom, leave 10 PO in the convoy
+    convoy_de(f"#/jugador/c/{cid}/h/{thalia}/convoy")
+    t0 = hoja_de(thalia)
+    li = pag.locator(".objetos-convoy li", has_text="Daga"); li.locator("[data-cant]").fill("1"); li.locator("[data-tomar]").click()
+    pag.wait_for_selector(".objetos-convoy li:has-text('Daga') >> text=Tomar"); pag.wait_for_timeout(400)
+    if cant(hoja_de(thalia), "daga") != cant(t0, "daga") + 1: errores.append("dagger not taken into Thalia's sheet")
+    li = pag.locator(".objetos-convoy li", has_text="Amuleto"); li.locator("[data-destino]").select_option("brom"); li.locator("[data-enviar]").click(); pag.wait_for_timeout(600)
+    pag.wait_for_selector("#form-mio"); pag.fill("#form-mio input[name=oro]", "10"); pag.click("#form-mio button[type=submit]"); pag.wait_for_timeout(600)
+    cv = convoy()
+    if cv["contenido"]["oro"] != 110: errores.append(f"deposit: convoy gold {cv['contenido']['oro']}")
+    if any(o["id"] == amuleto for o in cv["contenido"]["objetos"]): errores.append("amulet still in the convoy after sending it")
+    pag.screenshot(path="/tmp/ad_convoy.png", full_page=True)
+    paso("player takes, sends to a teammate and leaves gold (libre)")
+
+    # Bea accepts the amulet from her inbox
+    como("u_bea", "Bea"); convoy_de(f"#/jugador/c/{cid}/h/brom/convoy")
+    if pag.inner_text('[data-pestana-campana=convoy] .cuenta-barra').strip() != "1": errores.append("no 'por recibir' count on Bea's Convoy tab")
+    pag.click("[data-aceptar]"); pag.wait_for_timeout(600)
+    if cant(hoja_de("brom"), amuleto) != 1: errores.append(f"amulet not in Brom's sheet: {hoja_de('brom')}")
+    paso("teammate accepts what was sent")
+
+    # DM switches to "Con aprobación"; Bea asks for 20 PO; Erik (another player) approves from the notice
+    como(None, "Erik"); convoy_de(f"#/dm/c/{cid}/convoy"); pag.click("[data-modo=aprobacion]"); pag.wait_for_timeout(500)
+    if convoy()["modo"] != "aprobacion": errores.append("mode not changed")
+    como("u_bea", "Bea"); convoy_de(f"#/jugador/c/{cid}/h/brom/convoy")
+    pag.fill("#oro-cant", "20"); pag.click("#oro-tomar"); pag.wait_for_selector("[data-cancelar]")
+    if convoy()["contenido"]["oro"] != 110: errores.append("gold left the convoy before approval")
+    if pag.locator("[data-aprobar]").count(): errores.append("Bea can approve her own request")
+    oro_brom = hoja_de("brom")["oro"]
+    como(None, "Erik"); pag.goto(URL + f"#/jugador/c/{cid}/h/{thalia}/avisos"); pag.wait_for_selector("[data-aprobar-solicitud]")
+    pag.click("[data-aprobar-solicitud]"); pag.wait_for_timeout(600)
+    if convoy()["contenido"]["oro"] != 90: errores.append(f"approved gold not taken from the convoy: {convoy()['contenido']['oro']}")
+    como("u_bea", "Bea"); pag.goto(URL + f"#/jugador/c/{cid}/h/brom"); pag.wait_for_selector(".hoja-cabecera"); pag.wait_for_timeout(1200)
+    if hoja_de("brom")["oro"] != oro_brom + 20: errores.append(f"approved gold not received automatically: {oro_brom} -> {hoja_de('brom')['oro']}")
+    paso("approval mode: request, approval from the notice, automatic delivery")
+
+    # Thalia sends 5 PO of her own to Brom; Bea rejects; it comes back to Thalia
+    como(None, "Erik"); convoy_de(f"#/jugador/c/{cid}/h/{thalia}/convoy")
+    oro_t = hoja_de(thalia)["oro"]
+    pag.fill("#form-mio input[name=oro]", "5"); pag.select_option("#form-mio select[name=destino]", "brom"); pag.click("#form-mio button[type=submit]"); pag.wait_for_timeout(600)
+    como("u_bea", "Bea"); convoy_de(f"#/jugador/c/{cid}/h/brom/convoy"); pag.click("[data-rechazar]"); pag.wait_for_timeout(600)
+    como(None, "Erik"); convoy_de(f"#/jugador/c/{cid}/h/{thalia}/convoy")
+    if pag.locator("[data-rechazar]").count(): errores.append("a returned envío can be rejected again")
+    pag.click("[data-aceptar]"); pag.wait_for_timeout(600)
+    if hoja_de(thalia)["oro"] != oro_t: errores.append(f"rejected gold did not come back: {oro_t} -> {hoja_de(thalia)['oro']}")
+    paso("rejected envío goes back to the sender")
+
+    # DM: split the gold, then undo Thalia's dagger
+    convoy_de(f"#/dm/c/{cid}/convoy")
+    t1, b1 = hoja_de(thalia)["oro"], hoja_de("brom")["oro"]
+    pag.click(".repartir summary"); pag.click("#repartir"); pag.wait_for_timeout(600)
+    if hoja_de(thalia)["oro"] != t1 + 45 or hoja_de("brom")["oro"] != b1 + 45 or convoy()["contenido"]["oro"] != 0: errores.append("DM split did not give 45 PO each")
+    d0 = cant(hoja_de(thalia), "daga")
+    pag.wait_for_selector(".historial"); pag.locator(".historial li", has_text="Thalia tomó Daga").locator("[data-deshacer]").click(); pag.wait_for_timeout(700)
+    if cant(hoja_de(thalia), "daga") != d0 - 1 or not any(o["id"] == "daga" and o["cantidad"] == 2 for o in convoy()["contenido"]["objetos"]): errores.append("undo did not return the dagger")
+    pag.wait_for_selector(".historial li.deshecho")
+    pag.screenshot(path="/tmp/ad_convoy_dm.png", full_page=True)
+    paso("DM splits gold and undoes a move")
     nav.close()
 srv.shutdown()
 print(f"\n{len(pasos)} pasos OK, {len(errores)} errores")

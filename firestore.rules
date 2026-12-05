@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// AstraDungeon security rules — profiles, campaigns, invites, requests, characters and campaign sheets.
+// AstraDungeon security rules — profiles, campaigns, invites, requests, characters, campaign sheets, notices and convoy.
 // Paste this whole file into Firebase console → Firestore Database → Rules, then click Publish.
 // Anything not explicitly allowed below is denied.
 service cloud.firestore {
@@ -159,6 +159,96 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leidoPor'])
           && request.resource.data.leidoPor.toSet().difference(resource.data.leidoPor.toSet()) == [me()].toSet();
         allow delete: if signedIn() && isDm(cid);
+      }
+
+      // ---------- Convoy: party gold and objects (phase 2) ----------
+      // One doc, convoy/estado: { modo: "libre"|"aprobacion", contenido: { oro, objetos }, ultimoMovimiento }.
+      // Every change to "contenido" must come with a movement written in the same transaction by the same person,
+      // whose "antes"/"despues" match exactly what was stored and what is being stored (like the sheet history).
+      match /convoy/{conv} {
+        function movPath(mid) { return /databases/$(database)/documents/campaigns/$(cid)/convoy/$(conv)/movimientos/$(mid); }
+        function solPath(sid) { return /databases/$(database)/documents/campaigns/$(cid)/solicitudes/$(sid); }
+        function mov() { return getAfter(movPath(request.resource.data.ultimoMovimiento)).data; }
+        function conMovimiento(antes) {
+          return request.resource.data.ultimoMovimiento is string
+            && existsAfter(movPath(request.resource.data.ultimoMovimiento))
+            && mov().porUid == me()
+            && mov().antes == antes
+            && mov().despues == request.resource.data.contenido;
+        }
+        // "Con aprobación": things only come in (leaving something, a rejected envío going back)...
+        function soloEntra() {
+          return mov().tipo in ['depositar', 'devolver']
+            && mov().despues.oro >= mov().antes.oro
+            && mov().despues.objetos.size() >= mov().antes.objetos.size();
+        }
+        // ...or the same transaction approves someone else's pending request, and the gold taken matches it.
+        function solicitudAprobada() {
+          return mov().solicitudId is string
+            && get(solPath(mov().solicitudId)).data.estado == 'pendiente'
+            && get(solPath(mov().solicitudId)).data.deUid != me()
+            && getAfter(solPath(mov().solicitudId)).data.estado == 'aprobada'
+            && getAfter(solPath(mov().solicitudId)).data.resueltaPor == me()
+            && mov().antes.oro - mov().despues.oro == get(solPath(mov().solicitudId)).data.oro;
+        }
+        allow read: if signedIn() && (isDm(cid) || isMember(cid));
+        allow create: if signedIn() && conv == 'estado' && (
+          (isDm(cid) && (request.resource.data.contenido == {'oro': 0, 'objetos': []} || conMovimiento({'oro': 0, 'objetos': []})))
+          || (isMember(cid) && request.resource.data.modo == 'libre' && conMovimiento({'oro': 0, 'objetos': []}))
+        );
+        // The DM changes anything (the mode only by the DM). Members move things with a movement;
+        // in "Con aprobación" taking things out needs someone else's approval.
+        allow update: if signedIn() && (
+          (isDm(cid) && (request.resource.data.contenido == resource.data.contenido || conMovimiento(resource.data.contenido)))
+          || (isMember(cid)
+            && request.resource.data.modo == resource.data.modo
+            && conMovimiento(resource.data.contenido)
+            && (resource.data.modo == 'libre' || soloEntra() || solicitudAprobada()))
+        );
+
+        // Convoy history: created by whoever acts, never edited, except the DM marking one as undone.
+        match /movimientos/{mid} {
+          allow read: if signedIn() && (isDm(cid) || isMember(cid));
+          allow create: if signedIn() && (isDm(cid) || isMember(cid)) && request.resource.data.porUid == me();
+          allow update: if signedIn() && isDm(cid)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deshecho', 'deshechoPor']);
+        }
+      }
+
+      // ---------- Envíos: inbox "por recibir" ----------
+      // The receiver accepts or rejects (each player only writes their own sheet, so things travel through here).
+      // The DM can cancel one (undo).
+      match /envios/{eid} {
+        allow read: if signedIn() && (isDm(cid) || isMember(cid));
+        allow create: if signedIn() && (isDm(cid) || isMember(cid))
+          && request.resource.data.deUid == me()
+          && request.resource.data.paraUid is string
+          && request.resource.data.estado == 'por_recibir';
+        allow update: if signedIn() && (isDm(cid) || isMember(cid))
+          && resource.data.estado == 'por_recibir'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'resueltoPor', 'resuelto'])
+          && request.resource.data.resueltoPor == me()
+          && (
+            (resource.data.paraUid == me() && request.resource.data.estado in ['aceptado', 'rechazado'])
+            || (isDm(cid) && request.resource.data.estado in ['aceptado', 'rechazado', 'cancelado'])
+          );
+      }
+
+      // ---------- Requests in "Con aprobación" mode ----------
+      // The requester creates and may cancel it; anyone else in the campaign (or the DM) approves or rejects it.
+      match /solicitudes/{rid} {
+        allow read: if signedIn() && (isDm(cid) || isMember(cid));
+        allow create: if signedIn() && isMember(cid)
+          && request.resource.data.deUid == me()
+          && request.resource.data.estado == 'pendiente';
+        allow update: if signedIn() && (isDm(cid) || isMember(cid))
+          && resource.data.estado == 'pendiente'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'resueltaPor', 'resueltaNombre', 'resuelta'])
+          && request.resource.data.resueltaPor == me()
+          && (
+            (resource.data.deUid == me() && request.resource.data.estado == 'cancelada')
+            || (resource.data.deUid != me() && request.resource.data.estado in ['aprobada', 'rechazada'])
+          );
       }
 
       // ---------- Checkpoints: only the DM ----------

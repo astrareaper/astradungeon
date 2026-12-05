@@ -1,0 +1,414 @@
+// Convoy section of the campaign space (players and DM): party gold and objects, inbox "Por recibir",
+// requests waiting for approval, DM rewards and undo, and the convoy history.
+import { esc, toast, conCarga } from "../ui.js";
+import { estado } from "../estado.js";
+import { db, doc, collection } from "../firebase.js";
+import { escuchar, refrescarVista } from "../vivo.js";
+import {
+  leerConvoy, envios, solicitudes, movimientos, pendientesPara, textoObjetos, textoSolicitud, partes, nuevoIdPropio, DESHACIBLES,
+  cambiarModo, darRecompensa, moverAlConvoy, deshacer, tomar, depositar, enviar, repartir,
+  aceptarEnvio, rechazarEnvio, pedir, cancelarSolicitud, resolverSolicitud
+} from "../convoy.js";
+
+const MODOS = {
+  libre: ["Libre", "Cualquiera puede tomar, enviar o repartir sin pedir permiso. Todos reciben un aviso de quién tomó qué."],
+  aprobacion: ["Con aprobación", "Para tomar, enviar o repartir del convoy, otro jugador tiene que aprobarlo (basta con uno). Dejar cosas en el convoy no necesita aprobación."]
+};
+const GRUPOS_SRD = [["armas", "Armas"], ["armaduras", "Armaduras"], ["paquetes", "Paquetes"], ["herramientas", "Herramientas"], ["objetos", "Otros"]];
+
+export const nombreObjeto = (srd, o) => srd.objetos[o.id]?.nombre || o.nombre || o.id;
+const personaje = (h) => ({ sid: h.id, uid: h.ownerUid, nombre: h.name || "Sin nombre" });
+
+function fechaHora(ts) {
+  const d = ts?.toDate ? ts.toDate() : null;
+  return d ? d.toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+}
+
+// Fills `contenedor` with the convoy. `hojas`: the campaign's active sheets; `miHoja`: the player's own sheet (null for the DM).
+export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHoja = null, hojas = [] }) {
+  const [conv, listaEnvios, listaSol, movs] = await Promise.all([leerConvoy(cid), envios(cid), solicitudes(cid), movimientos(cid)]);
+  const rol = soyDm ? "dm" : "player";
+  const yoUid = estado.user.uid;
+  const grupo = hojas.map(personaje);
+  const yo = miHoja ? personaje(miHoja) : null;
+  const companeros = grupo.filter(p => p.sid !== yo?.sid);
+  const conAprobacion = conv.modo === "aprobacion" && !soyDm;
+  const { porRecibir, porAprobar } = pendientesPara(listaEnvios, listaSol, soyDm);
+  const pendientes = listaSol.filter(s => s.estado === "pendiente");
+  const misPendientes = pendientes.filter(s => s.deUid === yoUid);
+  const enCamino = listaEnvios.filter(e => e.estado === "por_recibir" && !porRecibir.includes(e));
+
+  // What pending requests hold back, so nobody else takes it meanwhile.
+  const reservado = { oro: 0, objetos: {} };
+  for (const s of pendientes) {
+    reservado.oro += s.oro || 0;
+    for (const o of s.objetos || []) reservado.objetos[o.id] = (reservado.objetos[o.id] || 0) + o.cantidad;
+  }
+  const libre = (o) => Math.max(0, o.cantidad - (reservado.objetos[o.id] || 0));
+  const oroLibre = Math.max(0, conv.contenido.oro - reservado.oro);
+  const opciones = (lista, vacia) => `${vacia ? `<option value="">${esc(vacia)}</option>` : ""}${lista.map(p => `<option value="${esc(p.sid)}">${esc(p.nombre)}</option>`).join("")}`;
+  const destinos = soyDm ? grupo : companeros;
+
+  const htmlCabeza = `
+    <section class="tarjeta convoy-cabeza">
+      <div class="convoy-titulo">
+        <h2>Convoy</h2>
+        <span class="estado ${conv.modo === "libre" ? "ok" : "pendiente"}">${esc(MODOS[conv.modo][0])}</span>
+      </div>
+      <div class="convoy-oro"><span>Oro del grupo</span><strong>${conv.contenido.oro} PO</strong>${reservado.oro ? `<small>${reservado.oro} PO reservados</small>` : ""}</div>
+      <p class="nota">${esc(MODOS[conv.modo][1])}</p>
+      ${soyDm ? `<div class="filtros" role="group" aria-label="Modo del convoy">
+          ${Object.entries(MODOS).map(([m, [t]]) => `<button class="filtro ${conv.modo === m ? "activo" : ""}" data-modo="${m}" aria-pressed="${conv.modo === m}">${esc(t)}</button>`).join("")}
+        </div>
+        <div class="acciones"><button id="abrir-recompensa" class="btn btn-primario">Dar recompensa</button></div>` : ""}
+    </section>`;
+
+  const htmlRecompensa = soyDm ? `
+    <section class="tarjeta" id="recompensa" hidden>
+      <h2>Dar recompensa</h2>
+      <form id="form-recompensa" class="formulario">
+        <label>Para <select name="destino">${opciones(grupo, "El convoy (todo el grupo)")}</select></label>
+        <label>Oro (PO) <input name="oro" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+        <fieldset class="recompensa-objetos">
+          <legend>Objetos</legend>
+          <div class="formulario en-linea">
+            <select name="srd" aria-label="Objeto del SRD"><option value="">— Equipo del SRD —</option>
+              ${GRUPOS_SRD.map(([g, t]) => `<optgroup label="${t}">${srd.equipo[g].map(x => `<option value="${x.id}">${esc(x.nombre)}</option>`).join("")}</optgroup>`).join("")}
+            </select>
+            <input name="cant_srd" type="number" min="1" value="1" aria-label="Cantidad" class="cantidad-corta">
+            <button type="button" id="agregar-srd" class="btn btn-chico">Añadir</button>
+          </div>
+          <div class="formulario en-linea">
+            <input name="propio" maxlength="60" placeholder="Objeto propio, ej. Amuleto de la luna" aria-label="Objeto propio">
+            <input name="cant_propio" type="number" min="1" value="1" aria-label="Cantidad" class="cantidad-corta">
+            <button type="button" id="agregar-propio" class="btn btn-chico">Añadir</button>
+          </div>
+          <input name="desc_propio" maxlength="300" placeholder="Descripción del objeto propio (opcional)" aria-label="Descripción del objeto propio">
+          <ul class="lista" id="lista-recompensa"></ul>
+        </fieldset>
+        <label>Nota (opcional) <textarea name="nota" rows="2" maxlength="300" placeholder="Ej. Del cofre del dragón"></textarea></label>
+        <div class="acciones">
+          <button class="btn btn-primario" type="submit">Entregar</button>
+          <button class="btn btn-fantasma" type="button" id="cerrar-recompensa">Cancelar</button>
+        </div>
+      </form>
+    </section>` : "";
+
+  const htmlPorRecibir = porRecibir.length ? `
+    <section class="tarjeta destacada">
+      <h2>Por recibir <span class="insignia">${porRecibir.length}</span></h2>
+      <ul class="lista">${porRecibir.map(e => `
+        <li><div><strong>${esc(e.deEtiqueta || e.deNombre)}</strong>
+          <small>${esc(textoObjetos(e.objetos, e.oro))}${e.paraNombre && companeros.some(p => p.sid === e.paraSheetId) ? ` · para ${esc(e.paraNombre)}` : ""}</small>
+          ${e.nota ? `<small>«${esc(e.nota)}»</small>` : ""}</div>
+          <div class="acciones">
+            <button class="btn btn-chico btn-primario" data-aceptar="${esc(e.id)}">Aceptar</button>
+            ${e.origen !== "devuelto" ? `<button class="btn btn-chico" data-rechazar="${esc(e.id)}">Rechazar</button>` : ""}
+          </div></li>`).join("")}
+      </ul>
+      ${porRecibir.length > 1 ? `<div class="acciones"><button id="aceptar-todo" class="btn">Aceptar todo</button></div>` : ""}
+    </section>` : "";
+
+  const htmlSolicitudes = pendientes.length ? `
+    <section class="tarjeta">
+      <h2>Esperan aprobación ${porAprobar.length ? `<span class="insignia">${porAprobar.length}</span>` : ""}</h2>
+      <ul class="lista">${pendientes.map(s => `
+        <li><div><strong>${esc(textoSolicitud(s))}</strong>${s.nota ? `<small>«${esc(s.nota)}»</small>` : ""}<small>${esc(fechaHora(s.creado))}</small></div>
+          <div class="acciones">${s.deUid === yoUid && !soyDm
+            ? `<span class="estado pendiente">Esperando</span><button class="btn btn-chico" data-cancelar="${esc(s.id)}">Cancelar</button>`
+            : `<button class="btn btn-chico btn-primario" data-aprobar="${esc(s.id)}">Aprobar</button><button class="btn btn-chico" data-rechazar-sol="${esc(s.id)}">Rechazar</button>`}
+          </div></li>`).join("")}
+      </ul>
+    </section>` : "";
+
+  const htmlObjetos = `
+    <section class="tarjeta">
+      <h2>Objetos</h2>
+      ${conv.contenido.objetos.length ? `<ul class="lista objetos-convoy">${conv.contenido.objetos.map(o => {
+        const n = libre(o);
+        return `<li data-id="${esc(o.id)}">
+          <div><strong>${esc(nombreObjeto(srd, o))}</strong>${o.cantidad > 1 ? ` <span class="cantidad">×${o.cantidad}</span>` : ""}
+            ${o.descripcion ? `<small>${esc(o.descripcion)}</small>` : ""}
+            ${reservado.objetos[o.id] ? `<small class="reservado">${reservado.objetos[o.id]} reservado${reservado.objetos[o.id] > 1 ? "s" : ""} (esperando aprobación)</small>` : ""}</div>
+          ${n ? `<div class="acciones">
+            ${n > 1 ? `<input type="number" class="cantidad-corta" data-cant min="1" max="${n}" value="1" aria-label="Cantidad">` : ""}
+            ${yo ? `<button class="btn btn-chico" data-tomar>${conAprobacion ? "Pedir" : "Tomar"}</button>` : ""}
+            ${destinos.length ? `<select data-destino aria-label="Enviar a">${opciones(destinos, soyDm ? "Dar a…" : "Enviar a…")}</select>
+              <button class="btn btn-chico" data-enviar>${soyDm ? "Dar" : "Enviar"}</button>` : ""}
+          </div>` : ""}
+        </li>`;
+      }).join("")}</ul>` : `<p class="nota">El convoy no tiene objetos. ${soyDm ? "Usa «Dar recompensa» para llenarlo." : "Aquí llegan las recompensas del DM y lo que el grupo deja."}</p>`}
+    </section>`;
+
+  const reparto = partes(oroLibre, grupo.length);
+  const htmlOro = `
+    <section class="tarjeta">
+      <h2>Oro</h2>
+      ${oroLibre ? `
+        <div class="formulario en-linea">
+          <input type="number" id="oro-cant" min="1" max="${oroLibre}" value="1" aria-label="Cantidad de oro" class="cantidad-corta">
+          ${yo ? `<button class="btn btn-chico" id="oro-tomar">${conAprobacion ? "Pedir" : "Tomar"}</button>` : ""}
+          ${destinos.length ? `<select id="oro-destino" aria-label="Enviar oro a">${opciones(destinos, soyDm ? "Dar a…" : "Enviar a…")}</select>
+            <button class="btn btn-chico" id="oro-enviar">${soyDm ? "Dar" : "Enviar"}</button>` : ""}
+        </div>
+        ${grupo.length > 1 ? `<details class="repartir">
+          <summary>Repartir a partes iguales</summary>
+          <div class="casillas">${grupo.map(p => `<label class="opcion"><input type="checkbox" name="reparto" value="${esc(p.sid)}" checked> ${esc(p.nombre)}</label>`).join("")}</div>
+          <p class="nota" id="vista-reparto">${reparto.cada} PO para cada uno${reparto.sobra ? `; ${reparto.sobra} PO se quedan en el convoy` : ""}.</p>
+          <button class="btn btn-primario" id="repartir">${conAprobacion ? "Pedir reparto" : "Repartir"}</button>
+        </details>` : ""}` : `<p class="nota">${conv.contenido.oro ? "Todo el oro está reservado por solicitudes pendientes." : "El convoy no tiene oro."}</p>`}
+    </section>`;
+
+  const misObjetos = (miHoja?.sheet?.inventario?.objetos || []).map((o, i) => ({ ...o, i })).filter(o => o.cantidad > 0);
+  const htmlMio = yo ? `
+    <section class="tarjeta">
+      <h2>Desde tu inventario</h2>
+      <p class="nota">Deja algo en el convoy o envíaselo a un compañero (tendrá que aceptarlo).</p>
+      <form id="form-mio" class="formulario">
+        <div class="formulario en-linea">
+          <select name="objeto" aria-label="Objeto"><option value="">— Objeto —</option>
+            ${misObjetos.map(o => `<option value="${o.i}">${esc(nombreObjeto(srd, o))}${o.cantidad > 1 ? ` (tienes ${o.cantidad})` : ""}</option>`).join("")}</select>
+          <input name="cantidad" type="number" min="1" value="1" aria-label="Cantidad" class="cantidad-corta">
+        </div>
+        <label>Oro (PO) <input name="oro" type="number" min="0" max="${miHoja.sheet.inventario?.oro || 0}" value="0"> <small>Tienes ${miHoja.sheet.inventario?.oro || 0} PO</small></label>
+        <label>Para <select name="destino"><option value="convoy">El convoy</option>${opciones(companeros)}</select></label>
+        <label>Nota (opcional) <input name="nota" maxlength="200"></label>
+        <button class="btn btn-primario" type="submit">Enviar</button>
+      </form>
+    </section>` : "";
+
+  const htmlInventarios = soyDm && hojas.length ? `
+    <section class="tarjeta">
+      <h2>Inventarios del grupo</h2>
+      <p class="nota">Como DM puedes mover cualquier cosa de un personaje al convoy.</p>
+      ${hojas.map(h => `<details class="inventario-pj" data-sid="${esc(h.id)}">
+        <summary><strong>${esc(h.name)}</strong> <small>${h.sheet.inventario?.oro || 0} PO · ${(h.sheet.inventario?.objetos || []).length} objeto${(h.sheet.inventario?.objetos || []).length === 1 ? "" : "s"}</small></summary>
+        <ul class="lista">${(h.sheet.inventario?.objetos || []).filter(o => o.cantidad > 0).map(o => `
+          <li data-id="${esc(o.id)}"><div><strong>${esc(nombreObjeto(srd, o))}</strong>${o.cantidad > 1 ? ` ×${o.cantidad}` : ""}</div>
+            <div class="acciones">${o.cantidad > 1 ? `<input type="number" class="cantidad-corta" data-cant min="1" max="${o.cantidad}" value="1" aria-label="Cantidad">` : ""}
+              <button class="btn btn-chico" data-al-convoy>Al convoy</button></div></li>`).join("")}
+          ${h.sheet.inventario?.oro ? `<li><div><strong>Oro</strong></div><div class="acciones">
+            <input type="number" class="cantidad-corta" data-cant-oro min="1" max="${h.sheet.inventario.oro}" value="1" aria-label="Cantidad de oro">
+            <button class="btn btn-chico" data-oro-al-convoy>Al convoy</button></div></li>` : ""}
+        </ul>
+      </details>`).join("")}
+    </section>` : "";
+
+  const htmlEnCamino = enCamino.length ? `
+    <section class="tarjeta">
+      <h2>En camino</h2>
+      <p class="nota">Enviado y esperando a que lo acepten.</p>
+      <ul class="lista">${enCamino.map(e => `<li><div><strong>${esc(e.paraNombre)}</strong><small>${esc(textoObjetos(e.objetos, e.oro))} · ${esc(e.deEtiqueta || e.deNombre)}</small></div></li>`).join("")}</ul>
+    </section>` : "";
+
+  const htmlHistorial = `
+    <section class="tarjeta">
+      <h2>Historial del convoy</h2>
+      ${movs.length ? `<ul class="lista historial">${movs.slice(0, 40).map(m => `
+        <li class="${m.deshecho ? "deshecho" : ""}"><div><strong>${esc(m.texto)}</strong>
+          ${m.nota ? `<small>«${esc(m.nota)}»</small>` : ""}
+          <small>${esc(m.porNombre || "")} · ${esc(fechaHora(m.creado))}</small></div>
+          <div class="acciones">${m.deshecho ? `<span class="estado">Deshecho</span>`
+            : soyDm && DESHACIBLES.includes(m.tipo) ? `<button class="btn btn-chico" data-deshacer="${esc(m.id)}">Deshacer</button>` : ""}</div>
+        </li>`).join("")}</ul>` : `<p class="nota">Aún no hay movimientos.</p>`}
+    </section>`;
+
+  contenedor.innerHTML = htmlCabeza + htmlRecompensa + htmlPorRecibir + htmlSolicitudes + htmlObjetos + htmlOro + htmlMio + htmlInventarios + htmlEnCamino + htmlHistorial;
+
+  // ---------- Live ----------
+  escuchar(doc(db, "campaigns", cid, "convoy", "estado"), () => refrescarVista(vista), (x) => x && { modo: x.modo, contenido: x.contenido });
+  escuchar(collection(db, "campaigns", cid, "envios"), () => refrescarVista(vista), (l) => l.map(x => [x.id, x.estado]));
+  escuchar(collection(db, "campaigns", cid, "solicitudes"), () => refrescarVista(vista), (l) => l.map(x => [x.id, x.estado]));
+  escuchar(collection(db, "campaigns", cid, "convoy", "estado", "movimientos"), () => refrescarVista(vista), (l) => l.map(x => [x.id, !!x.deshecho]));
+  if (miHoja) escuchar(doc(db, "campaigns", cid, "sheets", miHoja.id), () => refrescarVista(vista), (x) => x?.sheet?.inventario);
+
+  // ---------- Actions ----------
+  const hecho = (mensaje) => { toast(mensaje); estado.render(); };
+  const porSid = (sid) => grupo.find(p => p.sid === sid);
+  const cantidadDe = (raiz, max) => Math.max(1, Math.min(max, Math.floor(Number(raiz.querySelector("[data-cant]")?.value) || 1)));
+  const objetoConvoy = (id, n) => {
+    const o = conv.contenido.objetos.find(x => x.id === id);
+    return { id: o.id, nombre: nombreObjeto(srd, o), ...(o.descripcion ? { descripcion: o.descripcion } : {}), cantidad: n };
+  };
+  const memberUids = c.memberUids || [];
+
+  contenedor.querySelectorAll("[data-modo]").forEach(b => {
+    b.onclick = () => conCarga(b, async () => { await cambiarModo(cid, b.dataset.modo); hecho(`Modo del convoy: ${MODOS[b.dataset.modo][0]}`); });
+  });
+
+  // objects in the convoy
+  contenedor.querySelectorAll(".objetos-convoy li").forEach(li => {
+    const id = li.dataset.id;
+    const o = conv.contenido.objetos.find(x => x.id === id);
+    li.querySelector("[data-tomar]")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {
+      const objetos = [objetoConvoy(id, cantidadDe(li, libre(o)))];
+      if (conAprobacion) { await pedir(cid, { tipo: "tomar", miHoja: yo, objetos }, memberUids); return hecho("Pedido enviado. Falta que alguien lo apruebe."); }
+      await tomar(cid, yo, { objetos });
+      hecho(`Tomaste ${textoObjetos(objetos)}`);
+    }));
+    li.querySelector("[data-enviar]")?.addEventListener("click", (ev) => {
+      const para = porSid(li.querySelector("[data-destino]").value);
+      if (!para) return toast(soyDm ? "Elige a quién dárselo" : "Elige a quién enviarlo", "error");
+      conCarga(ev.currentTarget, async () => {
+        const objetos = [objetoConvoy(id, cantidadDe(li, libre(o)))];
+        if (soyDm) { await tomar(cid, para, { objetos }, "dm"); return hecho(`${para.nombre} recibió ${textoObjetos(objetos)}`); }
+        if (conAprobacion) { await pedir(cid, { tipo: "enviar", miHoja: yo, objetos, para }, memberUids); return hecho("Pedido enviado. Falta que alguien lo apruebe."); }
+        await enviar(cid, { desde: "convoy", para, objetos, quien: yo.nombre });
+        hecho(`Enviado a ${para.nombre}. Le falta aceptarlo.`);
+      });
+    });
+  });
+
+  // gold
+  const oroCant = () => Math.max(1, Math.min(oroLibre, Math.floor(Number(contenedor.querySelector("#oro-cant")?.value) || 1)));
+  contenedor.querySelector("#oro-tomar")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {
+    const oro = oroCant();
+    if (conAprobacion) { await pedir(cid, { tipo: "tomar", miHoja: yo, oro }, memberUids); return hecho("Pedido enviado. Falta que alguien lo apruebe."); }
+    await tomar(cid, yo, { oro });
+    hecho(`Tomaste ${oro} PO`);
+  }));
+  contenedor.querySelector("#oro-enviar")?.addEventListener("click", (ev) => {
+    const para = porSid(contenedor.querySelector("#oro-destino").value);
+    if (!para) return toast("Elige a quién", "error");
+    conCarga(ev.currentTarget, async () => {
+      const oro = oroCant();
+      if (soyDm) { await tomar(cid, para, { oro }, "dm"); return hecho(`${para.nombre} recibió ${oro} PO`); }
+      if (conAprobacion) { await pedir(cid, { tipo: "enviar", miHoja: yo, oro, para }, memberUids); return hecho("Pedido enviado. Falta que alguien lo apruebe."); }
+      await enviar(cid, { desde: "convoy", para, oro, quien: yo.nombre });
+      hecho(`Enviado a ${para.nombre}. Le falta aceptarlo.`);
+    });
+  });
+  const elegidosReparto = () => [...contenedor.querySelectorAll("input[name=reparto]:checked")].map(x => porSid(x.value));
+  contenedor.querySelectorAll("input[name=reparto]").forEach(x => x.addEventListener("change", () => {
+    const p = partes(oroLibre, elegidosReparto().length);
+    contenedor.querySelector("#vista-reparto").textContent = p.cada
+      ? `${p.cada} PO para cada uno${p.sobra ? `; ${p.sobra} PO se quedan en el convoy` : ""}.` : "Elige al menos a alguien (y que alcance el oro).";
+  }));
+  contenedor.querySelector("#repartir")?.addEventListener("click", (ev) => {
+    const elegidos = elegidosReparto();
+    const p = partes(oroLibre, elegidos.length);
+    if (!p.cada) return toast("No alcanza el oro para repartir entre tantos", "error");
+    conCarga(ev.currentTarget, async () => {
+      if (conAprobacion) { await pedir(cid, { tipo: "repartir", miHoja: yo, oro: p.total, destinos: elegidos }, memberUids); return hecho("Pedido enviado. Falta que alguien lo apruebe."); }
+      await repartir(cid, { destinos: elegidos, oro: oroLibre, miHoja: yo }, rol);
+      hecho(soyDm ? `Repartido: ${p.cada} PO para cada uno` : `Repartido: ${p.cada} PO para cada uno. Los demás tienen que aceptarlo.`);
+    });
+  });
+
+  // inbox
+  const envioPorId = (id) => porRecibir.find(e => e.id === id);
+  contenedor.querySelectorAll("[data-aceptar]").forEach(b => {
+    b.onclick = () => conCarga(b, async () => { await aceptarEnvio(cid, envioPorId(b.dataset.aceptar)); hecho("Recibido. Ya está en tu inventario."); });
+  });
+  contenedor.querySelectorAll("[data-rechazar]").forEach(b => {
+    b.onclick = () => conCarga(b, async () => { await rechazarEnvio(cid, envioPorId(b.dataset.rechazar)); hecho("Rechazado"); });
+  });
+  contenedor.querySelector("#aceptar-todo")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {
+    for (const e of porRecibir) await aceptarEnvio(cid, e);
+    hecho("Todo recibido");
+  }));
+
+  // requests
+  const solPorId = (id) => pendientes.find(s => s.id === id);
+  contenedor.querySelectorAll("[data-aprobar]").forEach(b => {
+    b.onclick = () => conCarga(b, async () => { await resolverSolicitud(cid, solPorId(b.dataset.aprobar), true, rol); hecho("Aprobado"); });
+  });
+  contenedor.querySelectorAll("[data-rechazar-sol]").forEach(b => {
+    b.onclick = () => conCarga(b, async () => { await resolverSolicitud(cid, solPorId(b.dataset.rechazarSol), false, rol); hecho("Solicitud rechazada"); });
+  });
+  contenedor.querySelectorAll("[data-cancelar]").forEach(b => {
+    b.onclick = () => conCarga(b, async () => { await cancelarSolicitud(cid, misPendientes.find(s => s.id === b.dataset.cancelar)); hecho("Solicitud cancelada"); });
+  });
+
+  // from my inventory
+  const formMio = contenedor.querySelector("#form-mio");
+  formMio?.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const d = new FormData(formMio);
+    const inv = miHoja.sheet.inventario;
+    const o = d.get("objeto") === "" ? null : inv.objetos[Number(d.get("objeto"))];
+    const objetos = o ? [{ id: o.id, nombre: nombreObjeto(srd, o), ...(o.descripcion ? { descripcion: o.descripcion } : {}),
+      cantidad: Math.max(1, Math.min(o.cantidad, Math.floor(Number(d.get("cantidad")) || 1))) }] : [];
+    const oro = Math.max(0, Math.min(inv.oro || 0, Math.floor(Number(d.get("oro")) || 0)));
+    if (!objetos.length && !oro) return toast("Elige un objeto u oro", "error");
+    const destino = d.get("destino");
+    conCarga(formMio.querySelector("button[type=submit]"), async () => {
+      if (destino === "convoy") { await depositar(cid, yo, { objetos, oro }); return hecho("Lo dejaste en el convoy"); }
+      const para = porSid(destino);
+      await enviar(cid, { desde: yo, para, objetos, oro, nota: d.get("nota").trim() });
+      hecho(`Enviado a ${para.nombre}. Le falta aceptarlo.`);
+    });
+  });
+
+  // DM: party inventories → convoy
+  contenedor.querySelectorAll(".inventario-pj").forEach(det => {
+    const h = hojas.find(x => x.id === det.dataset.sid);
+    det.querySelectorAll("li[data-id]").forEach(li => {
+      li.querySelector("[data-al-convoy]").onclick = (ev) => conCarga(ev.currentTarget, async () => {
+        const o = h.sheet.inventario.objetos.find(x => x.id === li.dataset.id);
+        const objetos = [{ id: o.id, nombre: nombreObjeto(srd, o), ...(o.descripcion ? { descripcion: o.descripcion } : {}), cantidad: cantidadDe(li, o.cantidad) }];
+        await moverAlConvoy(cid, personaje(h), { objetos });
+        hecho("Movido al convoy");
+      });
+    });
+    det.querySelector("[data-oro-al-convoy]")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {
+      const oro = Math.max(1, Math.min(h.sheet.inventario.oro, Math.floor(Number(det.querySelector("[data-cant-oro]").value) || 1)));
+      await moverAlConvoy(cid, personaje(h), { oro });
+      hecho("Oro movido al convoy");
+    }));
+  });
+
+  // DM: undo
+  contenedor.querySelectorAll("[data-deshacer]").forEach(b => {
+    b.onclick = () => {
+      const m = movs.find(x => x.id === b.dataset.deshacer);
+      if (!confirm(`¿Deshacer «${m.texto}»? Todo vuelve a donde estaba.`)) return;
+      conCarga(b, async () => { await deshacer(cid, m); hecho("Movimiento deshecho"); });
+    };
+  });
+
+  if (soyDm) activarRecompensa(contenedor, cid, srd, grupo, hecho);
+}
+
+// DM reward form: the list of objects lives here until "Entregar".
+function activarRecompensa(contenedor, cid, srd, grupo, hecho) {
+  const panel = contenedor.querySelector("#recompensa");
+  const form = contenedor.querySelector("#form-recompensa");
+  const lista = [];
+  const pintar = () => {
+    contenedor.querySelector("#lista-recompensa").innerHTML = lista.map((o, i) => `
+      <li><div><strong>${esc(o.nombre)}</strong>${o.cantidad > 1 ? ` ×${o.cantidad}` : ""}${o.descripcion ? `<small>${esc(o.descripcion)}</small>` : ""}</div>
+        <button type="button" class="btn btn-chico btn-peligro" data-quitar-rec="${i}" aria-label="Quitar ${esc(o.nombre)}">Quitar</button></li>`).join("");
+    contenedor.querySelectorAll("[data-quitar-rec]").forEach(b => { b.onclick = () => { lista.splice(Number(b.dataset.quitarRec), 1); pintar(); }; });
+  };
+  const agregar = (o) => {
+    const ya = lista.find(x => x.id === o.id);
+    if (ya) ya.cantidad += o.cantidad; else lista.push(o);
+    pintar();
+  };
+  contenedor.querySelector("#abrir-recompensa").onclick = () => { panel.hidden = false; panel.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  contenedor.querySelector("#cerrar-recompensa").onclick = () => { panel.hidden = true; };
+  contenedor.querySelector("#agregar-srd").onclick = () => {
+    const id = form.srd.value;
+    if (!id) return toast("Elige un objeto del SRD", "error");
+    agregar({ id, nombre: srd.objetos[id]?.nombre || id, cantidad: Math.max(1, Number(form.cant_srd.value) || 1) });
+    form.srd.value = ""; form.cant_srd.value = "1";
+  };
+  contenedor.querySelector("#agregar-propio").onclick = () => {
+    const nombre = form.propio.value.trim();
+    if (!nombre) return toast("Escribe el nombre del objeto", "error");
+    const descripcion = form.desc_propio.value.trim();
+    agregar({ id: nuevoIdPropio(), nombre, ...(descripcion ? { descripcion } : {}), cantidad: Math.max(1, Number(form.cant_propio.value) || 1) });
+    form.propio.value = ""; form.desc_propio.value = ""; form.cant_propio.value = "1";
+  };
+  form.onsubmit = (ev) => {
+    ev.preventDefault();
+    const oro = Math.max(0, Math.floor(Number(form.oro.value) || 0));
+    if (!oro && !lista.length) return toast("Añade oro u objetos a la recompensa", "error");
+    const destino = grupo.find(p => p.sid === form.destino.value) || null;
+    conCarga(form.querySelector("button[type=submit]"), async () => {
+      await darRecompensa(cid, { destino, objetos: lista, oro, nota: form.nota.value.trim() });
+      hecho(`Recompensa entregada a ${destino ? destino.nombre : "el convoy"}`);
+    });
+  };
+}

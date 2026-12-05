@@ -12,7 +12,8 @@ import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js";
 import { db, doc, collection } from "../firebase.js";
 import { escuchar, refrescarVista } from "../vivo.js";
 import { misAvisos, sinLeer, enviarAviso } from "../avisos.js";
-import { htmlBarra, pestanasDM, vigilarAvisos, htmlAvisos, htmlTarjetasGrupo } from "./campana.js";
+import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar } from "./campana.js";
+import { montarConvoy } from "./convoy.js";
 
 export async function vistaInicioDM(vista) {
   cargando(vista, "Cargando tus campañas…");
@@ -98,6 +99,7 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
   escuchar(collection(db, "campaigns", id, "sheets"), () => refrescarVista(vista), (l) => l.map(s => [s.id, s.status, s.sheet]));
   if (seccion === "avisos") escuchar(collection(db, "campaigns", id, "avisos"), () => refrescarVista(vista), (l) => l.map(a => a.id));
   else vigilarAvisos(vista, id, true);
+  vigilarConvoy(vista, id, true);
 
   const miembros = Object.entries(c.members || {})
     .map(([uid, m]) => ({ uid, ...m }))
@@ -181,7 +183,8 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
           <button class="btn btn-primario" type="submit">Enviar a todos</button>
         </form>
       </section>
-      <section class="tarjeta"><h2>Avisos</h2>${await htmlAvisos(id, avisos)}</section>`,
+      <section class="tarjeta"><h2>Avisos</h2>${await htmlAvisos(id, avisos, { convoyHref: `#/dm/c/${id}/convoy`, porAprobar: await aprobables(id, true) })}</section>`,
+    convoy: () => `<div id="convoy"></div>`,
     campana: () => `
       <section class="tarjeta">
         <h2>Datos de la campaña</h2>
@@ -193,6 +196,8 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
       </section>`
   };
   vista.innerHTML = `${cabecera}<div class="con-barra">${await (SECCIONES[seccion] || SECCIONES.grupo)()}</div>${barra}`;
+  if (seccion === "convoy") await montarConvoy(vista, vista.querySelector("#convoy"), { cid: id, c, srd, soyDm: true, hojas: activas });
+  if (seccion === "avisos") activarAprobar(vista, id, true);
 
   // Edit name and description
   const formEditar = vista.querySelector("#form-editar");
@@ -409,6 +414,7 @@ export async function vistaHojaDM(vista, cid, sid) {
     <div class="con-barra"></div>
     ${htmlBarra(pestanasDM(cid, sinLeer(avisos).length, pendientes.length), pendiente ? "jugadores" : "grupo")}`;
   vigilarAvisos(vista, cid, true);
+  vigilarConvoy(vista, cid, true);
   const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, async (hoja) => { await guardarDM(hoja, "edit"); return guardada; }, toast);
 
   const solicitudId = `pj_${sid}`;

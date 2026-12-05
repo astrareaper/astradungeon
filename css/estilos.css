@@ -447,3 +447,26 @@ a.tarjeta-pj:hover { border-color: var(--acento); }
 /* ---------- Notices ---------- */
 .avisos-lista li.nuevo { border-left: 3px solid var(--acento); padding-left: .7rem; }
 .avisos-lista p { margin: .2rem 0; color: var(--suave); }
+
+/* ---------- Convoy ---------- */
+.convoy-titulo { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.convoy-titulo h2 { margin: 0; }
+.convoy-oro { display: grid; justify-items: center; gap: .1rem; margin: .8rem 0 .4rem; padding: .7rem; border-radius: 12px;
+  background: var(--acento-fondo); border: 1px solid var(--borde-fuerte); }
+.convoy-oro span { font-size: .72rem; color: var(--tenue); text-transform: uppercase; letter-spacing: .05em; }
+.convoy-oro strong { font: 700 1.8rem/1.1 var(--fuente-encabezado); color: var(--acento); }
+.convoy-oro small { color: var(--aviso); font-size: .78rem; }
+input.cantidad-corta { width: 4.2rem; flex: 0 0 4.2rem !important; text-align: center; }
+.lista .acciones select { width: auto; max-width: 11rem; }
+.lista .acciones input.cantidad-corta { padding: .3rem; }
+.reservado { color: var(--aviso) !important; }
+.lista li.deshecho strong { color: var(--tenue); text-decoration: line-through; }
+.recompensa-objetos { border: 1px solid var(--borde); border-radius: 10px; padding: .7rem; display: grid; gap: .6rem; margin: 0; }
+.recompensa-objetos legend { font-weight: 600; font-size: .92rem; padding: 0 .3rem; }
+.repartir { margin-top: .9rem; }
+.repartir > summary { cursor: pointer; color: var(--acento); }
+.repartir .casillas { margin: .6rem 0; }
+.inventario-pj { border-top: 1px solid var(--borde); padding: .5rem 0; }
+.inventario-pj > summary { cursor: pointer; }
+.inventario-pj > summary small { color: var(--tenue); }
+.avisos-lista .acciones { margin-top: 0; }

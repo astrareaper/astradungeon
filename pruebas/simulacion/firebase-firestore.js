@@ -1,5 +1,5 @@
 // In-memory stand-in for Firestore (tests only). Security rules are NOT enforced here,
-// except the campaign-sheet history rule (see updateDoc).
+// except the campaign-sheet history rule (see updateDoc) and the convoy movement rule (see setDoc).
 const datos = (window.__db = window.__db || new Map());
 let n = 0;
 const nuevoId = () => "id" + (++n) + Math.random().toString(36).slice(2, 6);
@@ -35,10 +35,22 @@ function aplicar(obj, campos) {
     else o[ult] = resolver(v);
   }
 }
+const canon = (v) => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(c => [c, x[c]])) : x);
 const snap = (ref) => ({ id: ref.id, exists: () => datos.has(ref.path), data: () => datos.has(ref.path) ? copia(datos.get(ref.path)) : undefined });
 export async function getDoc(ref) { return snap(ref); }
-export async function setDoc(ref, d) { datos.set(ref.path, resolver(clon(d))); }
-const canon = (v) => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(c => [c, x[c]])) : x);
+export async function setDoc(ref, d) {
+  // Same check as the convoy rule: a changed "contenido" needs a movement by the same person whose
+  // "antes"/"despues" match exactly what is stored and what is being stored.
+  if (/^campaigns\/[^/]+\/convoy\/estado$/.test(ref.path) && "contenido" in d) {
+    const antes = datos.get(ref.path)?.contenido || { oro: 0, objetos: [] };
+    if (canon(antes) !== canon(d.contenido)) {
+      const m = datos.get(`${ref.path}/movimientos/${d.ultimoMovimiento}`);
+      if (!m || canon(m.antes) !== canon(antes) || canon(m.despues) !== canon(d.contenido))
+        throw Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
+    }
+  }
+  datos.set(ref.path, resolver(clon(d)));
+}
 export async function updateDoc(ref, d) {
   if (!datos.has(ref.path)) throw Object.assign(new Error("no existe " + ref.path), { code: "not-found" });
   const o = datos.get(ref.path);
