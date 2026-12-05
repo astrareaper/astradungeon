@@ -177,7 +177,10 @@ with sync_playwright() as p:
     pag.goto(URL + "#/dm"); pag.locator("a.campana").first.click(); pag.wait_for_selector("[data-subir]")
     for _ in range(2):
         pag.locator("[data-subir]").first.click(); pag.wait_for_timeout(900)
-    pag.goto(personaje_url); pag.click(".lista li[data-cid] a"); pag.wait_for_selector(".aviso-subida")
+    pag.goto(URL + "#/jugador"); pag.wait_for_selector("a.tarjeta.campana")
+    if "Mejoras de nivel pendientes" not in pag.inner_text("a.tarjeta.campana >> nth=0"): errores.append("no pending badge on the player home")
+    pag.goto(personaje_url); pag.wait_for_selector(".aviso-subida a")  # notice on the personal copy page
+    pag.click(".aviso-subida a"); pag.wait_for_selector("[data-abrir-subida]")
     aviso = pag.inner_text(".aviso-subida")
     if "nivel 3" not in aviso: errores.append("level-up banner: " + aviso)
     pag.click("[data-abrir-subida]"); pag.wait_for_selector(".subida")

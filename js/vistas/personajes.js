@@ -3,6 +3,7 @@ import { cargarSrd } from "../srd.js";
 import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana } from "../personajes.js";
 import { misCampanasJugador } from "../datos.js";
 import { montarHojaJugable } from "./hoja.js";
+import { nivelesPendientes } from "../subida.js";
 import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js";
 import { estado } from "../estado.js";
 import { db, doc } from "../firebase.js";
@@ -23,12 +24,19 @@ export async function vistaPersonaje(vista, id) {
   }
   // Live: the DM approving or rejecting a campaign copy updates the status here.
   for (const c of p.campaigns || []) {
-    escuchar(doc(db, "campaigns", c.campaignId, "sheets", c.sheetId), () => refrescarVista(vista), (x) => x?.status ?? null);
+    escuchar(doc(db, "campaigns", c.campaignId, "sheets", c.sheetId), () => refrescarVista(vista),
+      (x) => [x?.status ?? null, x?.sheet?.identidad?.nivel ?? null, JSON.stringify(x?.sheet?.elecciones?.porNivel || {})]);
   }
   const disponibles = campanas.filter(c => !(p.campaigns || []).some(x => x.campaignId === c.id));
 
+  // Campaign sheets the DM levelled up that still have choices to make (the assistant lives on the campaign sheet).
+  const conSubida = enCampanas.filter(c => c.status === "activo" && c.sheet).map(c => ({ ...c, pend: nivelesPendientes(srd, c.sheet) })).filter(c => c.pend.length);
   vista.innerHTML = `
     <a href="#/jugador" class="migas">← Mis personajes</a>
+    ${conSubida.map(c => `<section class="tarjeta aviso-subida">
+      <p><strong>¡Subiste de nivel en ${esc(c.campaignName)}!</strong> Tienes elecciones pendientes del nivel ${c.pend.join(", ")}.</p>
+      <a class="btn btn-primario" href="#/jugador/c/${esc(c.campaignId)}/h/${esc(c.sheetId)}">Elegir mejoras</a>
+    </section>`).join("")}
     ${enCampanas.some(c => c.status === "activo") ? `<p class="nota">En una campaña juega con la hoja de esa campaña: ${enCampanas.filter(c => c.status === "activo").map(c => `<a href="#/jugador/c/${esc(c.campaignId)}/h/${esc(c.sheetId)}">${esc(c.campaignName)}</a>`).join(", ")}. Esta es tu copia personal.</p>` : ""}
     <div id="hoja"></div>
     <section class="tarjeta">

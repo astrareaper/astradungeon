@@ -3,7 +3,8 @@ import { estado, tienePerfil } from "../estado.js";
 import {
   misCampanasJugador, misSolicitudes, leerInvitacion, enviarSolicitud, salirDeCampana, cambiarPerfil
 } from "../datos.js";
-import { misPersonajes } from "../personajes.js";
+import { misPersonajes, estadoEnCampanas } from "../personajes.js";
+import { nivelesPendientes } from "../subida.js";
 import { db, doc, collection, query, where } from "../firebase.js";
 import { escuchar, refrescarVista } from "../vivo.js";
 import { cargarSrd } from "../srd.js";
@@ -21,6 +22,9 @@ export async function vistaInicioJugador(vista) {
   let campanas, solicitudes, personajes, srd;
   try {
     [campanas, solicitudes, personajes, srd] = await Promise.all([misCampanasJugador(), misSolicitudes(), misPersonajes(), cargarSrd()]);
+    // Campaign copies: their level and whether a level-up still has choices to make.
+    const copias = await Promise.all(personajes.map(p => estadoEnCampanas(p)));
+    personajes = personajes.map((p, i) => ({ ...p, copias: copias[i].filter(c => c.status === "activo" && c.sheet) }));
   } catch (e) {
     vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p>`;
     return;
@@ -46,7 +50,11 @@ export async function vistaInicioJugador(vista) {
         return `<a class="tarjeta campana" href="#/jugador/p/${esc(p.id)}">
           <h3>${esc(h.historia.nombre || "Sin nombre")}</h3>
           <p>${esc(especie?.nombre || "")} · ${esc(clase?.nombre || "")} ${h.identidad.nivel}</p>
-          <div class="meta"><span>${p.campaigns?.length ? `${esc(p.campaigns.map(c => c.campaignName).join(", "))}` : "Sin campaña"}</span></div>
+          <div class="meta"><span>${p.campaigns?.length ? esc(p.campaigns.map(c => {
+            const copia = p.copias.find(x => x.campaignId === c.campaignId);
+            return copia ? `${c.campaignName} (nivel ${copia.sheet.identidad.nivel})` : c.campaignName;
+          }).join(", ")) : "Sin campaña"}</span></div>
+          ${p.copias.some(c => nivelesPendientes(srd, c.sheet).length) ? `<span class="estado pendiente">Mejoras de nivel pendientes</span>` : ""}
         </a>`;
       }).join("")}</div>` : `<p>Aún no tienes personajes. El creador te guía paso a paso, aunque sea tu primera vez jugando.</p>`}
     </section>

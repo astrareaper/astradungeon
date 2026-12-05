@@ -91,7 +91,7 @@ export async function estadoEnCampanas(personaje) {
   return Promise.all((personaje.campaigns || []).map(async c => {
     try {
       const s = await getDoc(doc(db, "campaigns", c.campaignId, "sheets", c.sheetId));
-      return { ...c, status: s.exists() ? s.data().status : "desconocido" };
+      return { ...c, status: s.exists() ? s.data().status : "desconocido", sheet: s.exists() ? s.data().sheet : null };
     } catch {
       return { ...c, status: "desconocido" };
     }
