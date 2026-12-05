@@ -132,4 +132,7 @@ Product decisions, user flows, data model and visual identity live in the claude
 
 ## Working conventions
 - Commit to `main` and push only when the owner agrees; GitHub Pages deploys in ~1 minute (hard refresh to see it).
+- **Before every push run `python3 herramientas/versionar.py`**: it stamps `?v=<date>` on every relative import, on
+  `index.html` (css, app.js) and on the SRD JSON fetch, so browsers don't mix cached old modules with new ones.
+  New relative imports must use the same form (`from "./x.js?v=…"`); the script rewrites them all consistently.
 - After a session that changes status or decisions, update the project doc `plan-y-pendientes.md`.

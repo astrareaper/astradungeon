@@ -1,20 +1,20 @@
 // DM profile: campaign list, create campaign, campaign detail (invite code, requests, players).
-import { estado } from "../estado.js";
+import { estado } from "../estado.js?v=202612050317";
 import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, editarReglas, nuevoCodigo, desactivarCodigo,
   enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana
-} from "../datos.js";
-import { hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl } from "../personajes.js";
-import { cargarSrd } from "../srd.js";
-import { calcular, conSigno, CARS } from "../reglas.js";
-import { montarHojaJugable, descansar } from "./hoja.js";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js";
-import { db, doc, collection } from "../firebase.js";
-import { escuchar, refrescarVista } from "../vivo.js";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js";
-import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar } from "./campana.js";
-import { montarConvoy } from "./convoy.js";
-import { configurarAlmacen, leerConvoy } from "../convoy.js";
+} from "../datos.js?v=202612050317";
+import { hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl } from "../personajes.js?v=202612050317";
+import { cargarSrd } from "../srd.js?v=202612050317";
+import { calcular, conSigno, CARS } from "../reglas.js?v=202612050317";
+import { montarHojaJugable, descansar } from "./hoja.js?v=202612050317";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612050317";
+import { db, doc, collection } from "../firebase.js?v=202612050317";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612050317";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612050317";
+import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar } from "./campana.js?v=202612050317";
+import { montarConvoy } from "./convoy.js?v=202612050317";
+import { configurarAlmacen, leerConvoy } from "../convoy.js?v=202612050317";
 
 // Campaign rules form fields (creation and the Campaña tab): carrying weight, coin weight, convoy capacities.
 const CARGA = [["libre", "Sin límite (casual): no se cuenta el peso"], ["srd", "Reglas del SRD: capacidad FUE × 15; si te pasas, velocidad 5 pies"],

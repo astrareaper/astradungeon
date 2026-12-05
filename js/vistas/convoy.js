@@ -1,18 +1,18 @@
 // Convoy section of the campaign space (players and DM): the party's storages (the convoy, always open, and the ones the
 // DM creates: bank, house…, opened and closed by the DM), inbox "Por recibir", requests waiting for approval,
 // trade, DM rewards and undo, and each storage's history.
-import { esc, toast, conCarga } from "../ui.js";
-import { estado } from "../estado.js";
-import { db, doc, collection } from "../firebase.js";
-import { escuchar, refrescarVista } from "../vivo.js";
-import { opcionesEquipo, nombreDeObjeto, esConsumible } from "./hoja.js";
-import { pesoObjeto } from "../reglas.js";
+import { esc, toast, conCarga } from "../ui.js?v=202612050317";
+import { estado } from "../estado.js?v=202612050317";
+import { db, doc, collection } from "../firebase.js?v=202612050317";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612050317";
+import { opcionesEquipo, nombreDeObjeto, esConsumible } from "./hoja.js?v=202612050317";
+import { pesoObjeto } from "../reglas.js?v=202612050317";
 import {
   almacenes as listaAlmacenes, crearAlmacen, configurarAlmacen, moverEntreAlmacenes, envios, solicitudes, movimientos, pendientesPara, textoObjetos, textoSolicitud, partes, nuevoIdPropio, DESHACIBLES,
   cambiarModo, darRecompensa, moverAlConvoy, deshacer, tomar, depositar, enviar, repartir,
   aceptarEnvio, rechazarEnvio, pedir, cancelarSolicitud, resolverSolicitud,
   tratos, precioSugerido, textoSugerido, responderVenta, ofrecerCompra, aceptarTrato, cerrarTrato
-} from "../convoy.js";
+} from "../convoy.js?v=202612050317";
 
 const MODOS = {
   libre: ["Libre", "Cualquiera puede tomar, enviar o repartir sin pedir permiso. Todos reciben un aviso de quién tomó qué."],

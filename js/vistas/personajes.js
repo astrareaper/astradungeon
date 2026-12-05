@@ -1,17 +1,17 @@
 // Player: character detail page (sheet + actions: send to campaign, copy, delete).
-import { cargarSrd } from "../srd.js";
-import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana } from "../personajes.js";
-import { misCampanasJugador, leerCampana } from "../datos.js";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js";
-import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar } from "./campana.js";
-import { montarConvoy } from "./convoy.js";
-import { tratos, pedirVenta } from "../convoy.js";
-import { montarHojaJugable } from "./hoja.js";
-import { nivelesPendientes } from "../subida.js";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js";
-import { estado } from "../estado.js";
-import { db, doc, collection } from "../firebase.js";
-import { escuchar, refrescarVista } from "../vivo.js";
+import { cargarSrd } from "../srd.js?v=202612050317";
+import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana } from "../personajes.js?v=202612050317";
+import { misCampanasJugador, leerCampana } from "../datos.js?v=202612050317";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612050317";
+import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar } from "./campana.js?v=202612050317";
+import { montarConvoy } from "./convoy.js?v=202612050317";
+import { tratos, pedirVenta } from "../convoy.js?v=202612050317";
+import { montarHojaJugable } from "./hoja.js?v=202612050317";
+import { nivelesPendientes } from "../subida.js?v=202612050317";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612050317";
+import { estado } from "../estado.js?v=202612050317";
+import { db, doc, collection } from "../firebase.js?v=202612050317";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612050317";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
 
