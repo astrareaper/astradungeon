@@ -1,16 +1,17 @@
 // Player profile: home (characters placeholder, my campaigns, join with code, my requests) and the join page.
-import { estado, tienePerfil } from "../estado.js?v=202612050425";
+import { estado, tienePerfil } from "../estado.js?v=202612051205";
 import {
   misCampanasJugador, misSolicitudes, leerInvitacion, enviarSolicitud, salirDeCampana, cambiarPerfil
-} from "../datos.js?v=202612050425";
-import { misPersonajes, estadoEnCampanas } from "../personajes.js?v=202612050425";
-import { nivelesPendientes } from "../subida.js?v=202612050425";
-import { calcular } from "../reglas.js?v=202612050425";
-import { misAvisos, sinLeer } from "../avisos.js?v=202612050425";
-import { db, doc, collection, query, where } from "../firebase.js?v=202612050425";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612050425";
-import { cargarSrd } from "../srd.js?v=202612050425";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612050425";
+} from "../datos.js?v=202612051205";
+import { misPersonajes, estadoEnCampanas, hojasAsignadasA, misEntregas, aceptarEntrega, rechazarEntrega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612051205";
+import { ultimosPj } from "./campana.js?v=202612051205";
+import { nivelesPendientes } from "../subida.js?v=202612051205";
+import { calcular } from "../reglas.js?v=202612051205";
+import { misAvisos, sinLeer } from "../avisos.js?v=202612051205";
+import { db, doc, collection, query, where } from "../firebase.js?v=202612051205";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612051205";
+import { cargarSrd } from "../srd.js?v=202612051205";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612051205";
 
 const ESTADOS = {
   pendiente: { texto: "Pendiente", clase: "pendiente" },
@@ -21,7 +22,7 @@ const ESTADOS = {
 
 export async function vistaInicioJugador(vista) {
   cargando(vista);
-  let campanas, solicitudes, personajes, srd, noLeidos = {};
+  let campanas, solicitudes, personajes, srd, noLeidos = {}, asignadas = [], entregas = [];
   try {
     [campanas, solicitudes, personajes, srd] = await Promise.all([misCampanasJugador(), misSolicitudes(), misPersonajes(), cargarSrd()]);
     // Campaign copies (with their sheet) and the unread notices of each campaign.
@@ -29,6 +30,14 @@ export async function vistaInicioJugador(vista) {
     personajes = personajes.map((p, i) => ({ ...p, copias: copias[i] }));
     const avisos = await Promise.all(campanas.map(c => misAvisos(c.id, false).catch(() => [])));
     noLeidos = Object.fromEntries(campanas.map((c, i) => [c.id, sinLeer(avisos[i]).length]));
+    // Characters I play without owning them (loans, companions) and PNJ the DM offers me for good.
+    const [porCampana, ofertas] = await Promise.all([
+      Promise.all(campanas.map(c => hojasAsignadasA(c.id).catch(() => []))),
+      Promise.all(campanas.map(c => misEntregas(c.id).catch(() => [])))]);
+    const conCompanero = await Promise.all(campanas.map((c, i) => porCampana[i].some(h => h.asignacion === "acompanante") ? hojasDeCampana(c.id).catch(() => []) : []));
+    asignadas = campanas.flatMap((c, i) => porCampana[i].filter(h => h.status === "activo")
+      .map(h => ({ ...h, campaignId: c.id, campaignName: c.name, etiqueta: textoAsignacion(h, conCompanero[i]) })));
+    entregas = campanas.flatMap((c, i) => ofertas[i].map(e => ({ ...e, campana: c })));
   } catch (e) {
     vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p>`;
     return;
@@ -46,6 +55,9 @@ export async function vistaInicioJugador(vista) {
   }
   for (const c of campanas) {
     escuchar(collection(db, "campaigns", c.id, "avisos"), () => refrescarVista(vista), (l) => l.map(a => [a.id, (a.leidoPor || []).length]));
+    // a loan or a companion given or taken back
+    escuchar(query(collection(db, "campaigns", c.id, "sheets"), where("jugadorUid", "==", estado.user.uid)), () => refrescarVista(vista),
+      (l) => l.map(h => [h.id, h.status, h.asignacion]));
   }
   const idsMiembro = new Set(campanas.map(c => c.id));
   const visibles = solicitudes.filter(s => !(s.status === "aprobada" && (s.type === "nuevo_personaje" || idsMiembro.has(s.campaignId))));
@@ -56,7 +68,11 @@ export async function vistaInicioJugador(vista) {
         <h2>Mis personajes</h2>
         <a href="#/jugador/crear" class="btn btn-primario">+ Crear personaje</a>
       </header>
-      ${personajes.length ? htmlCuadricula(srd, personajes, noLeidos) : `<p>Aún no tienes personajes. El creador te guía paso a paso, aunque sea tu primera vez jugando.</p>`}
+      ${entregas.length ? `<div class="ofertas-pj">${entregas.map(e => `<section class="franja-asignacion" data-entrega="${esc(e.campana.id)}/${esc(e.id)}">
+        <p><strong>El DM de ${esc(e.campana.name)} te ofrece a ${esc(e.nombrePj)}</strong><br><small>Si aceptas, será tu personaje: tu Principal en esa campaña y un original nuevo en Mis personajes.</small></p>
+        <div class="acciones"><button class="btn btn-chico btn-primario" data-aceptar-entrega>Aceptar</button><button class="btn btn-chico" data-rechazar-entrega>Rechazar</button></div>
+      </section>`).join("")}</div>` : ""}
+      ${personajes.length || asignadas.length ? htmlCuadricula(srd, personajes, noLeidos, asignadas, campanas) : `<p>Aún no tienes personajes. El creador te guía paso a paso, aunque sea tu primera vez jugando.</p>`}
     </section>
 
     <div class="columnas">
@@ -95,6 +111,20 @@ export async function vistaInicioJugador(vista) {
     </div>`;
 
   activarFiltros(vista);
+  vista.querySelectorAll("[data-entrega]").forEach(el => {
+    const [cid, eid] = el.dataset.entrega.split("/");
+    const e = entregas.find(x => x.campana.id === cid && x.id === eid);
+    el.querySelector("[data-aceptar-entrega]").onclick = (ev) => conCarga(ev.currentTarget, async () => {
+      await aceptarEntrega(e.campana, e);
+      toast(`${e.nombrePj} ahora es tuyo`);
+      location.hash = `#/jugador/c/${cid}/h/${e.sheetId}`;
+    });
+    el.querySelector("[data-rechazar-entrega]").onclick = (ev) => conCarga(ev.currentTarget, async () => {
+      await rechazarEntrega(cid, e);
+      toast("Oferta rechazada");
+      estado.render();
+    });
+  });
   const form = vista.querySelector("#form-codigo");
   form.onsubmit = (ev) => {
     ev.preventDefault();
@@ -170,47 +200,67 @@ const TIPOS_COPIA = {
   desconocido: { texto: "Campaña", clase: "etiqueta-personal", filtro: "campana" }
 };
 
-function htmlCuadricula(srd, personajes, noLeidos) {
-  const tarjetas = [];
+// Option B: sections per campaign (the one opened last first), then the personal originals; "Por personaje" groups the
+// copies under each character instead.
+function htmlCuadricula(srd, personajes, noLeidos, asignadas = [], campanas = []) {
+  const ultimos = ultimosPj();
+  const porCampana = new Map(); // cid -> { nombre, tarjetas: [{ sid, html, nombre }] }
+  const porPersonaje = [];
+  const seccion = (cid, nombre) => porCampana.get(cid) || porCampana.set(cid, { nombre, tarjetas: [] }).get(cid);
+  const avisosDe = (cid) => noLeidos[cid] || 0;
+  const extrasDe = (cid, hoja, jugable) => {
+    const pend = jugable ? nivelesPendientes(srd, hoja).length : 0;
+    const n = jugable ? avisosDe(cid) : 0;
+    return [pend ? `<span class="aviso-tarjeta pendiente">Mejoras de nivel pendientes</span>` : "",
+      n ? `<span class="aviso-tarjeta">${n} aviso${n === 1 ? "" : "s"} nuevo${n === 1 ? "" : "s"}</span>` : ""];
+  };
   const orden = [...personajes].sort((a, b) => (a.sheet.historia.nombre || "").localeCompare(b.sheet.historia.nombre || ""));
   for (const p of orden) {
     const nombre = p.sheet.historia.nombre || "Sin nombre";
-    tarjetas.push(`<p class="grupo-nombre" data-tipo="titulo">${esc(nombre)}</p>`);
+    const grupo = [];
     for (const c of p.copias) {
       const t = TIPOS_COPIA[c.status] || TIPOS_COPIA.desconocido;
       const hoja = c.sheet || p.sheet;
       const jugable = c.status === "activo" && c.sheet;
-      const pend = jugable ? nivelesPendientes(srd, c.sheet).length : 0;
-      const avisos = jugable ? noLeidos[c.campaignId] || 0 : 0;
-      tarjetas.push(tarjetaCopia(srd, {
-        href: jugable ? `#/jugador/c/${c.campaignId}/h/${c.sheetId}` : `#/jugador/p/${p.id}`,
-        etiqueta: t, nombre, hoja, lugar: c.campaignName,
-        extras: [
-          pend ? `<span class="aviso-tarjeta pendiente">Mejoras de nivel pendientes</span>` : "",
-          avisos ? `<span class="aviso-tarjeta">${avisos} aviso${avisos === 1 ? "" : "s"} nuevo${avisos === 1 ? "" : "s"}</span>` : ""
-        ]
-      }));
+      const datos = { href: jugable ? `#/jugador/c/${c.campaignId}/h/${c.sheetId}` : `#/jugador/p/${p.id}`, etiqueta: t, nombre, hoja,
+        extras: extrasDe(c.campaignId, hoja, jugable), reciente: ultimos[c.campaignId]?.sid === c.sheetId };
+      seccion(c.campaignId, c.campaignName).tarjetas.push({ nombre, html: tarjetaCopia(srd, { ...datos, lugar: "" }) });
+      grupo.push(tarjetaCopia(srd, { ...datos, lugar: c.campaignName }));
     }
     const n = p.copias.length;
-    tarjetas.push(tarjetaCopia(srd, {
-      href: `#/jugador/p/${p.id}`, etiqueta: { texto: "Personal", clase: "etiqueta-personal", filtro: "personal" },
-      nombre, hoja: p.sheet, lugar: n ? `Original · ${n} copia${n === 1 ? "" : "s"}` : "Original · sin campaña", extras: []
-    }));
+    const original = tarjetaCopia(srd, { href: `#/jugador/p/${p.id}`, etiqueta: { texto: "Personal", clase: "etiqueta-personal" },
+      nombre, hoja: p.sheet, lugar: n ? `Original · ${n} copia${n === 1 ? "" : "s"}` : "Original · sin campaña", extras: [] });
+    seccion("", "Personales").tarjetas.push({ nombre, html: original });
+    porPersonaje.push(`<p class="grupo-nombre">${esc(nombre)}</p>${grupo.join("")}${original}`);
   }
-  return `<div class="filtros" role="group" aria-label="Filtrar personajes">
-      <button class="filtro activo" data-filtro="todos">Todos</button>
-      <button class="filtro" data-filtro="campana">Campaña</button>
-      <button class="filtro" data-filtro="personal">Personal</button>
-      <button class="filtro" data-filtro="agrupar">Por personaje</button>
+  for (const h of asignadas) {
+    const datos = { href: `#/jugador/c/${h.campaignId}/h/${h.id}`, etiqueta: { texto: h.asignacion === "acompanante" ? "Acompañante" : "Préstamo", clase: "etiqueta-prestamo" },
+      nombre: h.name || "Sin nombre", hoja: h.sheet, extras: extrasDe(h.campaignId, h.sheet, h.asignacion === "acompanante"), reciente: ultimos[h.campaignId]?.sid === h.id };
+    seccion(h.campaignId, h.campaignName).tarjetas.push({ nombre: datos.nombre, html: tarjetaCopia(srd, { ...datos, lugar: h.etiqueta }) });
+    porPersonaje.push(`<p class="grupo-nombre">${esc(datos.nombre)}</p>${tarjetaCopia(srd, { ...datos, lugar: `${h.campaignName} · ${h.etiqueta}` })}`);
+  }
+  // campaigns: the one opened last first, then by name; personal originals at the end
+  const claves = [...porCampana.keys()].filter(k => k).sort((a, b) => (ultimos[b]?.t || 0) - (ultimos[a]?.t || 0)
+    || porCampana.get(a).nombre.localeCompare(porCampana.get(b).nombre));
+  if (porCampana.has("")) claves.push("");
+  const vistaCampanas = claves.map((k, i) => {
+    const sec = porCampana.get(k);
+    const nota = k && i === 0 && ultimos[k] ? "última abierta" : !k ? "originales" : "";
+    return `<p class="seccion-campana"><span>${esc(sec.nombre)}</span>${nota ? `<small>${nota}</small>` : ""}</p>${sec.tarjetas.map(t => t.html).join("")}`;
+  }).join("");
+  return `<div class="filtros" role="group" aria-label="Ordenar personajes">
+      <button class="filtro activo" data-filtro="campana" aria-pressed="true">Por campaña</button>
+      <button class="filtro" data-filtro="personaje" aria-pressed="false">Por personaje</button>
     </div>
-    <div class="rejilla-personajes cuadricula">${tarjetas.join("")}</div>`;
+    <div class="rejilla-personajes cuadricula" data-vista="campana">${vistaCampanas}</div>
+    <div class="rejilla-personajes cuadricula agrupada" data-vista="personaje" hidden>${porPersonaje.join("")}</div>`;
 }
 
-function tarjetaCopia(srd, { href, etiqueta, nombre, hoja, lugar, extras }) {
+function tarjetaCopia(srd, { href, etiqueta, nombre, hoja, lugar, extras, reciente = false }) {
   const clase = srd.clases[hoja.identidad.clase];
   let sub = "";
   try { sub = calcular(srd, hoja).subclase?.nombre || ""; } catch { /* old or custom sheets */ }
-  return `<a class="tarjeta-pj tarjeta-pj-enlace" href="${esc(href)}" data-tipo="${etiqueta.filtro}">
+  return `<a class="tarjeta-pj tarjeta-pj-enlace ${reciente ? "reciente" : ""}" href="${esc(href)}">
     <span class="etiqueta ${etiqueta.clase}">${esc(etiqueta.texto)}</span>
     <strong class="nombre-pj">${esc(nombre)}</strong>
     <small>${esc(clase?.nombre || "")} ${hoja.identidad.nivel}${sub ? ` · ${esc(sub)}` : ""}</small>
@@ -220,15 +270,9 @@ function tarjetaCopia(srd, { href, etiqueta, nombre, hoja, lugar, extras }) {
 }
 
 function activarFiltros(vista) {
-  const rejilla = vista.querySelector(".cuadricula");
-  vista.querySelectorAll("[data-filtro]").forEach(b => b.addEventListener("click", () => {
-    vista.querySelectorAll("[data-filtro]").forEach(x => x.classList.toggle("activo", x === b));
-    const f = b.dataset.filtro;
-    rejilla.classList.toggle("agrupada", f === "agrupar");
-    rejilla.querySelectorAll("[data-tipo]").forEach(el => {
-      const t = el.dataset.tipo;
-      el.hidden = t === "titulo" ? f !== "agrupar" : !(f === "todos" || f === "agrupar" || f === t);
-    });
+  const botones = vista.querySelectorAll("[data-filtro]");
+  botones.forEach(b => b.addEventListener("click", () => {
+    botones.forEach(x => { x.classList.toggle("activo", x === b); x.setAttribute("aria-pressed", x === b); });
+    vista.querySelectorAll("[data-vista]").forEach(el => { el.hidden = el.dataset.vista !== b.dataset.filtro; });
   }));
-  rejilla?.querySelectorAll('[data-tipo="titulo"]').forEach(el => { el.hidden = true; });
 }

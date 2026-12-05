@@ -1,9 +1,9 @@
 // Firestore reads and writes for characters and their campaign copies.
 import {
   db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, writeBatch, runTransaction, serverTimestamp
-} from "./firebase.js?v=202612050425";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612050425";
-import { ms } from "./ui.js?v=202612050425";
+} from "./firebase.js?v=202612051205";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612051205";
+import { ms } from "./ui.js?v=202612051205";
 
 const uid = () => estado.user.uid;
 
@@ -226,4 +226,118 @@ export async function crearPuntoControl(cid, nombre, hojas, automatico = false) 
 export async function puntosDeControl(cid) {
   const snap = await getDocs(collection(db, "campaigns", cid, "checkpoints"));
   return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => ms(y.at) - ms(x.at));
+}
+
+// ---------- Who plays a campaign sheet: loans, companions, handing over, availability ----------
+// A sheet can be played by someone other than its owner:
+//   jugadorUid / jugadorNombre: who plays it now; asignacion: "prestamo" | "acompanante"; acompanaA: sheetId it goes with.
+// Loans: a DM character (PNJ), or a player's character whose owner marked it "cubranme" (they'll be absent).
+// Companions: DM characters only. Handing a PNJ over for good ("principal") goes through entregas/{sid}.
+// disponibilidad (owner only): null (plays it), "bloqueado" (absent, nobody uses it), "cubranme" (absent, the DM may lend it).
+export const controlDe = (h) => h.jugadorUid || h.ownerUid;
+// Do I play this sheet as a player? (a DM's own PNJ only counts once it is lent or given to someone)
+export const loJuega = (h, quien) => h.mode === "pnj" ? h.jugadorUid === quien : controlDe(h) === quien;
+const SIN_ASIGNACION = { jugadorUid: null, jugadorNombre: null, asignacion: null, acompanaA: null, asignadoEn: null };
+
+// Short label for a sheet that someone plays without owning it (for chips, cards and banners).
+export function textoAsignacion(h, hojas = []) {
+  if (!h.jugadorUid) return "";
+  if (h.asignacion === "acompanante") {
+    const de = hojas.find(x => x.id === h.acompanaA);
+    return de ? `Acompañante de ${de.name}` : "Acompañante";
+  }
+  return h.mode === "pnj" ? "Préstamo del DM" : `Cubriendo a ${h.ownerName || "un jugador"}`;
+}
+
+// Whoever chooses the level-up picks of a sheet: null means the recommended picks go in automatically (PNJ).
+export function quienElige(h) {
+  if (h.mode === "pnj") return h.asignacion === "acompanante" ? h.jugadorUid : null;
+  return h.ownerUid;
+}
+
+// DM: a sheet is played by a member (loan or companion).
+export async function asignarHoja(cid, sid, { uid: para, nombre, asignacion, acompanaA = null }) {
+  await updateDoc(doc(db, "campaigns", cid, "sheets", sid), {
+    jugadorUid: para, jugadorNombre: nombre || "", asignacion, acompanaA: asignacion === "acompanante" ? acompanaA : null,
+    asignadoEn: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+}
+
+// DM, owner or the player who has it: the loan or companionship ends.
+export async function liberarHoja(cid, sid) {
+  await updateDoc(doc(db, "campaigns", cid, "sheets", sid), { ...SIN_ASIGNACION, updatedAt: serverTimestamp() });
+}
+
+// Owner: "Juego yo" (null) / "bloqueado" / "cubranme". Leaving "cubranme" ends a loan of the sheet.
+export async function marcarDisponibilidad(cid, h, valor) {
+  const campos = { disponibilidad: valor || null, updatedAt: serverTimestamp() };
+  if (valor !== "cubranme" && h.jugadorUid) Object.assign(campos, SIN_ASIGNACION);
+  await updateDoc(doc(db, "campaigns", cid, "sheets", h.id), campos);
+}
+
+// Sheets of a campaign that I play without owning them (loans and companions).
+export async function hojasAsignadasA(cid, quien = uid()) {
+  const snap = await getDocs(query(collection(db, "campaigns", cid, "sheets"), where("jugadorUid", "==", quien)));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+// ---------- Handing a PNJ over to a player as their own character ----------
+export async function ofrecerEntrega(cid, h, { uid: para, nombre }) {
+  await setDoc(doc(db, "campaigns", cid, "entregas", h.id), {
+    sheetId: h.id, paraUid: para, paraNombre: nombre || "", nombrePj: h.name || "Sin nombre", tipo: "principal",
+    estado: "ofrecida", deUid: uid(), creado: serverTimestamp()
+  });
+}
+
+export async function entregasDeCampana(cid) {
+  const snap = await getDocs(collection(db, "campaigns", cid, "entregas"));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+export async function misEntregas(cid) {
+  const snap = await getDocs(query(collection(db, "campaigns", cid, "entregas"), where("paraUid", "==", uid())));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(e => e.estado === "ofrecida");
+}
+
+export async function retirarEntrega(cid, sid) {
+  await updateDoc(doc(db, "campaigns", cid, "entregas", sid), { estado: "retirada", resuelta: serverTimestamp() });
+}
+
+export async function rechazarEntrega(cid, e) {
+  await updateDoc(doc(db, "campaigns", cid, "entregas", e.id), { estado: "rechazada", resuelta: serverTimestamp() });
+}
+
+// The player accepts: the character becomes theirs (a new personal original) and the campaign copy their Principal.
+export async function aceptarEntrega(campana, e) {
+  const cid = campana.id;
+  const h = await leerHojaCampana(cid, e.sheetId);
+  if (!h) throw new Error("Este personaje ya no está en la campaña.");
+  const pjRef = doc(collection(db, "characters"));
+  const lote = writeBatch(db);
+  lote.set(pjRef, {
+    ownerUid: uid(), perfil: "player", name: h.sheet.historia?.nombre || h.name || "Sin nombre", sheet: limpiar(h.sheet),
+    campaigns: [{ campaignId: cid, campaignName: campana.name, sheetId: h.id, mode: "principal" }],
+    origin: { entregadoPor: e.deUid, campana: cid }, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  lote.update(doc(db, "campaigns", cid, "sheets", h.id), {
+    ...SIN_ASIGNACION, ownerUid: uid(), ownerName: nombreEnPerfil("player"), mode: "principal", characterId: pjRef.id,
+    disponibilidad: null, updatedAt: serverTimestamp()
+  });
+  lote.update(doc(db, "campaigns", cid, "entregas", e.id), { estado: "aceptada", resuelta: serverTimestamp() });
+  await lote.commit();
+  return pjRef.id;
+}
+
+// DM: campaign entries of their own character whose sheet was handed over (or deleted) leave its list.
+export async function limpiarEntregados(personaje) {
+  const quedan = [];
+  for (const c of personaje.campaigns || []) {
+    try {
+      const s = await getDoc(doc(db, "campaigns", c.campaignId, "sheets", c.sheetId));
+      if (s.exists() && s.data().ownerUid === uid()) quedan.push(c);
+    } catch { quedan.push(c); }
+  }
+  if (quedan.length === (personaje.campaigns || []).length) return personaje;
+  await updateDoc(doc(db, "characters", personaje.id), { campaigns: quedan, updatedAt: serverTimestamp() });
+  return { ...personaje, campaigns: quedan };
 }

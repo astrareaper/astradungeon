@@ -1,15 +1,15 @@
 // Entry point: auth state, top bar with the profile switch, and hash routing.
-import { auth, signOut, onAuthStateChanged } from "./firebase.js?v=202612050425";
-import { estado, PERFILES, perfilActivo, tienePerfil, nombreEnPerfil } from "./estado.js?v=202612050425";
-import { leerUsuario, cambiarPerfil } from "./datos.js?v=202612050425";
-import { esc, toast, cargando, mensajeError } from "./ui.js?v=202612050425";
-import { vistaLogin, vistaBienvenida } from "./vistas/inicio.js?v=202612050425";
-import { vistaInicioDM, vistaCampanaDM } from "./vistas/dm.js?v=202612050425";
-import { vistaInicioJugador, vistaUnirse } from "./vistas/jugador.js?v=202612050425";
-import { vistaCreador } from "./vistas/creador.js?v=202612050425";
-import { vistaPersonaje, vistaHojaCampanaJugador } from "./vistas/personajes.js?v=202612050425";
-import { vistaHojaDM, vistaPersonajeDM } from "./vistas/dm.js?v=202612050425";
-import { soltarEscuchas } from "./vivo.js?v=202612050425";
+import { auth, signOut, onAuthStateChanged } from "./firebase.js?v=202612051205";
+import { estado, PERFILES, perfilActivo, tienePerfil, nombreEnPerfil } from "./estado.js?v=202612051205";
+import { leerUsuario, cambiarPerfil } from "./datos.js?v=202612051205";
+import { esc, toast, cargando, mensajeError } from "./ui.js?v=202612051205";
+import { vistaLogin, vistaBienvenida } from "./vistas/inicio.js?v=202612051205";
+import { vistaInicioDM, vistaCampanaDM } from "./vistas/dm.js?v=202612051205";
+import { vistaInicioJugador, vistaUnirse } from "./vistas/jugador.js?v=202612051205";
+import { vistaCreador } from "./vistas/creador.js?v=202612051205";
+import { vistaPersonaje, vistaHojaCampanaJugador } from "./vistas/personajes.js?v=202612051205";
+import { vistaHojaDM, vistaPersonajeDM } from "./vistas/dm.js?v=202612051205";
+import { soltarEscuchas } from "./vivo.js?v=202612051205";
 
 const MARCA = (ruta) => `<a href="${ruta}" class="marca" aria-label="Astra Dungeon, inicio"><img src="img/astra-estrella.png" alt=""><span>Dungeon</span></a>`;
 const vista = document.getElementById("vista");
@@ -88,7 +88,8 @@ async function render() {
   if (!estado.usuario) return vistaBienvenida(vista);
 
   const ruta = location.hash || "#/";
-  const partes = ruta.replace(/^#\/?/, "").split("/").filter(Boolean);
+  // "#/dm/c/x/h/y#quien": what follows a second "#" is an anchor inside the page, not part of the route
+  const partes = ruta.replace(/^#\/?/, "").split("#")[0].split("/").filter(Boolean);
 
   try {
     if (partes[0] === "unirse" && partes[1]) return await vistaUnirse(vista, partes[1]);

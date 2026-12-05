@@ -3,9 +3,9 @@
 import {
   db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs,
   writeBatch, serverTimestamp, arrayUnion, arrayRemove, deleteField
-} from "./firebase.js?v=202612050425";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612050425";
-import { ms } from "./ui.js?v=202612050425";
+} from "./firebase.js?v=202612051205";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612051205";
+import { ms } from "./ui.js?v=202612051205";
 
 const uid = () => estado.user.uid;
 
@@ -230,6 +230,13 @@ export async function responderSolicitud(cid, solicitud, aprobar) {
 
 // DM removes a player, or a player leaves (same write, the rules check who does it).
 export async function quitarDeCampana(cid, jugadorUid) {
+  // Loans and companions this player had in the campaign end first (while they can still write).
+  const asignadas = await getDocs(query(collection(db, "campaigns", cid, "sheets"), where("jugadorUid", "==", jugadorUid)));
+  if (asignadas.docs.length) {
+    const lote = writeBatch(db);
+    asignadas.docs.forEach(d => lote.update(doc(db, "campaigns", cid, "sheets", d.id), { jugadorUid: null, jugadorNombre: null, asignacion: null, acompanaA: null, asignadoEn: null, updatedAt: serverTimestamp() }));
+    await lote.commit();
+  }
   await updateDoc(doc(db, "campaigns", cid), {
     memberUids: arrayRemove(jugadorUid),
     [`members.${jugadorUid}`]: deleteField()

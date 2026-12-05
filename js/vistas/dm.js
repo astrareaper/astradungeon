@@ -1,22 +1,23 @@
 // DM profile: campaign list, create campaign, campaign detail (invite code, requests, players).
-import { estado } from "../estado.js?v=202612050425";
+import { estado } from "../estado.js?v=202612051205";
 import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, editarReglas, nuevoCodigo, desactivarCodigo,
   enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana
-} from "../datos.js?v=202612050425";
-import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl } from "../personajes.js?v=202612050425";
-import { cargarSrd } from "../srd.js?v=202612050425";
-import { calcular, conSigno, CARS } from "../reglas.js?v=202612050425";
-import { montarHojaJugable, descansar } from "./hoja.js?v=202612050425";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612050425";
-import { db, doc, collection } from "../firebase.js?v=202612050425";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612050425";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612050425";
-import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar } from "./campana.js?v=202612050425";
-import { montarConvoy } from "./convoy.js?v=202612050425";
-import { configurarAlmacen, leerConvoy } from "../convoy.js?v=202612050425";
-import { generarPregenerado } from "../pregenerado.js?v=202612050425";
-import { sugerir, aplicarNivel } from "../subida.js?v=202612050425";
+} from "../datos.js?v=202612051205";
+import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl,
+  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612051205";
+import { cargarSrd } from "../srd.js?v=202612051205";
+import { calcular, conSigno, CARS } from "../reglas.js?v=202612051205";
+import { montarHojaJugable, descansar } from "./hoja.js?v=202612051205";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612051205";
+import { db, doc, collection } from "../firebase.js?v=202612051205";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612051205";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612051205";
+import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj } from "./campana.js?v=202612051205";
+import { montarConvoy } from "./convoy.js?v=202612051205";
+import { configurarAlmacen, leerConvoy } from "../convoy.js?v=202612051205";
+import { generarPregenerado } from "../pregenerado.js?v=202612051205";
+import { sugerir, aplicarNivel } from "../subida.js?v=202612051205";
 
 // Campaign rules form fields (creation and the Campaña tab): carrying weight, coin weight, convoy capacities.
 const CARGA = [["libre", "Sin límite (casual): no se cuenta el peso"], ["srd", "Reglas del SRD: capacidad FUE × 15; si te pasas, velocidad 5 pies"],
@@ -193,7 +194,9 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
         ${htmlTarjetasGrupo(srd, activas, {
           enlace: (h) => `#/dm/c/${id}/h/${h.id}`,
           acciones: (h, r) => `<div class="acciones"><button class="btn btn-chico" data-subir="${esc(h.id)}" ${r.nivel >= 20 ? "disabled" : ""}>Subir nivel</button>
-            ${h.sheet.estado?.concentracion ? `<button class="btn btn-chico" data-romper="${esc(h.id)}">Romper concentración</button>` : ""}</div>`
+            ${h.sheet.estado?.concentracion ? `<button class="btn btn-chico" data-romper="${esc(h.id)}">Romper concentración</button>` : ""}
+            ${h.jugadorUid ? `<button class="btn btn-chico" data-recuperar="${esc(h.id)}">Recuperar</button>`
+              : h.mode === "pnj" || h.disponibilidad === "cubranme" ? `<a class="btn btn-chico" href="#/dm/c/${esc(id)}/h/${esc(h.id)}#quien">${h.mode === "pnj" ? "Dar a un jugador" : "Prestar"}</a>` : ""}</div>`
         })}
         ${activas.length ? `<div class="acciones">
           <button class="btn" data-descanso-grupo="corto">Descanso corto para todos</button>
@@ -282,7 +285,7 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
       </section>`
   };
   vista.innerHTML = `${cabecera}<div class="con-barra">${await (SECCIONES[seccion] || SECCIONES.grupo)()}</div>${barra}`;
-  if (seccion === "convoy") await montarConvoy(vista, vista.querySelector("#convoy"), { cid: id, c, srd, soyDm: true, hojas: activas.filter(h => h.mode !== "pnj") });
+  if (seccion === "convoy") await montarConvoy(vista, vista.querySelector("#convoy"), { cid: id, c, srd, soyDm: true, hojas: activas });
   if (seccion === "avisos") activarAprobar(vista, id, true);
 
   // Edit name and description
@@ -374,7 +377,7 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
       const despues = calcular(srd, hoja).pgMax;
       hoja.estado = hoja.estado || {};
       hoja.estado.pg = Math.min(despues, (hoja.estado.pg ?? antes) + (despues - antes));
-      if (h.mode === "pnj") { // PNJ: the recommended picks, straight away
+      if (!quienElige(h)) { // PNJ (or lent PNJ): the recommended picks, straight away
         const n = hoja.identidad.nivel;
         const elegido = aplicarNivel(srd, hoja, n, sugerir(srd, hoja, n));
         await guardarHojaCampana(id, h.id, elegido, h.sheet, { rol: "dm", tipo: "levelup", motivo: `Nivel ${n} (PNJ, elecciones recomendadas)` });
@@ -382,7 +385,7 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
       }
       await guardarHojaCampana(id, h.id, hoja, h.sheet, { rol: "dm", tipo: "levelup", motivo: `Nivel ${hoja.identidad.nivel}` });
       await enviarAviso(id, { tipo: "nivel", titulo: `¡${h.name} subió a nivel ${hoja.identidad.nivel}!`,
-        texto: "Abre tu hoja para elegir tus mejoras.", para: [h.ownerUid], enlace: `#/jugador/c/${id}/h/${h.id}` }).catch(e => console.warn(e));
+        texto: "Abre su hoja para elegir sus mejoras.", para: [quienElige(h)], enlace: `#/jugador/c/${id}/h/${h.id}` }).catch(e => console.warn(e));
     }
   };
   // The DM can end anyone's concentration (the player gets a notice).
@@ -392,7 +395,7 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
       const k = h.sheet.estado.concentracion;
       await guardarHojaCampana(id, h.id, { ...h.sheet, estado: { ...h.sheet.estado, concentracion: null } }, h.sheet,
         { rol: "dm", tipo: "edit", motivo: `El DM rompió la concentración en ${k.nombre}` });
-      if (h.mode !== "pnj") await enviarAviso(id, { tipo: "dm", titulo: `${h.name} perdió la concentración`, texto: `El DM terminó tu concentración en ${k.nombre}.`, para: [h.ownerUid] }).catch(e => console.warn(e));
+      if (controlDe(h) !== estado.user.uid) await enviarAviso(id, { tipo: "dm", titulo: `${h.name} perdió la concentración`, texto: `El DM terminó la concentración en ${k.nombre}.`, para: [controlDe(h)] }).catch(e => console.warn(e));
       toast(`Concentración de ${h.name} terminada`);
       estado.render();
     });
@@ -417,6 +420,15 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
   vista.querySelector("#subir-grupo")?.addEventListener("click", (ev) => {
     if (!confirm(`¿Subir de nivel a ${activas.length} personaje(s)?`)) return;
     conCarga(ev.currentTarget, async () => { await subirNivel(activas.filter(h => (h.sheet.identidad.nivel || 1) < 20)); toast("¡El grupo subió de nivel!"); estado.render(); });
+  });
+  // The DM takes back a loaned character or a companion.
+  vista.querySelectorAll("[data-recuperar]").forEach(b => {
+    b.onclick = () => conCarga(b, async () => {
+      const h = activas.find(x => x.id === b.dataset.recuperar);
+      await recuperar(id, h);
+      toast(`${h.name} ya no lo lleva ${h.jugadorNombre || "nadie"}`);
+      estado.render();
+    });
   });
   vista.querySelectorAll("[data-subir]").forEach(b => {
     b.onclick = () => conCarga(b, async () => {
@@ -465,14 +477,111 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
   });
 }
 
+// Ends a loan or companionship and tells whoever had it (and the owner, for a player's character).
+async function recuperar(cid, h) {
+  await liberarHoja(cid, h.id);
+  const para = [h.jugadorUid, ...(h.mode === "pnj" ? [] : [h.ownerUid])].filter(Boolean);
+  await enviarAviso(cid, { tipo: "personaje", titulo: `${h.name} volvió con ${h.mode === "pnj" ? "el DM" : h.ownerName || "su dueño"}`, para }).catch(e => console.warn(e));
+}
+
+// "Quién lo lleva" on the DM's sheet page: lend a PNJ, give it as a companion or for good, or lend a player's
+// character whose owner asked for cover. Returns the HTML; `activarQuien` wires it.
+function htmlQuien(h, c, activas, entrega) {
+  const miembros = Object.entries(c.members || {}).map(([uid, m]) => ({ uid, nombre: m.name || "Jugador" }))
+    .filter(m => m.uid !== h.ownerUid).sort((a, b) => a.nombre.localeCompare(b.nombre));
+  const pnj = h.mode === "pnj";
+  let cuerpo;
+  if (h.jugadorUid) {
+    cuerpo = `<p><strong>${esc(textoAsignacion(h, activas))}</strong> · lo lleva ${esc(h.jugadorNombre || "un jugador")}.</p>
+      <button class="btn" data-recuperar-hoja>Recuperar</button>`;
+  } else if (entrega) {
+    cuerpo = `<p>Le ofreciste a <strong>${esc(entrega.paraNombre)}</strong> quedarse con ${esc(h.name)} como su personaje. Falta que acepte.</p>
+      <button class="btn" data-retirar-entrega>Retirar la oferta</button>`;
+  } else if (!miembros.length) {
+    cuerpo = `<p class="nota">Aún no hay jugadores en la campaña.</p>`;
+  } else if (!pnj && h.disponibilidad !== "cubranme") {
+    cuerpo = `<p class="nota">${h.disponibilidad === "bloqueado" ? `${esc(h.ownerName || "Su dueño")} falta y lo bloqueó: nadie lo usa.`
+      : `Lo lleva ${esc(h.ownerName || "su dueño")}. Si va a faltar y marca "Cúbranme", podrás prestárselo a otro jugador.`}</p>`;
+  } else {
+    const opcionesAcompana = activas.filter(x => x.id !== h.id && x.mode !== "pnj" && !x.jugadorUid)
+      .map(x => `<option value="${esc(x.id)}" data-uid="${esc(x.ownerUid)}">${esc(x.name)} (${esc(x.ownerName || "")})</option>`).join("");
+    cuerpo = `${!pnj ? `<p class="nota">${esc(h.ownerName || "Su dueño")} va a faltar y pidió que alguien lo cubra.</p>` : ""}
+      <form id="form-quien" class="formulario">
+        ${pnj ? `<label>Cómo <select name="como">
+          <option value="prestamo">Préstamo: lo lleva por un tiempo y vuelve contigo</option>
+          <option value="acompanante">Acompañante de un personaje</option>
+          <option value="principal">Para siempre: pasa a ser su personaje</option></select></label>` : `<input type="hidden" name="como" value="prestamo">`}
+        <label data-campo="jugador">Jugador <select name="jugador">${miembros.map(m => `<option value="${esc(m.uid)}">${esc(m.nombre)}</option>`).join("")}</select></label>
+        ${pnj ? `<label data-campo="acompana" hidden>Acompaña a <select name="acompana">${opcionesAcompana || `<option value="">No hay personajes</option>`}</select>
+          <small>Lo llevará el jugador de ese personaje.</small></label>` : ""}
+        <button class="btn btn-primario" type="submit">${pnj ? "Dar" : "Prestar"}</button>
+      </form>
+      ${pnj ? `<p class="nota">Préstamo y acompañante: los cambios quedan en esta copia y puedes recuperarlo cuando quieras. Para siempre: el jugador lo acepta y se vuelve su personaje (tu original sigue siendo tuyo).</p>` : ""}`;
+  }
+  return `<section class="tarjeta" id="quien"><h2>Quién lo lleva</h2>${cuerpo}</section>`;
+}
+
+function activarQuien(vista, cid, h, c, activas) {
+  vista.querySelector("[data-recuperar-hoja]")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {
+    await recuperar(cid, h);
+    toast(`${h.name} volvió`);
+    estado.render();
+  }));
+  vista.querySelector("[data-retirar-entrega]")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {
+    await retirarEntrega(cid, h.id);
+    toast("Oferta retirada");
+    estado.render();
+  }));
+  const form = vista.querySelector("#form-quien");
+  if (!form) return;
+  const como = form.querySelector('[name="como"]');
+  const ver = () => {
+    const acompana = como.value === "acompanante";
+    form.querySelector('[data-campo="jugador"]').hidden = acompana;
+    const campo = form.querySelector('[data-campo="acompana"]');
+    if (campo) campo.hidden = !acompana;
+  };
+  como.addEventListener("change", ver);
+  ver();
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const d = new FormData(form);
+    const tipo = d.get("como");
+    let uid = d.get("jugador"), acompanaA = null;
+    if (tipo === "acompanante") {
+      acompanaA = d.get("acompana");
+      uid = activas.find(x => x.id === acompanaA)?.ownerUid;
+      if (!uid) return toast("Elige a qué personaje acompaña.", "error");
+    }
+    const nombre = c.members?.[uid]?.name || "Jugador";
+    conCarga(form.querySelector("button"), async () => {
+      if (tipo === "principal") {
+        await ofrecerEntrega(cid, h, { uid, nombre });
+        await enviarAviso(cid, { tipo: "personaje", titulo: `El DM te ofrece a ${h.name}`, texto: "Acéptalo en Mis personajes para que sea tuyo.",
+          para: [uid], enlace: "#/jugador" }).catch(e => console.warn(e));
+        toast(`Le ofreciste ${h.name} a ${nombre}`);
+      } else {
+        await asignarHoja(cid, h.id, { uid, nombre, asignacion: tipo, acompanaA });
+        const de = activas.find(x => x.id === acompanaA);
+        await enviarAviso(cid, { tipo: "personaje",
+          titulo: tipo === "acompanante" ? `${h.name} acompaña a ${de?.name || "tu personaje"}` : h.mode === "pnj" ? `El DM te prestó a ${h.name}` : `Cubres a ${h.name}`,
+          texto: "Lo encuentras arriba en tu hoja de la campaña y en Mis personajes.", para: [uid], enlace: `#/jugador/c/${cid}/h/${h.id}` }).catch(e => console.warn(e));
+        if (h.mode !== "pnj") await enviarAviso(cid, { tipo: "personaje", titulo: `${nombre} cubre a ${h.name}`, para: [h.ownerUid] }).catch(e => console.warn(e));
+        toast(tipo === "acompanante" ? `${h.name} acompaña a ${de?.name}` : `${nombre} lleva a ${h.name}`);
+      }
+      estado.render();
+    });
+  });
+}
+
 // DM: review a character sheet in their campaign, approve or reject it, and add custom traits.
 export async function vistaHojaDM(vista, cid, sid) {
   cargando(vista);
-  let srd, h, c, historial, avisos, pendientes;
+  let srd, h, c, historial, avisos, pendientes, hojas, entregas;
   try {
     [srd, h, c, avisos, pendientes] = await Promise.all([cargarSrd(), leerHojaCampana(cid, sid), leerCampana(cid), misAvisos(cid, true), solicitudesPendientes(cid)]);
     if (!h || !c || c.dmUid !== estado.user.uid) throw new Error("No encontramos esta hoja o no eres el DM de la campaña.");
-    historial = await historialHoja(cid, sid);
+    [historial, hojas, entregas] = await Promise.all([historialHoja(cid, sid), hojasDeCampana(cid), entregasDeCampana(cid).catch(() => [])]);
   } catch (e) {
     vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p><a href="#/dm/c/${esc(cid)}" class="btn">Volver</a>`;
     return;
@@ -482,6 +591,9 @@ export async function vistaHojaDM(vista, cid, sid) {
     guardada = await guardarHojaCampana(cid, sid, hoja, guardada, { rol: "dm", tipo, motivo });
   };
   const pendiente = h.status === "pendiente";
+  const activas = hojas.filter(x => x.status === "activo");
+  // The same switch players have: the other characters this player plays here (companions, loans).
+  const selector = htmlSelectorPj(activas.filter(x => controlDe(x) === controlDe(h) && controlDe(h) !== estado.user.uid), sid, (x) => `#/dm/c/${cid}/h/${x.id}`);
   const r = calcular(srd, h.sheet);
   const aj = h.sheet.ajustes || {};
   const TIPOS = { edit: "Edición", force: "Cambio forzado", revert: "Reversión", restore: "Restaurado desde punto de control", levelup: "Subida de nivel" };
@@ -510,7 +622,9 @@ export async function vistaHojaDM(vista, cid, sid) {
         <button id="rechazar" class="btn btn-peligro">Rechazar</button>
       </div>
     </section>` : ""}
+    ${selector}
     <div id="hoja"></div>
+    ${pendiente ? "" : htmlQuien(h, c, activas, entregas.find(e => e.id === sid && e.estado === "ofrecida"))}
 
     <section class="tarjeta" id="historial">${htmlHistorial()}</section>
 
@@ -550,6 +664,8 @@ export async function vistaHojaDM(vista, cid, sid) {
   vigilarAvisos(vista, cid, true);
   vigilarConvoy(vista, cid, true);
   const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, async (hoja, _antes, motivo) => { await guardarDM(hoja, "edit", motivo); return guardada; }, toast, { modo: "dm", reglas: c.reglas || { carga: "libre" } });
+  activarQuien(vista, cid, h, c, activas);
+  if (location.hash.endsWith("#quien")) vista.querySelector("#quien")?.scrollIntoView();
 
   const solicitudId = `pj_${sid}`;
   vista.querySelector("#aprobar")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {
@@ -582,7 +698,8 @@ export async function vistaHojaDM(vista, cid, sid) {
   // Live: the player's changes appear in the sheet and in the history as they happen.
   escuchar(doc(db, "campaigns", cid, "sheets", sid), async (nueva) => {
     if (!nueva) return refrescarVista(vista);
-    if (nueva.status !== h.status) return refrescarVista(vista);
+    if (nueva.status !== h.status || (nueva.jugadorUid || null) !== (h.jugadorUid || null) || (nueva.disponibilidad || null) !== (h.disponibilidad || null)
+      || nueva.ownerUid !== h.ownerUid) return refrescarVista(vista);
     guardada = structuredClone(nueva.sheet);
     if (jugable.recibir(nueva.sheet)) toast(`${nueva.name || "El jugador"} actualizó su hoja`);
     try {
@@ -590,7 +707,7 @@ export async function vistaHojaDM(vista, cid, sid) {
       const sec = vista.querySelector("#historial");
       if (sec) { sec.innerHTML = htmlHistorial(); activarHistorial(); }
     } catch (e) { console.warn(e); }
-  }, (x) => x && { sheet: x.sheet, status: x.status });
+  }, (x) => x && { sheet: x.sheet, status: x.status, j: x.jugadorUid || null, d: x.disponibilidad || null, o: x.ownerUid });
 
   const formF = vista.querySelector("#form-forzar");
   formF.onsubmit = (ev) => {
@@ -648,6 +765,7 @@ export async function vistaPersonajeDM(vista, id) {
     vista.innerHTML = `<p class="error">Este personaje no existe.</p><a href="#/dm" class="btn">Volver</a>`;
     return;
   }
+  p = await limpiarEntregados(p); // campaigns where it was handed over to a player for good leave its list
   const disponibles = campanas.filter(c => !(p.campaigns || []).some(x => x.campaignId === c.id));
   vista.innerHTML = `
     <a href="#/dm" class="migas">← Mis campañas y personajes</a>
@@ -657,12 +775,13 @@ export async function vistaPersonajeDM(vista, id) {
     <section class="tarjeta">
       <h2>Campañas</h2>
       ${(p.campaigns || []).length ? `<ul class="lista">${p.campaigns.map(c => `
-        <li><div><strong><a href="#/dm/c/${esc(c.campaignId)}/h/${esc(c.sheetId)}">${esc(c.campaignName)}</a></strong><small>PNJ</small></div></li>`).join("")}</ul>`
+        <li><div><strong><a href="#/dm/c/${esc(c.campaignId)}/h/${esc(c.sheetId)}">${esc(c.campaignName)}</a></strong><small>PNJ</small></div>
+          <a class="btn btn-chico" href="#/dm/c/${esc(c.campaignId)}/h/${esc(c.sheetId)}#quien">Dar a un jugador</a></li>`).join("")}</ul>`
         : `<p class="nota">Aún no está en ninguna campaña.</p>`}
       ${disponibles.length ? `<form id="form-pnj" class="formulario en-linea">
         <select name="campana">${disponibles.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select>
         <button class="btn btn-primario" type="submit">Añadir como PNJ</button>
-      </form><p class="nota">Entra activo al Grupo con la etiqueta PNJ. Los cambios en la campaña no tocan este original.</p>` : ""}
+      </form><p class="nota">Entra activo al Grupo con la etiqueta PNJ. Los cambios en la campaña no tocan este original. Desde la campaña puedes prestárselo a un jugador, dárselo como acompañante o para siempre.</p>` : ""}
     </section>
     <div class="acciones">
       <button id="copiar" class="btn">Copiar personaje</button>

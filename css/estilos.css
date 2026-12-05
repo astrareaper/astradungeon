@@ -584,3 +584,32 @@ details.recompensa[open] > summary { margin-bottom: .8rem; }
 .reglas-campana { border: 1px solid var(--borde); border-radius: 10px; padding: .7rem; display: grid; gap: .6rem; margin: 0; }
 .reglas-campana legend { font-weight: 600; padding: 0 .3rem; }
 .reglas-campana small { display: block; color: var(--tenue); }
+
+/* ---------- Who plays a character: switch, loans, companions, availability ---------- */
+.etiqueta-ausente { color: var(--tenue); background: rgba(255, 255, 255, .05); border-color: var(--borde-fuerte); }
+.etiqueta-cubrir { color: var(--aviso); background: rgba(242, 200, 121, .12); border-color: rgba(242, 200, 121, .4); }
+.etiqueta-prestamo { color: var(--aviso); background: rgba(242, 200, 121, .12); border-color: rgba(242, 200, 121, .4); }
+.tarjeta-pj.acompanante { border-style: dashed; }
+.tarjeta-pj-cabeza .etiqueta + .etiqueta { margin-left: -.2rem; }
+.selector-pj { display: flex; gap: .45rem; overflow-x: auto; scroll-snap-type: x proximity; padding: .1rem 0 .5rem; margin: -.2rem 0 .6rem;
+  scrollbar-width: none; }
+.selector-pj::-webkit-scrollbar { display: none; }
+.chip-pj { display: flex; align-items: center; gap: .4rem; flex: none; scroll-snap-align: start; min-height: 40px; padding: .3rem .8rem .3rem .35rem;
+  border-radius: 999px; border: 1px solid var(--borde-fuerte); color: var(--suave); text-decoration: none; font-size: .85rem; white-space: nowrap; }
+.chip-pj:hover { border-color: var(--acento-oscuro); }
+.chip-pj.activo { border: 2px solid var(--acento); background: var(--acento-fondo); color: var(--acento-claro); }
+.inicial-pj { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--panel-2);
+  border: 1px solid var(--borde-fuerte); font-family: var(--fuente-encabezado); font-weight: 700; font-size: .8rem; color: var(--acento); }
+.etiqueta-chip { font-size: .68rem; color: var(--aviso); background: rgba(242, 200, 121, .1); border-radius: 999px; padding: .05rem .45rem; }
+.franja-asignacion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem;
+  border: 1px dashed var(--acento-oscuro); border-radius: 12px; padding: .55rem .8rem; margin-bottom: .8rem; background: var(--acento-fondo); }
+.franja-asignacion p { margin: 0; }
+.disponibilidad { margin-bottom: .8rem; }
+.disponibilidad .filtros { margin: .3rem 0 0; }
+.seccion-campana { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin: .8rem 0 0;
+  font-family: var(--fuente-encabezado); color: var(--suave); border-bottom: 1px solid var(--borde); padding-bottom: .2rem; }
+.seccion-campana:first-child { margin-top: 0; }
+.seccion-campana small { color: var(--tenue); font-family: var(--fuente-texto); font-size: .75rem; }
+.tarjeta-pj.reciente { border-color: var(--acento-oscuro); }
+.rejilla-personajes[hidden] { display: none; }
+.ofertas-pj { margin-bottom: .6rem; }

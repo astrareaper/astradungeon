@@ -1,10 +1,11 @@
 // Character sheet rendering (read-only view used by players and DMs).
-import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual } from "../lanzar.js?v=202612050425";
-import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612050425";
-import { calcular, pesoObjeto, conSigno, CARS } from "../reglas.js?v=202612050425";
-import { esc, mensajeError } from "../ui.js?v=202612050425";
-import { firmaDe } from "../vivo.js?v=202612050425";
-import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612050425";
+import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual } from "../lanzar.js?v=202612051205";
+import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612051205";
+import { calcular, pesoObjeto, conSigno, CARS } from "../reglas.js?v=202612051205";
+import { esc, mensajeError } from "../ui.js?v=202612051205";
+import { firmaDe } from "../vivo.js?v=202612051205";
+import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612051205";
+import { nivelesPendientes } from "../subida.js?v=202612051205";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],
@@ -902,7 +903,7 @@ export function pestanaActiva(raiz) {
 // Mounts a playable sheet in `contenedor`: re-renders on every change and saves with a short delay.
 // `guardar(hoja, antes)` receives the sheet and the last saved version (needed for the campaign history).
 // `guardar(hoja, antes, motivo)`: `motivo` sums up the reasons given since the last save (for the campaign history).
-export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}, { alElegirNivel = null, enlaceConvoy = "", modo = "personal", alSubirOro = null, alVender = null, enVenta = null, reglas = { carga: "srd" } } = {}) {
+export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}, { alElegirNivel = null, enlaceConvoy = "", modo = "personal", alSubirOro = null, alVender = null, enVenta = null, reglas = { carga: "srd" }, subidaPermitida = true } = {}) {
   let motivos = [];
   let pestana = "estadisticas";
   let temporizador = null;
@@ -927,7 +928,9 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
       });
       return;
     }
-    contenedor.innerHTML = htmlAvisoSubida(srd, hoja) + htmlHoja(srd, hoja, { jugable: true, pestana, enlaceConvoy, modo, enVenta: alVender ? enVenta || new Set() : null, reglas });
+    // someone covering for the owner doesn't make their level-up picks
+    const aviso = subidaPermitida ? htmlAvisoSubida(srd, hoja) : nivelesPendientes(srd, hoja).length ? `<p class="nota">Hay mejoras de nivel pendientes: las elige su dueño.</p>` : "";
+    contenedor.innerHTML = aviso + htmlHoja(srd, hoja, { jugable: true, pestana, enlaceConvoy, modo, enVenta: alVender ? enVenta || new Set() : null, reglas });
     contenedor.querySelector("[data-abrir-subida]")?.addEventListener("click", (ev) => {
       subida = { n: Number(ev.currentTarget.dataset.abrirSubida), valores: {} };
       dibujar();

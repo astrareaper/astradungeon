@@ -25,7 +25,7 @@ Product decisions, user flows, data model and visual identity live in the claude
 - `css/estilos.css` all styles, Astra palette as CSS variables (no inline styles).
 - `js/app.js` router (`#/jugador`, `#/jugador/crear`, `#/jugador/p/{id}`, `#/jugador/c/{cid}/h/{sid}[/grupo|/convoy|/avisos]`,
   `#/dm`, `#/dm/c/{id}[/jugadores|/convoy|/avisos|/campana]`, `#/dm/c/{cid}/h/{sid}`, `#/unirse/{code}`); calls `soltarEscuchas()`
-  before each render.
+  before each render. A second `#` is an in-page anchor (`#/dm/c/x/h/y#quien`), not part of the route.
 - Campaign space: every campaign screen has a bottom bar (`js/vistas/campana.js`: `htmlBarra`, `pestanasJugador`
   Hoja · Grupo · Convoy · Avisos, `pestanasDM` Grupo · Jugadores · Convoy · Avisos · Campaña, party cards, notices list with
   quick "Aprobar", `vigilarConvoy` badge + automatic receipt of approved requests). Player home
@@ -71,7 +71,22 @@ Product decisions, user flows, data model and visual identity live in the claude
   `perfil: "dm"` and its own draft; "Personaje pregenerado"). They are `characters` with `perfil: "dm"` (`misPersonajes("dm")`;
   the player's list excludes them), open at `#/dm/p/{id}` (`vistaPersonajeDM`), and join the DM's own campaigns as a
   PNJ (`anadirPnjACampana`: sheet `mode: "pnj"`, `status: "activo"`, owner = DM). PNJ show a "PNJ" tag on party cards,
-  level up with the recommended picks automatically, get no notices and stay out of the convoy for now.
+  level up with the recommended picks automatically and are part of the convoy and rewards (unassigned ones are
+  handled by the DM: envíos to them land in the DM's "Por recibir").
+- Who plays a campaign sheet (`js/personajes.js`): `controlDe(h)` = `h.jugadorUid || h.ownerUid` (use it for envíos,
+  trades and notices, never `ownerUid` directly); `loJuega(h, uid)` (a DM's own PNJ only counts once lent).
+  Sheet fields `jugadorUid`, `jugadorNombre`, `asignacion` ("prestamo" | "acompanante"), `acompanaA` (sheetId), `asignadoEn`:
+  set only by the DM (`asignarHoja`), cleared by the DM, the owner or whoever plays it (`liberarHoja`, "Recuperar" /
+  "Devolver"). Loans: a PNJ, or a player's character whose owner marked `disponibilidad: "cubranme"`
+  (owner only: null = "Juego yo", "bloqueado", "cubranme"; `marcarDisponibilidad` ends a loan when leaving "cubranme").
+  Companions: PNJ only, tied to a player's character (shown right after it in Grupo). Level-up picks: `quienElige(h)`
+  (null = recommended picks automatically: PNJ and lent PNJ; companion → its player; player sheets → owner, never the
+  person covering). Handing a PNJ over for good: `entregas/{sid}` (`ofrecerEntrega` → `aceptarEntrega` creates the
+  player's own `characters` doc and turns the sheet into their Principal; `limpiarEntregados` drops it from the DM's list).
+  The DM's sheet page has a "Quién lo lleva" section (`#quien`); the player's campaign view has the character switch
+  (`htmlSelectorPj`, chips under the title, keeps the section) and "¿Vas a faltar?"; the owner of a covered sheet sees it
+  read-only. "Mis personajes" is grouped by campaign (last opened first, `recordarPj`/`ultimosPj` in localStorage), then
+  "Personales"; "Por personaje" groups by character; offers of a PNJ show on top with Aceptar / Rechazar.
 - `js/subida.js` level-up logic: `pasosNivel` (what to choose at level n), `sugerir`, `aplicarNivel`,
   `nivelesPendientes`. `js/vistas/subida.js` the assistant screen, opened from a banner on the playable sheet.
 - `js/vistas/`: `inicio.js`, `jugador.js`, `creador.js` (wizard, draft in localStorage), `personajes.js`,
@@ -97,7 +112,8 @@ Product decisions, user flows, data model and visual identity live in the claude
 - `characters/{id}`: owner's personal copy `{ownerUid, name, sheet, campaigns:[{campaignId, campaignName, sheetId, mode}]}`.
 - `campaigns/{cid}` `{dmUid, members, memberUids, inviteCode…}`; subcollections `requests` (`join_{uid}`,
   `pj_{sheetId}`), `sheets/{sid}` (campaign copy, `status` pendiente/activo/rechazado), `sheets/{sid}/history`,
-  `checkpoints`, `avisos` (`{tipo, titulo, texto, para: ["todos"|"dm"|uid…], deUid, deNombre, enlace, solicitudId?, creado, leidoPor}`;
+  `checkpoints`, `entregas/{sid}` (`{sheetId, paraUid, paraNombre, nombrePj, tipo: "principal", estado: ofrecida → aceptada |
+  rechazada | retirada}`), `avisos` (`{tipo, titulo, texto, para: ["todos"|"dm"|uid…], deUid, deNombre, enlace, solicitudId?, creado, leidoPor}`;
   `enlace: "convoy"` = each person's own Convoy tab).
   Convoy: `convoy/estado` `{modo: libre|aprobacion, contenido: {oro, objetos}, ultimoMovimiento}`, `convoy/estado/movimientos`
   (create-only; DM may set `deshecho`), `envios` (`por_recibir` → `aceptado`/`rechazado`/`cancelado`, `autoAceptar` for

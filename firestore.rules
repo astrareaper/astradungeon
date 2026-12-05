@@ -129,28 +129,93 @@ service cloud.firestore {
             || request.resource.data.sheet.elecciones.diff(resource.data.sheet.elecciones).affectedKeys()
                  .hasOnly(['porNivel', 'trucos', 'conjuros', 'libro', 'maestrias']);
         }
-        // The DM edits anything. The owner can only change the in-play state, inventory, story and level-up
-        // choices (everything else is locked), and never the status, mode or owner.
-        allow update: if signedIn() && conHistorial() && (
-          isDm(cid)
-          || (resource.data.ownerUid == me()
-            && request.resource.data.ownerUid == me()
+        // Who plays the sheet besides its owner: jugadorUid (+ jugadorNombre, asignacion "prestamo"|"acompanante",
+        // acompanaA, asignadoEn). Only the DM sets them; the owner or whoever plays it may only clear them (end the loan).
+        function camposAsignacion() { return ['jugadorUid', 'jugadorNombre', 'asignacion', 'acompanaA', 'asignadoEn']; }
+        function cambia(campos) { return request.resource.data.diff(resource.data).affectedKeys().hasAny(campos); }
+        function asignacionIgualOQuitada() {
+          return !cambia(camposAsignacion())
+            || (request.resource.data.get('jugadorUid', null) == null && request.resource.data.get('asignacion', null) == null);
+        }
+        // The DM lends a player's character only while its owner asked for cover ("cubranme"), and only to a member;
+        // the owner's availability is theirs alone.
+        function prestamoDelDmValido() {
+          let nuevo = request.resource.data.get('jugadorUid', null);
+          return (nuevo == null || nuevo == resource.data.get('jugadorUid', null)
+              || (nuevo in campaignDoc(cid).data.memberUids
+                && (resource.data.ownerUid == me() || resource.data.get('disponibilidad', null) == 'cubranme')))
+            && (resource.data.ownerUid == me() || !cambia(['disponibilidad']));
+        }
+        // Common to the owner and whoever plays it: status, mode and owner stay; only in-play sections of the sheet.
+        function soloJuego(secciones) {
+          return request.resource.data.ownerUid == resource.data.ownerUid
             && request.resource.data.status == resource.data.status
             && request.resource.data.mode == resource.data.mode
-            && request.resource.data.sheet.diff(resource.data.sheet).affectedKeys().hasOnly(['estado', 'inventario', 'historia', 'elecciones'])
+            && request.resource.data.sheet.diff(resource.data.sheet).affectedKeys().hasOnly(secciones)
+            && asignacionIgualOQuitada();
+        }
+        // A handed-over PNJ: the player it was offered to accepts it (entregas/{sid} becomes "aceptada" in the same batch)
+        // and becomes its owner, as their Principal; the sheet itself doesn't change.
+        function entregaPath() { return /databases/$(database)/documents/campaigns/$(cid)/entregas/$(sid); }
+        function aceptaEntrega() {
+          return resource.data.mode == 'pnj'
+            && exists(entregaPath())
+            && get(entregaPath()).data.estado == 'ofrecida'
+            && get(entregaPath()).data.paraUid == me()
+            && getAfter(entregaPath()).data.estado == 'aceptada'
+            && request.resource.data.ownerUid == me()
+            && request.resource.data.mode == 'principal'
+            && request.resource.data.status == resource.data.status
+            && request.resource.data.sheet == resource.data.sheet
+            && request.resource.data.get('jugadorUid', null) == null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+                 ['ownerUid', 'ownerName', 'mode', 'characterId', 'disponibilidad', 'updatedAt'].concat(camposAsignacion()));
+        }
+        // The DM edits anything (lending within the rules above). The owner can only change the in-play state, inventory,
+        // story and level-up choices, and their availability. Whoever plays a loaned sheet only its state and inventory;
+        // a companion also its story and level-up choices. Nobody but the DM touches status, mode or owner.
+        allow update: if signedIn() && conHistorial() && (
+          (isDm(cid) && prestamoDelDmValido())
+          || (resource.data.ownerUid == me()
+            && soloJuego(['estado', 'inventario', 'historia', 'elecciones'])
             && soloEleccionesDeNivel())
+          || (resource.data.get('jugadorUid', null) == me()
+            && !cambia(['disponibilidad'])
+            && (
+              (resource.data.get('asignacion', null) == 'acompanante'
+                && soloJuego(['estado', 'inventario', 'historia', 'elecciones']) && soloEleccionesDeNivel())
+              || soloJuego(['estado', 'inventario'])))
+          || aceptaEntrega()
         );
         allow delete: if signedIn() && isDm(cid);
 
         // Change history: can be created only together with its sheet update, and never edited or deleted.
         match /history/{hid} {
-          allow read: if signedIn() && (isDm(cid)
-            || get(/databases/$(database)/documents/campaigns/$(cid)/sheets/$(sid)).data.ownerUid == me());
+          function hoja() { return get(/databases/$(database)/documents/campaigns/$(cid)/sheets/$(sid)).data; }
+          // The owner and whoever plays the sheet now (loan or companion) can read it and log their changes.
+          function laJuego() { return hoja().ownerUid == me() || hoja().get('jugadorUid', null) == me(); }
+          allow read: if signedIn() && (isDm(cid) || laJuego());
           allow create: if signedIn()
             && request.resource.data.byUid == me()
             && getAfter(/databases/$(database)/documents/campaigns/$(cid)/sheets/$(sid)).data.lastChangeId == hid
-            && (isDm(cid) || get(/databases/$(database)/documents/campaigns/$(cid)/sheets/$(sid)).data.ownerUid == me());
+            && (isDm(cid) || laJuego());
         }
+      }
+
+      // ---------- Entregas: the DM hands one of their PNJ over to a player for good (doc id = the sheet id) ----------
+      // The DM offers or withdraws it; the player it's for accepts (together with taking over the sheet) or rejects it.
+      match /entregas/{eid} {
+        allow read: if signedIn() && (isDm(cid) || resource.data.paraUid == me());
+        allow create: if signedIn() && isDm(cid)
+          && request.resource.data.sheetId == eid
+          && request.resource.data.estado == 'ofrecida'
+          && request.resource.data.paraUid in campaignDoc(cid).data.memberUids;
+        allow update: if signedIn() && (
+          isDm(cid)
+          || (resource.data.paraUid == me()
+            && resource.data.estado == 'ofrecida'
+            && request.resource.data.estado in ['aceptada', 'rechazada']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'resuelta'])));
       }
 
       // ---------- Notices (the bell in the campaign bar) ----------
