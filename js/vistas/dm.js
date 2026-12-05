@@ -1,22 +1,22 @@
 // DM profile: campaign list, create campaign, campaign detail (invite code, requests, players).
-import { estado } from "../estado.js?v=202612050405";
+import { estado } from "../estado.js?v=202612050407";
 import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, editarReglas, nuevoCodigo, desactivarCodigo,
   enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana
-} from "../datos.js?v=202612050405";
-import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl } from "../personajes.js?v=202612050405";
-import { cargarSrd } from "../srd.js?v=202612050405";
-import { calcular, conSigno, CARS } from "../reglas.js?v=202612050405";
-import { montarHojaJugable, descansar } from "./hoja.js?v=202612050405";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612050405";
-import { db, doc, collection } from "../firebase.js?v=202612050405";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612050405";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612050405";
-import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar } from "./campana.js?v=202612050405";
-import { montarConvoy } from "./convoy.js?v=202612050405";
-import { configurarAlmacen, leerConvoy } from "../convoy.js?v=202612050405";
-import { generarPregenerado } from "../pregenerado.js?v=202612050405";
-import { sugerir, aplicarNivel } from "../subida.js?v=202612050405";
+} from "../datos.js?v=202612050407";
+import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl } from "../personajes.js?v=202612050407";
+import { cargarSrd } from "../srd.js?v=202612050407";
+import { calcular, conSigno, CARS } from "../reglas.js?v=202612050407";
+import { montarHojaJugable, descansar } from "./hoja.js?v=202612050407";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612050407";
+import { db, doc, collection } from "../firebase.js?v=202612050407";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612050407";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612050407";
+import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar } from "./campana.js?v=202612050407";
+import { montarConvoy } from "./convoy.js?v=202612050407";
+import { configurarAlmacen, leerConvoy } from "../convoy.js?v=202612050407";
+import { generarPregenerado } from "../pregenerado.js?v=202612050407";
+import { sugerir, aplicarNivel } from "../subida.js?v=202612050407";
 
 // Campaign rules form fields (creation and the Campaña tab): carrying weight, coin weight, convoy capacities.
 const CARGA = [["libre", "Sin límite (casual): no se cuenta el peso"], ["srd", "Reglas del SRD: capacidad FUE × 15; si te pasas, velocidad 5 pies"],

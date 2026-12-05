@@ -1,10 +1,10 @@
 // Character sheet rendering (read-only view used by players and DMs).
-import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual } from "../lanzar.js?v=202612050405";
-import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612050405";
-import { calcular, pesoObjeto, conSigno, CARS } from "../reglas.js?v=202612050405";
-import { esc, mensajeError } from "../ui.js?v=202612050405";
-import { firmaDe } from "../vivo.js?v=202612050405";
-import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612050405";
+import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual } from "../lanzar.js?v=202612050407";
+import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612050407";
+import { calcular, pesoObjeto, conSigno, CARS } from "../reglas.js?v=202612050407";
+import { esc, mensajeError } from "../ui.js?v=202612050407";
+import { firmaDe } from "../vivo.js?v=202612050407";
+import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612050407";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],
@@ -334,6 +334,8 @@ function htmlConcentracion(est, jugable) {
   </div>`;
 }
 
+// Shown as small static text under the stepper (no hover on mobile); the title stays for desktop.
+const gastoPotenciado = (n) => `Consume un espacio de nivel ${n}`;
 const tituloPotenciado = (n) => `Lanza el conjuro a nivel ${n}: consume un espacio de nivel ${n} y aplica la mejora indicada`;
 
 // Spells tab: free slots in the centre (grouped by level, not clickable: casting spends them), and every spell
@@ -362,6 +364,7 @@ function htmlConjuros(srd, hoja, r, est, jugable, modo) {
           <span class="pot-nivel">Nv ${pot[0]}</span>
           <button class="btn-mini" data-pot-paso="1" aria-label="Subir el nivel" ${pot.length > 1 ? "" : "disabled"}>+</button>
           <button class="btn btn-chico" data-potenciar-lanzar="${id}" title="${tituloPotenciado(pot[0])}">Lanzar potenciado</button>
+          <small class="pot-gasto">${gastoPotenciado(pot[0])}</small>
           <small class="pot-efecto">${esc(efectoPotenciado(c, pot[0]))}</small></span>`);
       }
       if (ritual && puedeRitual(c, { preparado: preparados.has(id), enLibro: (cl?.libro || []).includes(id), esMago }))
@@ -565,6 +568,7 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
       caja.querySelector('[data-pot-paso="-1"]').disabled = i === 0;
       caja.querySelector('[data-pot-paso="1"]').disabled = i === niveles.length - 1;
       caja.querySelector("[data-potenciar-lanzar]").title = tituloPotenciado(niveles[i]);
+      caja.querySelector(".pot-gasto").textContent = gastoPotenciado(niveles[i]);
     };
     caja.querySelectorAll("[data-pot-paso]").forEach(b => {
       b.onclick = () => { caja.dataset.i = Math.max(0, Math.min(niveles.length - 1, Number(caja.dataset.i) + Number(b.dataset.potPaso))); pintar(); };

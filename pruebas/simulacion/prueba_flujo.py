@@ -156,6 +156,16 @@ with sync_playwright() as p:
     assert "personaje del dm" in pag.inner_text("#vista").lower()
     paso(f"DM pregenerated Brujo 11 (DM's own character): {cab.splitlines()[0]}")
     pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Mis campañas")
+    pag.click("#pregenerar"); pag.wait_for_selector("#form-pregenerado select[name=clase] option[value=mago]", state="attached")
+    pag.select_option("#form-pregenerado select[name=clase]", "mago"); pag.select_option("#form-pregenerado select[name=nivel]", "5")
+    pag.click("#form-pregenerado button[type=submit]"); pag.wait_for_selector(".hoja-cabecera"); pag.click("[data-pestana=conjuros]")
+    pag.wait_for_selector(".pot-gasto")
+    caja = pag.locator(".potenciar").first; gasto0 = caja.locator(".pot-gasto").inner_text()
+    caja.locator('[data-pot-paso="1"]').click(); gasto1 = caja.locator(".pot-gasto").inner_text()
+    if gasto0 == gasto1 or "espacio de nivel" not in gasto1: errores.append(f"upcast cost text: {gasto0} / {gasto1}")
+    caja.locator("xpath=../..").screenshot(path="/tmp/ad_potenciado.png")
+    paso(f"Lanzar potenciado shows its slot cost: {gasto0} → {gasto1}")
+    pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Mis campañas")
     pag.click("text=+ Crear personaje"); pag.wait_for_selector("text=Nuevo personaje"); paso("DM opens the character builder")
     pag.goto(URL + "#/jugador"); pag.wait_for_selector("text=Mis personajes")
     assert cab.splitlines()[0].strip() not in pag.inner_text("#vista"), "DM character leaked into player home"
@@ -250,7 +260,7 @@ with sync_playwright() as p:
     paso("checkpoint restore")
 
     # DM adds their pregenerated character to the campaign as a PNJ
-    pag.goto(URL + "#/dm"); pag.wait_for_selector("a[href^='#/dm/p/']"); pag.screenshot(path="/tmp/ad_dm_inicio.png", full_page=True); pag.locator("a[href^='#/dm/p/']").first.click()
+    pag.goto(URL + "#/dm"); pag.wait_for_selector("a[href^='#/dm/p/']"); pag.screenshot(path="/tmp/ad_dm_inicio.png", full_page=True); pag.locator("a[href^='#/dm/p/']", has_text="Brujo 11").click()
     pag.wait_for_selector("#form-pnj"); pag.click("#form-pnj button"); pag.wait_for_selector(".hoja-cabecera")
     pag.goto(URL + "#/dm"); pag.locator("a.campana[href^='#/dm/c/']").first.click(); pag.wait_for_selector(".etiqueta-pnj")
     paso("PNJ added to the campaign, shown in Grupo")

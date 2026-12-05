@@ -6,7 +6,7 @@ const ARCHIVOS = ["clases", "origenes", "conjuros", "equipo", "reglas", "niveles
 export async function cargarSrd(base = "datos/srd/") {
   if (cache) return cache;
   const leer = async (nombre) => {
-    const r = await fetch(`${base}${nombre}.json?v=202612050405`);
+    const r = await fetch(`${base}${nombre}.json?v=202612050407`);
     if (!r.ok) throw new Error(`No se pudo cargar ${nombre}.json`);
     return r.json();
   };

@@ -1,13 +1,13 @@
 // Character builder: survey (or manual) → class → species → background → review → details → save.
-import { cargarSrd } from "../srd.js?v=202612050405";
-import { PREGUNTAS, puntuar, trasfondoSugerido, especieSugerida } from "../encuesta.js?v=202612050405";
+import { cargarSrd } from "../srd.js?v=202612050407";
+import { PREGUNTAS, puntuar, trasfondoSugerido, especieSugerida } from "../encuesta.js?v=202612050407";
 import {
   construirAutomatico, calcular, cambiarPaquete, conjurosDeLista, tirarCaracteristicas, costoCompraPuntos,
   conSigno, CARS, bonosAutomaticos, equiparAutomatico
-} from "../reglas.js?v=202612050405";
-import { crearPersonaje } from "../personajes.js?v=202612050405";
-import { tarjetaConjuro } from "./hoja.js?v=202612050405";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612050405";
+} from "../reglas.js?v=202612050407";
+import { crearPersonaje } from "../personajes.js?v=202612050407";
+import { tarjetaConjuro } from "./hoja.js?v=202612050407";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612050407";
 
 // perfil "dm": the DM creating one of their own characters (separate draft, saved to the DM's Personajes).
 let perfil = "player";

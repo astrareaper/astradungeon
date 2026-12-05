@@ -530,7 +530,9 @@ details.recompensa[open] > summary { margin-bottom: .8rem; }
 .acciones-conjuro { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .3rem; }
 .acciones-conjuro small { color: var(--suave); }
 .etiqueta-voluntad { font-size: .75rem; font-weight: 600; color: var(--ok); border: 1px solid var(--ok); border-radius: 999px; padding: .1rem .55rem; }
-.potenciar { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .4rem; border: 1px dashed var(--borde-fuerte); border-radius: 10px; }
+.potenciar { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem; padding: .25rem .5rem; border: 1px dashed var(--borde-fuerte); border-radius: 10px; }
+.potenciar small { flex-basis: 100%; font-size: .75rem; line-height: 1.3; }
+.pot-gasto { color: var(--tenue) !important; }
 .pot-nivel { min-width: 2.6rem; text-align: center; font-weight: 600; color: var(--acento); }
 .pot-efecto { color: var(--oro) !important; }
 .mejora-conjuro { color: var(--suave); }
