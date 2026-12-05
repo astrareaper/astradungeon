@@ -1,19 +1,20 @@
 // Firestore reads and writes for characters and their campaign copies.
 import {
   db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, writeBatch, runTransaction, serverTimestamp
-} from "./firebase.js?v=202612050331";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612050331";
-import { ms } from "./ui.js?v=202612050331";
+} from "./firebase.js?v=202612050349";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612050349";
+import { ms } from "./ui.js?v=202612050349";
 
 const uid = () => estado.user.uid;
 
 // Firestore rejects `undefined`: a JSON round trip drops it (and turns it into null inside arrays).
 export const limpiar = (x) => JSON.parse(JSON.stringify(x));
 
-export async function crearPersonaje(hoja, origen = {}) {
+// perfil "dm": a character of the DM's own (DM home → Personajes), kept apart from the player's "Mis personajes".
+export async function crearPersonaje(hoja, origen = {}, perfil = "player") {
   const ref = doc(collection(db, "characters"));
   await setDoc(ref, {
-    ownerUid: uid(),
+    ownerUid: uid(), perfil,
     name: hoja.historia.nombre || "Sin nombre",
     sheet: limpiar(hoja),
     campaigns: [],
@@ -28,9 +29,9 @@ export async function guardarPersonaje(id, hoja) {
   await updateDoc(doc(db, "characters", id), { sheet: limpiar(hoja), name: hoja.historia.nombre || "Sin nombre", updatedAt: serverTimestamp() });
 }
 
-export async function misPersonajes() {
+export async function misPersonajes(perfil = "player") {
   const snap = await getDocs(query(collection(db, "characters"), where("ownerUid", "==", uid())));
-  return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.updatedAt) - ms(a.updatedAt));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => (p.perfil === "dm") === (perfil === "dm")).sort((a, b) => ms(b.updatedAt) - ms(a.updatedAt));
 }
 
 export async function leerPersonaje(id) {
@@ -51,7 +52,7 @@ export async function copiarPersonaje(personaje) {
   hoja.historia.nombre = `${hoja.historia.nombre || "Sin nombre"} (copia)`;
   const ref = doc(collection(db, "characters"));
   await setDoc(ref, {
-    ownerUid: uid(), name: hoja.historia.nombre, sheet: hoja, campaigns: [],
+    ownerUid: uid(), perfil: personaje.perfil || "player", name: hoja.historia.nombre, sheet: hoja, campaigns: [],
     origin: { clonedFrom: personaje.id }, createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   });
   return ref.id;
@@ -84,6 +85,25 @@ export async function enviarACampana(personaje, campana) {
     updatedAt: serverTimestamp()
   });
   await lote.commit();
+}
+
+// DM: puts a copy of one of their own characters into one of their campaigns as a PNJ, active straight away.
+export async function anadirPnjACampana(personaje, campana) {
+  if (personaje.campaigns?.some(c => c.campaignId === campana.id)) throw new Error("Este personaje ya está en esa campaña.");
+  const hojaRef = doc(collection(db, "campaigns", campana.id, "sheets"));
+  const lote = writeBatch(db);
+  lote.set(hojaRef, {
+    characterId: personaje.id, ownerUid: uid(), ownerName: nombreEnPerfil("dm"),
+    name: personaje.sheet.historia.nombre || "Sin nombre",
+    mode: "pnj", status: "activo", sheet: limpiar(personaje.sheet),
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  lote.update(doc(db, "characters", personaje.id), {
+    campaigns: [...(personaje.campaigns || []), { campaignId: campana.id, campaignName: campana.name, sheetId: hojaRef.id, mode: "pnj" }],
+    updatedAt: serverTimestamp()
+  });
+  await lote.commit();
+  return hojaRef.id;
 }
 
 // Status of each campaign copy, read from the campaign itself.

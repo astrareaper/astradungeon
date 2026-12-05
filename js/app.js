@@ -1,15 +1,15 @@
 // Entry point: auth state, top bar with the profile switch, and hash routing.
-import { auth, signOut, onAuthStateChanged } from "./firebase.js?v=202612050331";
-import { estado, PERFILES, perfilActivo, tienePerfil, nombreEnPerfil } from "./estado.js?v=202612050331";
-import { leerUsuario, cambiarPerfil } from "./datos.js?v=202612050331";
-import { esc, toast, cargando, mensajeError } from "./ui.js?v=202612050331";
-import { vistaLogin, vistaBienvenida } from "./vistas/inicio.js?v=202612050331";
-import { vistaInicioDM, vistaCampanaDM } from "./vistas/dm.js?v=202612050331";
-import { vistaInicioJugador, vistaUnirse } from "./vistas/jugador.js?v=202612050331";
-import { vistaCreador } from "./vistas/creador.js?v=202612050331";
-import { vistaPersonaje, vistaHojaCampanaJugador } from "./vistas/personajes.js?v=202612050331";
-import { vistaHojaDM } from "./vistas/dm.js?v=202612050331";
-import { soltarEscuchas } from "./vivo.js?v=202612050331";
+import { auth, signOut, onAuthStateChanged } from "./firebase.js?v=202612050349";
+import { estado, PERFILES, perfilActivo, tienePerfil, nombreEnPerfil } from "./estado.js?v=202612050349";
+import { leerUsuario, cambiarPerfil } from "./datos.js?v=202612050349";
+import { esc, toast, cargando, mensajeError } from "./ui.js?v=202612050349";
+import { vistaLogin, vistaBienvenida } from "./vistas/inicio.js?v=202612050349";
+import { vistaInicioDM, vistaCampanaDM } from "./vistas/dm.js?v=202612050349";
+import { vistaInicioJugador, vistaUnirse } from "./vistas/jugador.js?v=202612050349";
+import { vistaCreador } from "./vistas/creador.js?v=202612050349";
+import { vistaPersonaje, vistaHojaCampanaJugador } from "./vistas/personajes.js?v=202612050349";
+import { vistaHojaDM, vistaPersonajeDM } from "./vistas/dm.js?v=202612050349";
+import { soltarEscuchas } from "./vivo.js?v=202612050349";
 
 const MARCA = (ruta) => `<a href="${ruta}" class="marca" aria-label="Astra Dungeon, inicio"><img src="img/astra-estrella.png" alt=""><span>Dungeon</span></a>`;
 const vista = document.getElementById("vista");
@@ -95,6 +95,8 @@ async function render() {
     if (partes[0] === "dm") {
       if (!(await asegurarPerfil("dm"))) return;
       if (partes[1] === "c" && partes[2] && partes[3] === "h" && partes[4]) return await vistaHojaDM(vista, partes[2], partes[4]);
+      if (partes[1] === "crear") return await vistaCreador(vista, { perfil: "dm" });
+      if (partes[1] === "p" && partes[2]) return await vistaPersonajeDM(vista, partes[2]);
       if (partes[1] === "c" && partes[2]) return await vistaCampanaDM(vista, partes[2], partes[3] || "grupo");
       return await vistaInicioDM(vista);
     }

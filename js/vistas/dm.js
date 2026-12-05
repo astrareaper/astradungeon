@@ -1,21 +1,22 @@
 // DM profile: campaign list, create campaign, campaign detail (invite code, requests, players).
-import { estado } from "../estado.js?v=202612050331";
+import { estado } from "../estado.js?v=202612050349";
 import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, editarReglas, nuevoCodigo, desactivarCodigo,
   enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana
-} from "../datos.js?v=202612050331";
-import { crearPersonaje, hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl } from "../personajes.js?v=202612050331";
-import { cargarSrd } from "../srd.js?v=202612050331";
-import { calcular, conSigno, CARS } from "../reglas.js?v=202612050331";
-import { montarHojaJugable, descansar } from "./hoja.js?v=202612050331";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612050331";
-import { db, doc, collection } from "../firebase.js?v=202612050331";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612050331";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612050331";
-import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar } from "./campana.js?v=202612050331";
-import { montarConvoy } from "./convoy.js?v=202612050331";
-import { configurarAlmacen, leerConvoy } from "../convoy.js?v=202612050331";
-import { generarPregenerado } from "../pregenerado.js?v=202612050331";
+} from "../datos.js?v=202612050349";
+import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl } from "../personajes.js?v=202612050349";
+import { cargarSrd } from "../srd.js?v=202612050349";
+import { calcular, conSigno, CARS } from "../reglas.js?v=202612050349";
+import { montarHojaJugable, descansar } from "./hoja.js?v=202612050349";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612050349";
+import { db, doc, collection } from "../firebase.js?v=202612050349";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612050349";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612050349";
+import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar } from "./campana.js?v=202612050349";
+import { montarConvoy } from "./convoy.js?v=202612050349";
+import { configurarAlmacen, leerConvoy } from "../convoy.js?v=202612050349";
+import { generarPregenerado } from "../pregenerado.js?v=202612050349";
+import { sugerir, aplicarNivel } from "../subida.js?v=202612050349";
 
 // Campaign rules form fields (creation and the Campaña tab): carrying weight, coin weight, convoy capacities.
 const CARGA = [["libre", "Sin límite (casual): no se cuenta el peso"], ["srd", "Reglas del SRD: capacidad FUE × 15; si te pasas, velocidad 5 pies"],
@@ -37,9 +38,9 @@ function leerReglas(d) {
 
 export async function vistaInicioDM(vista) {
   cargando(vista, "Cargando tus campañas…");
-  let campanas;
+  let campanas, personajes, srd;
   try {
-    campanas = await misCampanasDM();
+    [campanas, personajes, srd] = await Promise.all([misCampanasDM(), misPersonajes("dm"), cargarSrd()]);
   } catch (e) {
     vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p>`;
     return;
@@ -48,25 +49,8 @@ export async function vistaInicioDM(vista) {
   vista.innerHTML = `
     <header class="encabezado">
       <h1>Mis campañas</h1>
-      <div class="acciones">
-        <button id="pregenerar" class="btn">Personaje pregenerado</button>
-        <button id="nueva" class="btn btn-primario">+ Crear campaña</button>
-      </div>
+      <button id="nueva" class="btn btn-primario">+ Crear campaña</button>
     </header>
-    <section id="form-pregenerado" class="tarjeta" hidden>
-      <h2>Personaje pregenerado</h2>
-      <p class="sub">Eliges clase y nivel. La especie, el trasfondo, el nombre, la edad y la apariencia salen al azar;
-        la clase y cada subida de nivel usan las elecciones recomendadas. Queda en tus personajes (perfil Jugador),
-        listo para usarlo, editarlo o enviarlo a una campaña.</p>
-      <form class="formulario">
-        <label>Clase <select name="clase" required><option value="">Cargando…</option></select></label>
-        <label>Nivel <select name="nivel">${Array.from({ length: 20 }, (_, i) => `<option value="${i + 1}"${i === 0 ? " selected" : ""}>${i + 1}</option>`).join("")}</select></label>
-        <div class="acciones">
-          <button type="submit" class="btn btn-primario">Generar</button>
-          <button type="button" id="cancelar-pre" class="btn">Cancelar</button>
-        </div>
-      </form>
-    </section>
     <section id="form-nueva" class="tarjeta" hidden>
       <h2>Nueva campaña</h2>
       <form class="formulario">
@@ -99,13 +83,44 @@ export async function vistaInicioDM(vista) {
           <p>Aún no tienes campañas.</p>
           <p>Crea la primera para obtener un código de invitación para tus jugadores.</p>
         </div>`}
+    </section>
+    <header class="encabezado encabezado-seccion">
+      <h1>Personajes</h1>
+      <div class="acciones">
+        <button id="pregenerar" class="btn">Personaje pregenerado</button>
+        <a href="#/dm/crear" class="btn btn-primario">+ Crear personaje</a>
+      </div>
+    </header>
+    <section id="form-pregenerado" class="tarjeta" hidden>
+      <h2>Personaje pregenerado</h2>
+      <p class="sub">Eliges clase y nivel. La especie, el trasfondo, el nombre, la edad y la apariencia salen al azar;
+        la clase y cada subida de nivel usan las elecciones recomendadas. Queda en tus personajes de DM,
+        listo para editarlo o añadirlo a una de tus campañas como PNJ.</p>
+      <form class="formulario">
+        <label>Clase <select name="clase" required><option value="">Cargando…</option></select></label>
+        <label>Nivel <select name="nivel">${Array.from({ length: 20 }, (_, i) => `<option value="${i + 1}"${i === 0 ? " selected" : ""}>${i + 1}</option>`).join("")}</select></label>
+        <div class="acciones">
+          <button type="submit" class="btn btn-primario">Generar</button>
+          <button type="button" id="cancelar-pre" class="btn">Cancelar</button>
+        </div>
+      </form>
+    </section>
+    <section class="rejilla">
+      ${personajes.length ? personajes.map(p => {
+        const h = p.sheet; const clase = srd.clases[h.identidad.clase]; const especie = srd.especies[h.identidad.especie];
+        return `<a class="tarjeta campana" href="#/dm/p/${esc(p.id)}">
+          <h3>${esc(p.name)}</h3>
+          <p>${esc(clase?.nombre || "")} ${h.identidad.nivel || 1} · ${esc(especie?.nombre || "")}</p>
+          <div class="meta"><span>${(p.campaigns || []).length ? `PNJ en ${p.campaigns.map(c => esc(c.campaignName)).join(", ")}` : "Sin campaña"}</span>${p.origin?.pregenerado ? "<span>Pregenerado</span>" : ""}</div>
+        </a>`; }).join("") : `
+        <div class="vacio"><p>Aún no tienes personajes de DM.</p>
+          <p>Crea PNJ, acompañantes o personajes de reserva y añádelos a tus campañas.</p></div>`}
     </section>`;
 
   const pre = vista.querySelector("#form-pregenerado");
   const formPre = pre.querySelector("form");
   vista.querySelector("#pregenerar").onclick = async () => {
     pre.hidden = false;
-    const srd = await cargarSrd();
     formPre.clase.innerHTML = srd.listaClases.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join("");
     formPre.clase.focus();
   };
@@ -114,11 +129,10 @@ export async function vistaInicioDM(vista) {
     ev.preventDefault();
     const d = new FormData(formPre);
     conCarga(formPre.querySelector("button[type=submit]"), async () => {
-      const srd = await cargarSrd();
       const hoja = generarPregenerado(srd, { clase: d.get("clase"), nivel: Number(d.get("nivel")) });
-      const id = await crearPersonaje(hoja, { pregenerado: true });
+      const id = await crearPersonaje(hoja, { pregenerado: true }, "dm");
       toast(`${hoja.historia.nombre} está listo (${srd.clases[hoja.identidad.clase].nombre} ${hoja.identidad.nivel})`);
-      location.hash = `#/jugador/p/${id}`;
+      location.hash = `#/dm/p/${id}`;
     });
   };
 
@@ -268,7 +282,7 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
       </section>`
   };
   vista.innerHTML = `${cabecera}<div class="con-barra">${await (SECCIONES[seccion] || SECCIONES.grupo)()}</div>${barra}`;
-  if (seccion === "convoy") await montarConvoy(vista, vista.querySelector("#convoy"), { cid: id, c, srd, soyDm: true, hojas: activas });
+  if (seccion === "convoy") await montarConvoy(vista, vista.querySelector("#convoy"), { cid: id, c, srd, soyDm: true, hojas: activas.filter(h => h.mode !== "pnj") });
   if (seccion === "avisos") activarAprobar(vista, id, true);
 
   // Edit name and description
@@ -360,6 +374,12 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
       const despues = calcular(srd, hoja).pgMax;
       hoja.estado = hoja.estado || {};
       hoja.estado.pg = Math.min(despues, (hoja.estado.pg ?? antes) + (despues - antes));
+      if (h.mode === "pnj") { // PNJ: the recommended picks, straight away
+        const n = hoja.identidad.nivel;
+        const elegido = aplicarNivel(srd, hoja, n, sugerir(srd, hoja, n));
+        await guardarHojaCampana(id, h.id, elegido, h.sheet, { rol: "dm", tipo: "levelup", motivo: `Nivel ${n} (PNJ, elecciones recomendadas)` });
+        continue;
+      }
       await guardarHojaCampana(id, h.id, hoja, h.sheet, { rol: "dm", tipo: "levelup", motivo: `Nivel ${hoja.identidad.nivel}` });
       await enviarAviso(id, { tipo: "nivel", titulo: `¡${h.name} subió a nivel ${hoja.identidad.nivel}!`,
         texto: "Abre tu hoja para elegir tus mejoras.", para: [h.ownerUid], enlace: `#/jugador/c/${id}/h/${h.id}` }).catch(e => console.warn(e));
@@ -372,7 +392,7 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
       const k = h.sheet.estado.concentracion;
       await guardarHojaCampana(id, h.id, { ...h.sheet, estado: { ...h.sheet.estado, concentracion: null } }, h.sheet,
         { rol: "dm", tipo: "edit", motivo: `El DM rompió la concentración en ${k.nombre}` });
-      await enviarAviso(id, { tipo: "dm", titulo: `${h.name} perdió la concentración`, texto: `El DM terminó tu concentración en ${k.nombre}.`, para: [h.ownerUid] }).catch(e => console.warn(e));
+      if (h.mode !== "pnj") await enviarAviso(id, { tipo: "dm", titulo: `${h.name} perdió la concentración`, texto: `El DM terminó tu concentración en ${k.nombre}.`, para: [h.ownerUid] }).catch(e => console.warn(e));
       toast(`Concentración de ${h.name} terminada`);
       estado.render();
     });
@@ -612,4 +632,64 @@ export async function vistaHojaDM(vista, cid, sid) {
 function fechaHora(ts) {
   const d = ts?.toDate ? ts.toDate() : null;
   return d ? d.toLocaleString("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+}
+
+// ---------- DM's own characters (#/dm/p/{id}) ----------
+export async function vistaPersonajeDM(vista, id) {
+  cargando(vista);
+  let srd, p, campanas;
+  try {
+    [srd, p, campanas] = await Promise.all([cargarSrd(), leerPersonaje(id), misCampanasDM()]);
+  } catch (e) {
+    vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p><a href="#/dm" class="btn">Volver</a>`;
+    return;
+  }
+  if (!p || p.ownerUid !== estado.user.uid) {
+    vista.innerHTML = `<p class="error">Este personaje no existe.</p><a href="#/dm" class="btn">Volver</a>`;
+    return;
+  }
+  const disponibles = campanas.filter(c => !(p.campaigns || []).some(x => x.campaignId === c.id));
+  vista.innerHTML = `
+    <a href="#/dm" class="migas">← Mis campañas y personajes</a>
+    <header class="cabecera-campana"><span class="etiqueta etiqueta-pnj">Personaje del DM</span>
+      <span class="sub">Tu original: edítalo con libertad. En cada campaña juega una copia como PNJ.</span></header>
+    <div id="hoja"></div>
+    <section class="tarjeta">
+      <h2>Campañas</h2>
+      ${(p.campaigns || []).length ? `<ul class="lista">${p.campaigns.map(c => `
+        <li><div><strong><a href="#/dm/c/${esc(c.campaignId)}/h/${esc(c.sheetId)}">${esc(c.campaignName)}</a></strong><small>PNJ</small></div></li>`).join("")}</ul>`
+        : `<p class="nota">Aún no está en ninguna campaña.</p>`}
+      ${disponibles.length ? `<form id="form-pnj" class="formulario en-linea">
+        <select name="campana">${disponibles.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select>
+        <button class="btn btn-primario" type="submit">Añadir como PNJ</button>
+      </form><p class="nota">Entra activo al Grupo con la etiqueta PNJ. Los cambios en la campaña no tocan este original.</p>` : ""}
+    </section>
+    <div class="acciones">
+      <button id="copiar" class="btn">Copiar personaje</button>
+      <button id="eliminar" class="btn btn-peligro">Eliminar</button>
+    </div>`;
+  montarHojaJugable(vista.querySelector("#hoja"), srd, p.sheet, (hoja) => guardarPersonaje(p.id, hoja), toast);
+
+  vista.querySelector("#form-pnj")?.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const c = disponibles.find(x => x.id === new FormData(ev.target).get("campana"));
+    conCarga(ev.target.querySelector("button"), async () => {
+      const sid = await anadirPnjACampana(p, c);
+      toast(`${p.name} se unió a ${c.name} como PNJ`);
+      location.hash = `#/dm/c/${c.id}/h/${sid}`;
+    });
+  });
+  vista.querySelector("#copiar").onclick = (ev) => conCarga(ev.currentTarget, async () => {
+    const nuevo = await copiarPersonaje(p);
+    toast("Copia creada");
+    location.hash = `#/dm/p/${nuevo}`;
+  });
+  vista.querySelector("#eliminar").onclick = (ev) => {
+    if (!confirm(`¿Eliminar a ${p.name}? No se puede deshacer.`)) return;
+    conCarga(ev.currentTarget, async () => {
+      await eliminarPersonaje(p);
+      toast("Personaje eliminado");
+      location.hash = "#/dm";
+    });
+  };
 }

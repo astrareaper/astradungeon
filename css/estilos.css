@@ -68,6 +68,7 @@ p { margin: .4rem 0; }
 /* ---------- Layout ---------- */
 .vista { flex: 1; width: 100%; max-width: 980px; margin: 0 auto; padding: 1.2rem 1rem 3rem; }
 .encabezado { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; justify-content: space-between; margin-bottom: 1rem; }
+.encabezado-seccion { margin-top: 2rem; }
 .sub { color: var(--tenue); margin: 0; }
 .migas { display: inline-block; margin-bottom: .8rem; text-decoration: none; color: var(--tenue); }
 .migas:hover { color: var(--acento); }
@@ -414,6 +415,7 @@ body:has(.barra-campana) .avisos { bottom: calc(80px + env(safe-area-inset-botto
 .etiqueta-espera { color: var(--aviso); background: rgba(242, 200, 121, .12); border-color: rgba(242, 200, 121, .4); }
 .etiqueta-rechazo { color: var(--peligro); background: rgba(240, 138, 126, .12); border-color: rgba(240, 138, 126, .4); }
 .etiqueta-tu { color: var(--sobre-acento); background: var(--acento); }
+.etiqueta-pnj { color: #c9b8f2; background: rgba(150, 120, 230, .14); border-color: rgba(150, 120, 230, .45); }
 
 /* ---------- Character and party cards ---------- */
 .rejilla-personajes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }

@@ -1,15 +1,19 @@
 // Character builder: survey (or manual) → class → species → background → review → details → save.
-import { cargarSrd } from "../srd.js?v=202612050331";
-import { PREGUNTAS, puntuar, trasfondoSugerido, especieSugerida } from "../encuesta.js?v=202612050331";
+import { cargarSrd } from "../srd.js?v=202612050349";
+import { PREGUNTAS, puntuar, trasfondoSugerido, especieSugerida } from "../encuesta.js?v=202612050349";
 import {
   construirAutomatico, calcular, cambiarPaquete, conjurosDeLista, tirarCaracteristicas, costoCompraPuntos,
   conSigno, CARS, bonosAutomaticos, equiparAutomatico
-} from "../reglas.js?v=202612050331";
-import { crearPersonaje } from "../personajes.js?v=202612050331";
-import { tarjetaConjuro } from "./hoja.js?v=202612050331";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612050331";
+} from "../reglas.js?v=202612050349";
+import { crearPersonaje } from "../personajes.js?v=202612050349";
+import { tarjetaConjuro } from "./hoja.js?v=202612050349";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612050349";
 
-const CLAVE = "astradungeon.borrador";
+// perfil "dm": the DM creating one of their own characters (separate draft, saved to the DM's Personajes).
+let perfil = "player";
+const CLAVE_BASE = "astradungeon.borrador";
+let CLAVE = CLAVE_BASE;
+const inicio = () => (perfil === "dm" ? "#/dm" : "#/jugador");
 let srd, b, vista;
 
 function guardarBorrador() {
@@ -25,8 +29,10 @@ function borrarBorrador() {
 const ESTRELLAS = (n) => "⭐".repeat(n);
 const DIFICULTAD = { 1: "Fácil", 2: "Media", 3: "Compleja" };
 
-export async function vistaCreador(v) {
+export async function vistaCreador(v, { perfil: p = "player" } = {}) {
   vista = v;
+  perfil = p;
+  CLAVE = perfil === "dm" ? `${CLAVE_BASE}.dm` : CLAVE_BASE;
   cargando(vista, "Abriendo el creador de personajes…");
   try {
     srd = await cargarSrd();
@@ -79,7 +85,7 @@ function progreso(actual) {
 // ---------- Step: start ----------
 function pasoInicio() {
   vista.innerHTML = `
-    <a href="#/jugador" class="migas">← Volver</a>
+    <a href="${inicio()}" class="migas">← Volver</a>
     <h1>Nuevo personaje</h1>
     <div class="rejilla">
       <button class="tarjeta opcion-grande" id="con-encuesta">
@@ -681,10 +687,10 @@ function pasoDetalles() {
     ev.preventDefault();
     guardarCampos(form);
     conCarga(form.querySelector("button[type=submit]"), async () => {
-      const id = await crearPersonaje(b.hoja);
+      const id = await crearPersonaje(b.hoja, {}, perfil);
       borrarBorrador();
       toast(`¡${b.hoja.historia.nombre} está listo para la aventura!`);
-      location.hash = `#/jugador/p/${id}`;
+      location.hash = perfil === "dm" ? `#/dm/p/${id}` : `#/jugador/p/${id}`;
     });
   };
 }

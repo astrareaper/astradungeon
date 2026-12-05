@@ -113,7 +113,13 @@ service cloud.firestore {
         allow create: if signedIn()
           && request.resource.data.ownerUid == me()
           && request.resource.data.status == 'pendiente'
-          && isMember(cid);
+          && isMember(cid)
+        // The DM adds one of their own characters as a PNJ, active straight away.
+        || signedIn()
+          && request.resource.data.ownerUid == me()
+          && request.resource.data.status == 'activo'
+          && request.resource.data.mode == 'pnj'
+          && isDm(cid);
         // The owner, the DM and the rest of the party can read the sheets (the party view shows teammates).
         allow read: if signedIn() && (resource.data.ownerUid == me() || isDm(cid) || isMember(cid));
         // Level-up choices: inside "elecciones" the owner may only touch the per-level picks and the lists they add to

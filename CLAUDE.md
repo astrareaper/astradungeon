@@ -65,9 +65,13 @@ Product decisions, user flows, data model and visual identity live in the claude
   `{placeholders}` and `usos: "prog:<column>"` filled from the class table, subclass, feats and level-up picks);
   `construirAutomatico` builds a level 1 character. `js/encuesta.js` the 8-question class survey.
   `js/srd.js` loads `datos/srd/*.json` and merges `niveles.json` into the classes (`fusionarNiveles`).
-- `js/pregenerado.js` `generarPregenerado(srd, {clase, nivel}, azar)`: DM's "Personaje pregenerado" (DM home): random species,
-  background, lineage, size, name, age, looks; recommended class build and level-up picks; saved as the DM's own character
-  (`origin.pregenerado`), shown in the player's "Mis personajes".
+- `js/pregenerado.js` `generarPregenerado(srd, {clase, nivel}, azar)`: "Personaje pregenerado": random species,
+  background, lineage, size, name, age, looks; recommended class build and level-up picks.
+- DM's own characters: DM home has a "Personajes" section (`+ Crear personaje` → `#/dm/crear`, the same builder with
+  `perfil: "dm"` and its own draft; "Personaje pregenerado"). They are `characters` with `perfil: "dm"` (`misPersonajes("dm")`;
+  the player's list excludes them), open at `#/dm/p/{id}` (`vistaPersonajeDM`), and join the DM's own campaigns as a
+  PNJ (`anadirPnjACampana`: sheet `mode: "pnj"`, `status: "activo"`, owner = DM). PNJ show a "PNJ" tag on party cards,
+  level up with the recommended picks automatically, get no notices and stay out of the convoy for now.
 - `js/subida.js` level-up logic: `pasosNivel` (what to choose at level n), `sugerir`, `aplicarNivel`,
   `nivelesPendientes`. `js/vistas/subida.js` the assistant screen, opened from a banner on the playable sheet.
 - `js/vistas/`: `inicio.js`, `jugador.js`, `creador.js` (wizard, draft in localStorage), `personajes.js`,

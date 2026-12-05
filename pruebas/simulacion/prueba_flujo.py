@@ -153,7 +153,12 @@ with sync_playwright() as p:
     cab = pag.inner_text(".hoja-cabecera"); assert "11" in cab and "Brujo" in cab, cab
     pag.click("[data-pestana=conjuros]"); pag.wait_for_selector("text=Pacto")
     assert "Arcano" in pag.inner_text("#vista"), "Mystic Arcanum missing"
-    paso(f"DM pregenerated Brujo 11: {cab.splitlines()[0]}")
+    assert "personaje del dm" in pag.inner_text("#vista").lower()
+    paso(f"DM pregenerated Brujo 11 (DM's own character): {cab.splitlines()[0]}")
+    pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Mis campañas")
+    pag.click("text=+ Crear personaje"); pag.wait_for_selector("text=Nuevo personaje"); paso("DM opens the character builder")
+    pag.goto(URL + "#/jugador"); pag.wait_for_selector("text=Mis personajes")
+    assert cab.splitlines()[0].strip() not in pag.inner_text("#vista"), "DM character leaked into player home"
     pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Mis campañas")
     pag.click("#nueva"); pag.fill("#form-nueva input[name=nombre]", "Icewind Dale"); pag.click("#form-nueva button[type=submit]")
     pag.wait_for_selector(".barra-campana"); pag.click("[data-pestana-campana=jugadores]")
@@ -192,7 +197,7 @@ with sync_playwright() as p:
     pag.wait_for_timeout(900)
     pag.click("[data-oro='-1']"); pag.click("#oro-aplicar")
     pag.wait_for_timeout(1000)
-    oro1 = pag.evaluate("""() => [...window.__db.entries()].filter(([k]) => /^campaigns\/[^/]+\/sheets\/[^/]+$/.test(k)).map(([,v]) => v.sheet.inventario.oro)[0]""")
+    oro1 = pag.evaluate("""() => [...window.__db.entries()].filter(([k]) => /^campaigns\\/[^/]+\\/sheets\\/[^/]+$/.test(k)).filter(([,v]) => v.mode !== 'pnj').map(([,v]) => v.sheet.inventario.oro)[0]""")
     if oro1 != oro0 + 14: errores.append(f"gold buttons: {oro0} -> {oro1}")
     motivo = pag.evaluate("""() => [...window.__db.entries()].filter(([k]) => /\/history\//.test(k)).map(([,v]) => v.reason).join(' | ')""")
     if "Vendí una gema" not in motivo: errores.append("gold reason not in the history: " + motivo[:200])
@@ -227,7 +232,7 @@ with sync_playwright() as p:
     if "6/" not in pag.inner_text(".rejilla-personajes"): errores.append("update button did not refresh")
     paso("live party table; typing is kept and the update button refreshes")
     pag.fill("#form-punto input", "Cierre de sesión 1"); pag.click("#form-punto button"); pag.wait_for_selector("text=Cierre de sesión 1")
-    pag.locator("[data-subir]").first.click(); pag.wait_for_selector("text=Antes de subir de nivel")
+    pag.locator(".tarjeta-pj", has_text="Thalia").locator("[data-subir]").click(); pag.wait_for_selector("text=Antes de subir de nivel")
     nivel = pag.inner_text(".tarjeta-pj small >> nth=0"); paso(f"checkpoint + level-up ({nivel})")
     pag.locator(".tarjeta-pj-enlace").first.click(); pag.wait_for_selector(".historial")
     hist = pag.inner_text(".historial")
@@ -244,10 +249,20 @@ with sync_playwright() as p:
     pag.goto(URL + "#/dm"); pag.locator("a.campana").first.click(); pag.locator("[data-restaurar]").last.click(); pag.wait_for_timeout(800)
     paso("checkpoint restore")
 
+    # DM adds their pregenerated character to the campaign as a PNJ
+    pag.goto(URL + "#/dm"); pag.wait_for_selector("a[href^='#/dm/p/']"); pag.screenshot(path="/tmp/ad_dm_inicio.png", full_page=True); pag.locator("a[href^='#/dm/p/']").first.click()
+    pag.wait_for_selector("#form-pnj"); pag.click("#form-pnj button"); pag.wait_for_selector(".hoja-cabecera")
+    pag.goto(URL + "#/dm"); pag.locator("a.campana[href^='#/dm/c/']").first.click(); pag.wait_for_selector(".etiqueta-pnj")
+    paso("PNJ added to the campaign, shown in Grupo")
     # ---- level-up assistant: DM raises the party to level 3, the player picks the subclass and the new skill
     pag.goto(URL + "#/dm"); pag.locator("a.campana").first.click(); pag.wait_for_selector("[data-subir]")
     for _ in range(2):
-        pag.locator("[data-subir]").first.click(); pag.wait_for_timeout(900)
+        pag.locator(".tarjeta-pj", has_text="Thalia").locator("[data-subir]").click(); pag.wait_for_timeout(900)
+    # a PNJ levels up with the recommended picks straight away
+    pag.locator(".tarjeta-pj", has_text="PNJ").locator("[data-subir]").click(); pag.wait_for_timeout(900)
+    pnj = pag.evaluate("""() => { for (const [k, v] of window.__db) if (/\\/sheets\\/[^/]+$/.test(k) && v.mode === 'pnj') return [v.sheet.identidad.nivel, !!(v.sheet.elecciones.porNivel || {})[12]?._completo]; }""")
+    if pnj != [12, True]: errores.append(f"PNJ level-up: {pnj}")
+    paso(f"PNJ levelled with recommended picks: {pnj}")
     # the test uses one account as DM and player: notices sent by "the DM" count as already read, so unmark them
     pag.evaluate("""() => { for (const [k, v] of window.__db) if (/\/avisos\//.test(k)) v.leidoPor = []; }""")
     pag.goto(URL + "#/jugador"); pag.wait_for_selector("a.tarjeta-pj[data-tipo=campana]")
@@ -278,7 +293,7 @@ with sync_playwright() as p:
     pag.click('[data-subida="sugerir"]'); pag.wait_for_timeout(300)
     pag.screenshot(path="/tmp/ad_asistente.png", full_page=True)
     pag.click('[data-subida="guardar"]'); pag.wait_for_selector(".hoja-cabecera"); pag.wait_for_timeout(1200)
-    elegido = pag.evaluate("""() => [...window.__db.entries()].filter(([k]) => /^campaigns\\/[^/]+\\/sheets\\/[^/]+$/.test(k)).map(([,v]) => v.sheet.elecciones.porNivel?.[3])[0]""")
+    elegido = pag.evaluate("""() => [...window.__db.entries()].filter(([k]) => /^campaigns\\/[^/]+\\/sheets\\/[^/]+$/.test(k)).filter(([,v]) => v.mode !== 'pnj').map(([,v]) => v.sheet.elecciones.porNivel?.[3])[0]""")
     if not elegido or elegido.get("subclase") != "berserker": errores.append(f"level 3 choices not saved: {elegido}")
     if pag.locator(".aviso-subida").count(): errores.append("banner still shown after saving the level")
     pag.click("[data-pestana=rasgos]")
@@ -288,7 +303,7 @@ with sync_playwright() as p:
     pag.screenshot(path="/tmp/ad_subida.png", full_page=True)
     # level 4: Ability Score Improvement split by hand (+1 / +1)
     pag.goto(URL + "#/dm"); pag.locator("a.campana").first.click(); pag.wait_for_selector("[data-subir]")
-    pag.locator("[data-subir]").first.click(); pag.wait_for_timeout(900)
+    pag.locator(".tarjeta-pj", has_text="Thalia").locator("[data-subir]").click(); pag.wait_for_timeout(900)
     pag.goto(personaje_url); pag.click(".lista li[data-cid] a"); pag.wait_for_selector(".aviso-subida")
     pag.click("[data-abrir-subida]"); pag.wait_for_selector(".subida")
     pag.locator("input[data-paso=dote][value=mejora_caracteristica]").check(); pag.wait_for_selector(".mejoras")
@@ -296,7 +311,7 @@ with sync_playwright() as p:
     pag.click('[data-subida="sugerir"]'); pag.wait_for_timeout(300)  # fills the new weapon mastery, keeps the ASI
     pag.screenshot(path="/tmp/ad_asi.png", full_page=True)
     pag.click('[data-subida="guardar"]'); pag.wait_for_selector(".hoja-cabecera"); pag.wait_for_timeout(1200)
-    dote = pag.evaluate("""() => [...window.__db.entries()].filter(([k]) => /^campaigns\\/[^/]+\\/sheets\\/[^/]+$/.test(k)).map(([,v]) => v.sheet.elecciones.porNivel?.[4]?.dote)[0]""")
+    dote = pag.evaluate("""() => [...window.__db.entries()].filter(([k]) => /^campaigns\\/[^/]+\\/sheets\\/[^/]+$/.test(k)).filter(([,v]) => v.mode !== 'pnj').map(([,v]) => v.sheet.elecciones.porNivel?.[4]?.dote)[0]""")
     if not dote or dote.get("mejoras") != {"con": 1, "sab": 1}: errores.append(f"level 4 ASI not saved: {dote}")
     paso(f"level 4 ability score improvement {dote.get('mejoras') if dote else '?'}")
 

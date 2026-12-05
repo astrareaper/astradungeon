@@ -1,17 +1,17 @@
 // Player: character detail page (sheet + actions: send to campaign, copy, delete).
-import { cargarSrd } from "../srd.js?v=202612050331";
-import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana } from "../personajes.js?v=202612050331";
-import { misCampanasJugador, leerCampana } from "../datos.js?v=202612050331";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612050331";
-import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar } from "./campana.js?v=202612050331";
-import { montarConvoy } from "./convoy.js?v=202612050331";
-import { tratos, pedirVenta } from "../convoy.js?v=202612050331";
-import { montarHojaJugable } from "./hoja.js?v=202612050331";
-import { nivelesPendientes } from "../subida.js?v=202612050331";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612050331";
-import { estado } from "../estado.js?v=202612050331";
-import { db, doc, collection } from "../firebase.js?v=202612050331";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612050331";
+import { cargarSrd } from "../srd.js?v=202612050349";
+import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana } from "../personajes.js?v=202612050349";
+import { misCampanasJugador, leerCampana } from "../datos.js?v=202612050349";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612050349";
+import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar } from "./campana.js?v=202612050349";
+import { montarConvoy } from "./convoy.js?v=202612050349";
+import { tratos, pedirVenta } from "../convoy.js?v=202612050349";
+import { montarHojaJugable } from "./hoja.js?v=202612050349";
+import { nivelesPendientes } from "../subida.js?v=202612050349";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612050349";
+import { estado } from "../estado.js?v=202612050349";
+import { db, doc, collection } from "../firebase.js?v=202612050349";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612050349";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
 
@@ -114,7 +114,7 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
     return;
   }
   if (seccion === "convoy") {
-    const hojas = (await hojasDeCampana(cid)).filter(x => x.status === "activo");
+    const hojas = (await hojasDeCampana(cid)).filter(x => x.status === "activo" && x.mode !== "pnj");
     vista.innerHTML = `${cabecera}<div id="convoy" class="con-barra"></div>${barra}`;
     await montarConvoy(vista, vista.querySelector("#convoy"), { cid, c, srd, soyDm: false, miHoja: h, hojas });
     vigilarAvisos(vista, cid, false);

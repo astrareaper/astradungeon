@@ -1,11 +1,11 @@
 // Campaign space: the bar fixed to the bottom of the screen and the shared pieces of its sections
 // (notices list, party cards). Players: Hoja · Grupo · Convoy · Avisos. DM: Grupo · Jugadores · Convoy · Avisos · Campaña.
-import { esc, fecha, toast, conCarga } from "../ui.js?v=202612050331";
-import { calcular } from "../reglas.js?v=202612050331";
-import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js?v=202612050331";
-import { db, collection } from "../firebase.js?v=202612050331";
-import { escuchar } from "../vivo.js?v=202612050331";
-import { envios, solicitudes, tratos, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js?v=202612050331";
+import { esc, fecha, toast, conCarga } from "../ui.js?v=202612050349";
+import { calcular } from "../reglas.js?v=202612050349";
+import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js?v=202612050349";
+import { db, collection } from "../firebase.js?v=202612050349";
+import { escuchar } from "../vivo.js?v=202612050349";
+import { envios, solicitudes, tratos, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js?v=202612050349";
 
 const ICONOS = {
   hoja: `<path d="M11 5 H25 L31 11 V35 H11 Z M25 5 V11 H31 M16 18 H26 M16 23 H26 M16 28 H22"/>`,
@@ -121,9 +121,9 @@ export function htmlTarjetasGrupo(srd, hojas, { miUid = null, enlace = () => nul
     const pct = Math.max(0, Math.min(100, Math.round(100 * pg / r.pgMax)));
     const href = enlace(h);
     const cuerpo = `
-      <div class="tarjeta-pj-cabeza"><strong>${esc(h.name)}</strong>${h.ownerUid === miUid ? `<span class="etiqueta etiqueta-tu">Tú</span>` : ""}</div>
+      <div class="tarjeta-pj-cabeza"><strong>${esc(h.name)}</strong>${h.mode === "pnj" ? `<span class="etiqueta etiqueta-pnj">PNJ</span>` : h.ownerUid === miUid ? `<span class="etiqueta etiqueta-tu">Tú</span>` : ""}</div>
       <small>${esc(clase?.nombre || "")} ${r.nivel}${r.subclase ? ` · ${esc(r.subclase.nombre)}` : ""}</small>
-      <small>${esc(h.ownerName || "")}</small>
+      <small>${h.mode === "pnj" ? "Del DM" : esc(h.ownerName || "")}</small>
       <progress class="barra-pg ${pct <= 25 ? "critica" : pct <= 50 ? "herida" : ""}" max="${r.pgMax}" value="${Math.max(0, pg)}" aria-label="Puntos de golpe ${pg} de ${r.pgMax}"></progress>
       <div class="datos-pj"><span>PG <strong>${pg}/${r.pgMax}</strong></span><span>CA <strong>${r.ca}</strong></span><span>Perc. <strong>${r.percepcionPasiva}</strong></span></div>
       ${h.sheet.estado?.concentracion ? `<small class="concentrando">Concentrando: ${esc(h.sheet.estado.concentracion.nombre)}${h.sheet.estado.concentracion.salvacion ? ` · salvación CD ${h.sheet.estado.concentracion.salvacion} pendiente` : ""}</small>` : ""}`;
