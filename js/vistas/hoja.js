@@ -1,11 +1,11 @@
 // Character sheet rendering (read-only view used by players and DMs).
-import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612051303";
-import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612051303";
-import { calcular, pesoObjeto, conSigno, CARS } from "../reglas.js?v=202612051303";
-import { esc, mensajeError } from "../ui.js?v=202612051303";
-import { firmaDe } from "../vivo.js?v=202612051303";
-import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612051303";
-import { nivelesPendientes } from "../subida.js?v=202612051303";
+import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612051730";
+import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612051730";
+import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612051730";
+import { esc, mensajeError } from "../ui.js?v=202612051730";
+import { firmaDe } from "../vivo.js?v=202612051730";
+import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612051730";
+import { nivelesPendientes } from "../subida.js?v=202612051730";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],
@@ -29,8 +29,8 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
   const restringido = jugable && modo === "jugador";
   const r = calcular(srd, hoja, reglas);
   const clase = srd.clases[hoja.identidad.clase];
-  const especie = srd.especies[hoja.identidad.especie];
-  const trasfondo = srd.trasfondos[hoja.identidad.trasfondo];
+  const especie = especieDe(srd, hoja);
+  const trasfondo = trasfondoDe(srd, hoja);
   const pg = hoja.estado?.pg ?? r.pgMax;
   const pct = Math.max(0, Math.min(100, Math.round((pg / r.pgMax) * 100)));
   const tieneMagia = !!r.magia.clase || r.magia.otros.length > 0;

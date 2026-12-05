@@ -8,11 +8,11 @@
 // quantities, writes the sheet history (escribirCambioHoja) and a movement whose antes/despues match the stored convoy
 // exactly (firestore.rules checks it, like the sheet history).
 // Objects travel as { id, nombre, descripcion?, consumible?, cantidad }: SRD ids as they are, custom ones start with "propio_".
-import { db, doc, collection, getDoc, getDocs, setDoc, query, where, runTransaction, serverTimestamp } from "./firebase.js?v=202612051303";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612051303";
-import { limpiar, escribirCambioHoja } from "./personajes.js?v=202612051303";
-import { enviarAviso } from "./avisos.js?v=202612051303";
-import { ms } from "./ui.js?v=202612051303";
+import { db, doc, collection, getDoc, getDocs, setDoc, query, where, runTransaction, serverTimestamp } from "./firebase.js?v=202612051730";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612051730";
+import { limpiar, escribirCambioHoja } from "./personajes.js?v=202612051730";
+import { enviarAviso } from "./avisos.js?v=202612051730";
+import { ms } from "./ui.js?v=202612051730";
 
 const yo = () => estado.user.uid;
 const vacio = () => ({ oro: 0, objetos: [] });

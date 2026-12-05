@@ -1,3 +1,5 @@
+import json
+import os
 # End-to-end test of the whole player/DM flow in headless Chromium, with Firebase replaced by in-memory stand-ins.
 # Usage: python3 pruebas/simulacion/prueba_flujo.py   (from the repo root)
 import http.server, threading, socketserver, os, sys, re, functools
@@ -666,6 +668,21 @@ with sync_playwright() as p:
     pag.wait_for_timeout(500)
     if pag.locator("a[href*='#quien']").count(): errores.append("handed-over campaign still in the DM character's list")
     paso("PNJ handed over for good: Bea accepts, it becomes her Principal")
+
+    # ---- import / export a character as JSON (DM home)
+    como(None, "Erik"); pag.goto(URL + "#/dm"); pag.wait_for_selector("#abrir-importar")
+    pag.click("#abrir-importar"); pag.fill("#importar-texto", "{ esto no es json")
+    pag.click("#importar-revisar"); pag.wait_for_selector(".lista-importar.errores")
+    alberich = open("/home/claude/notion/Alberich.json", encoding="utf-8").read() if os.path.exists("/home/claude/notion/Alberich.json") else None
+    if alberich:
+        pag.fill("#importar-texto", alberich); pag.click("#importar-revisar"); pag.wait_for_selector("#importar-guardar")
+        pag.screenshot(path="/tmp/ad_importar.png", full_page=True)
+        pag.click("#importar-guardar"); pag.wait_for_selector(".hoja-cabecera")
+        if "Alberich" not in pag.inner_text(".hoja-cabecera") or "Goblin" not in pag.inner_text(".hoja-cabecera"): errores.append("imported Alberich doesn't show")
+        with pag.expect_download() as dl: pag.click("#exportar")
+        exportado = json.loads(open(dl.value.path(), encoding="utf-8").read())
+        if exportado.get("formato") != "astradungeon" or exportado["hoja"]["historia"]["nombre"] != "Alberich": errores.append("export JSON is wrong")
+        paso("import: bad JSON refused, Alberich (from Notion) imported with a custom species, exported back")
 
     nav.close()
 srv.shutdown()

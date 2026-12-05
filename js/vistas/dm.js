@@ -1,23 +1,24 @@
 // DM profile: campaign list, create campaign, campaign detail (invite code, requests, players).
-import { estado } from "../estado.js?v=202612051303";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612051730";
+import { estado } from "../estado.js?v=202612051730";
 import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, editarReglas, nuevoCodigo, desactivarCodigo,
   enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana
-} from "../datos.js?v=202612051303";
+} from "../datos.js?v=202612051730";
 import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl,
-  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612051303";
-import { cargarSrd } from "../srd.js?v=202612051303";
-import { calcular, conSigno, CARS } from "../reglas.js?v=202612051303";
-import { montarHojaJugable, descansar } from "./hoja.js?v=202612051303";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612051303";
-import { db, doc, collection } from "../firebase.js?v=202612051303";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612051303";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612051303";
-import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj } from "./campana.js?v=202612051303";
-import { montarConvoy } from "./convoy.js?v=202612051303";
-import { configurarAlmacen, leerConvoy } from "../convoy.js?v=202612051303";
-import { generarPregenerado } from "../pregenerado.js?v=202612051303";
-import { sugerir, aplicarNivel } from "../subida.js?v=202612051303";
+  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612051730";
+import { cargarSrd } from "../srd.js?v=202612051730";
+import { calcular, conSigno, CARS, especieDe } from "../reglas.js?v=202612051730";
+import { montarHojaJugable, descansar } from "./hoja.js?v=202612051730";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612051730";
+import { db, doc, collection } from "../firebase.js?v=202612051730";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612051730";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612051730";
+import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj } from "./campana.js?v=202612051730";
+import { montarConvoy } from "./convoy.js?v=202612051730";
+import { configurarAlmacen, leerConvoy } from "../convoy.js?v=202612051730";
+import { generarPregenerado } from "../pregenerado.js?v=202612051730";
+import { sugerir, aplicarNivel } from "../subida.js?v=202612051730";
 
 // Campaign rules form fields (creation and the Campaña tab): carrying weight, coin weight, convoy capacities.
 const CARGA = [["libre", "Sin límite (casual): no se cuenta el peso"], ["srd", "Reglas del SRD: capacidad FUE × 15; si te pasas, velocidad 5 pies"],
@@ -88,10 +89,12 @@ export async function vistaInicioDM(vista) {
     <header class="encabezado encabezado-seccion">
       <h1>Personajes</h1>
       <div class="acciones">
+        <button id="abrir-importar" class="btn">Importar</button>
         <button id="pregenerar" class="btn">Personaje pregenerado</button>
         <a href="#/dm/crear" class="btn btn-primario">+ Crear personaje</a>
       </div>
     </header>
+    ${htmlImportar()}
     <section id="form-pregenerado" class="tarjeta" hidden>
       <h2>Personaje pregenerado</h2>
       <p class="sub">Eliges clase y nivel. La especie, el trasfondo, el nombre, la edad y la apariencia salen al azar;
@@ -108,16 +111,17 @@ export async function vistaInicioDM(vista) {
     </section>
     <section class="rejilla">
       ${personajes.length ? personajes.map(p => {
-        const h = p.sheet; const clase = srd.clases[h.identidad.clase]; const especie = srd.especies[h.identidad.especie];
+        const h = p.sheet; const clase = srd.clases[h.identidad.clase]; const especie = especieDe(srd, h);
         return `<a class="tarjeta campana" href="#/dm/p/${esc(p.id)}">
           <h3>${esc(p.name)}</h3>
           <p>${esc(clase?.nombre || "")} ${h.identidad.nivel || 1} · ${esc(especie?.nombre || "")}</p>
-          <div class="meta"><span>${(p.campaigns || []).length ? `PNJ en ${p.campaigns.map(c => esc(c.campaignName)).join(", ")}` : "Sin campaña"}</span>${p.origin?.pregenerado ? "<span>Pregenerado</span>" : ""}</div>
+          <div class="meta"><span>${(p.campaigns || []).length ? `PNJ en ${p.campaigns.map(c => esc(c.campaignName)).join(", ")}` : "Sin campaña"}</span>${p.origin?.pregenerado ? "<span>Pregenerado</span>" : ""}${p.origin?.importado ? "<span>Importado</span>" : ""}</div>
         </a>`; }).join("") : `
         <div class="vacio"><p>Aún no tienes personajes de DM.</p>
           <p>Crea PNJ, acompañantes o personajes de reserva y añádelos a tus campañas.</p></div>`}
     </section>`;
 
+  montarImportar(vista, srd, { perfil: "dm", abrir: vista.querySelector("#abrir-importar"), destino: (id) => `#/dm/p/${id}` });
   const pre = vista.querySelector("#form-pregenerado");
   const formPre = pre.querySelector("form");
   vista.querySelector("#pregenerar").onclick = async () => {
@@ -794,9 +798,14 @@ export async function vistaPersonajeDM(vista, id) {
     </section>
     <div class="acciones">
       <button id="copiar" class="btn">Copiar personaje</button>
+      <button id="exportar" class="btn">Exportar JSON</button>
       <button id="eliminar" class="btn btn-peligro">Eliminar</button>
     </div>`;
   montarHojaJugable(vista.querySelector("#hoja"), srd, p.sheet, (hoja) => guardarPersonaje(p.id, hoja), toast);
+  vista.querySelector("#exportar").onclick = (ev) => conCarga(ev.currentTarget, async () => {
+    const fresco = await leerPersonaje(p.id); // the sheet as saved now, with the latest changes
+    descargarPersonaje(fresco.sheet);
+  });
 
   vista.querySelector("#form-pnj")?.addEventListener("submit", (ev) => {
     ev.preventDefault();

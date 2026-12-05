@@ -98,6 +98,14 @@ Product decisions, user flows, data model and visual identity live in the claude
   (`htmlSelectorPj`, chips under the title, keeps the section) and "¿Vas a faltar?"; the owner of a covered sheet sees it
   read-only. "Mis personajes" is grouped by campaign (last opened first, `recordarPj`/`ultimosPj` in localStorage), then
   "Personales"; "Por personaje" groups by character; offers of a PNJ show on top with Aceptar / Rechazar.
+- Import / export: `js/importar.js` (pure) — file format `{formato: "astradungeon", version: 1, nombre, hoja, notas?, origen?}`;
+  `leerImportacion(srd, texto)` checks it (unknown spells/skills/feats dropped, unknown objects become custom ones, errors
+  for unknown class/species/background), fills defaults and returns a preview `resumen`; `migrar` is where older versions
+  will be upgraded when the format changes. `js/vistas/importar.js`: "Importar" panel on the player and DM homes (paste or
+  upload → Revisar → Guardar personaje, `origin.importado`) and "Exportar JSON" on personal character pages.
+  Custom species/background (imports, homebrew): `identidad.especie = "propia"` + `especiePropia {nombre, tamano,
+  velocidad, vision}`, `identidad.trasfondo = "propio"` + `trasfondoPropio {nombre, habilidades, herramienta}`; always read
+  them through `especieDe` / `trasfondoDe` in `js/reglas.js`, never `srd.especies[...]` directly (the builder excepted).
 - `js/subida.js` level-up logic: `pasosNivel` (what to choose at level n), `sugerir`, `aplicarNivel`,
   `nivelesPendientes`. `js/vistas/subida.js` the assistant screen, opened from a banner on the playable sheet.
 - `js/vistas/`: `inicio.js`, `jugador.js`, `creador.js` (wizard, draft in localStorage), `personajes.js`,
@@ -156,7 +164,8 @@ Product decisions, user flows, data model and visual identity live in the claude
   rayo, diana, libro; colours in `.icono-*`); pools above 8 show as a − n/N + counter.
 
 ## Tests (run all before every push)
-- `node pruebas/lanzar.test.mjs` (casting) and `node pruebas/equipo.test.mjs` (slots, hands, magic effects, carrying).
+- `node pruebas/lanzar.test.mjs` (casting), `node pruebas/equipo.test.mjs` (slots, hands, magic effects, carrying, charges)
+  and `node pruebas/importar.test.mjs` (JSON import/export round trip, custom species/background).
 - `node pruebas/motor.test.mjs`: 432 class/species/background combinations through the engine, plus every class
   levelled 1→20 with the assistant's suggested picks.
 - `cd pruebas/simulacion && python3 prueba_flujo.py`: whole player + DM flow in headless Chromium

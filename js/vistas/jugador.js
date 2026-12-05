@@ -1,17 +1,18 @@
 // Player profile: home (characters placeholder, my campaigns, join with code, my requests) and the join page.
-import { estado, tienePerfil } from "../estado.js?v=202612051303";
+import { htmlImportar, montarImportar } from "./importar.js?v=202612051730";
+import { estado, tienePerfil } from "../estado.js?v=202612051730";
 import {
   misCampanasJugador, misSolicitudes, leerInvitacion, enviarSolicitud, salirDeCampana, cambiarPerfil
-} from "../datos.js?v=202612051303";
-import { misPersonajes, estadoEnCampanas, hojasAsignadasA, misEntregas, aceptarEntrega, rechazarEntrega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612051303";
-import { ultimosPj } from "./campana.js?v=202612051303";
-import { nivelesPendientes } from "../subida.js?v=202612051303";
-import { calcular } from "../reglas.js?v=202612051303";
-import { misAvisos, sinLeer } from "../avisos.js?v=202612051303";
-import { db, doc, collection, query, where } from "../firebase.js?v=202612051303";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612051303";
-import { cargarSrd } from "../srd.js?v=202612051303";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612051303";
+} from "../datos.js?v=202612051730";
+import { misPersonajes, estadoEnCampanas, hojasAsignadasA, misEntregas, aceptarEntrega, rechazarEntrega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612051730";
+import { ultimosPj } from "./campana.js?v=202612051730";
+import { nivelesPendientes } from "../subida.js?v=202612051730";
+import { calcular } from "../reglas.js?v=202612051730";
+import { misAvisos, sinLeer } from "../avisos.js?v=202612051730";
+import { db, doc, collection, query, where } from "../firebase.js?v=202612051730";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612051730";
+import { cargarSrd } from "../srd.js?v=202612051730";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612051730";
 
 const ESTADOS = {
   pendiente: { texto: "Pendiente", clase: "pendiente" },
@@ -66,8 +67,10 @@ export async function vistaInicioJugador(vista) {
     <section class="tarjeta destacada">
       <header class="encabezado">
         <h2>Mis personajes</h2>
+        <button id="abrir-importar" class="btn">Importar</button>
         <a href="#/jugador/crear" class="btn btn-primario">+ Crear personaje</a>
       </header>
+      ${htmlImportar()}
       ${entregas.length ? `<div class="ofertas-pj">${entregas.map(e => `<section class="franja-asignacion" data-entrega="${esc(e.campana.id)}/${esc(e.id)}">
         <p><strong>El DM de ${esc(e.campana.name)} te ofrece a ${esc(e.nombrePj)}</strong><br><small>Si aceptas, será tu personaje: tu Principal en esa campaña y un original nuevo en Mis personajes.</small></p>
         <div class="acciones"><button class="btn btn-chico btn-primario" data-aceptar-entrega>Aceptar</button><button class="btn btn-chico" data-rechazar-entrega>Rechazar</button></div>
@@ -111,6 +114,7 @@ export async function vistaInicioJugador(vista) {
     </div>`;
 
   activarFiltros(vista);
+  montarImportar(vista, srd, { perfil: "player", abrir: vista.querySelector("#abrir-importar"), destino: (id) => `#/jugador/p/${id}` });
   vista.querySelectorAll("[data-entrega]").forEach(el => {
     const [cid, eid] = el.dataset.entrega.split("/");
     const e = entregas.find(x => x.campana.id === cid && x.id === eid);

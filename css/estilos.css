@@ -636,3 +636,10 @@ details.recompensa[open] > summary { margin-bottom: .8rem; }
 .recurso-espacios small { color: var(--tenue); }
 .fila-recurso { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center; align-items: center; }
 .fila-recurso select { width: auto; }
+
+/* Import a character */
+.importar-resultado { border-top: 1px solid var(--borde); margin-top: .8rem; padding-top: .6rem; }
+.importar-resultado h3 { font-size: .95rem; margin: .6rem 0 .3rem; }
+.lista-importar { margin: 0; padding-left: 1.1rem; display: grid; gap: .2rem; font-size: .88rem; color: var(--suave); }
+.lista-importar.errores { color: var(--peligro, #f28b82); }
+#importar-texto { font-family: ui-monospace, monospace; font-size: .8rem; }

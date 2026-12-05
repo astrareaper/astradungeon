@@ -1,19 +1,20 @@
 // Player: character detail page (sheet + actions: send to campaign, copy, delete).
-import { cargarSrd } from "../srd.js?v=202612051303";
+import { cargarSrd } from "../srd.js?v=202612051730";
 import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana,
-  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad } from "../personajes.js?v=202612051303";
-import { misCampanasJugador, leerCampana } from "../datos.js?v=202612051303";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612051303";
-import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj } from "./campana.js?v=202612051303";
-import { montarConvoy } from "./convoy.js?v=202612051303";
-import { tratos, pedirVenta } from "../convoy.js?v=202612051303";
-import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612051303";
-import { nivelesPendientes } from "../subida.js?v=202612051303";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612051303";
-import { estado, nombreEnPerfil } from "../estado.js?v=202612051303";
+  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad } from "../personajes.js?v=202612051730";
+import { misCampanasJugador, leerCampana } from "../datos.js?v=202612051730";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612051730";
+import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj } from "./campana.js?v=202612051730";
+import { montarConvoy } from "./convoy.js?v=202612051730";
+import { tratos, pedirVenta } from "../convoy.js?v=202612051730";
+import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612051730";
+import { nivelesPendientes } from "../subida.js?v=202612051730";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612051730";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612051730";
+import { estado, nombreEnPerfil } from "../estado.js?v=202612051730";
 const nombreYo = () => nombreEnPerfil("player");
-import { db, doc, collection } from "../firebase.js?v=202612051303";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612051303";
+import { db, doc, collection } from "../firebase.js?v=202612051730";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612051730";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
 
@@ -60,9 +61,14 @@ export async function vistaPersonaje(vista, id) {
     </section>
     <div class="acciones">
       <button id="copiar" class="btn">Copiar personaje</button>
+      <button id="exportar" class="btn">Exportar JSON</button>
       <button id="eliminar" class="btn btn-peligro">Eliminar</button>
     </div>`;
   montarHojaJugable(vista.querySelector("#hoja"), srd, p.sheet, (hoja) => guardarPersonaje(p.id, hoja), toast);
+  vista.querySelector("#exportar").onclick = (ev) => conCarga(ev.currentTarget, async () => {
+    const fresco = await leerPersonaje(p.id); // the sheet as saved now, with the latest changes
+    descargarPersonaje(fresco.sheet);
+  });
 
   vista.querySelector("#form-enviar")?.addEventListener("submit", (ev) => {
     ev.preventDefault();

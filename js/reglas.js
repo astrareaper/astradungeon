@@ -1,7 +1,7 @@
 // Rules engine: builds a level-1 character automatically and computes every derived value of a sheet.
 // A sheet ("hoja") stores choices and state only; everything else is calculated here.
 
-import { ocupacion, efectosActivos, defDe, esDosManos, dadoVersatil, municionDe, MAX_SINTONIZADOS } from "./equipo.js?v=202612051303";
+import { ocupacion, efectosActivos, defDe, esDosManos, dadoVersatil, municionDe, MAX_SINTONIZADOS } from "./equipo.js?v=202612051730";
 
 export const CARS = ["fue", "des", "con", "int", "sab", "car"];
 export const mod = (valor) => Math.floor((valor - 10) / 2);
@@ -257,10 +257,29 @@ export function equiparAutomatico(srd, hoja) {
   }
 }
 
+// A sheet may use a species or background that isn't in the SRD (imported characters, homebrew): identidad.especie =
+// "propia" + identidad.especiePropia { nombre, tamano, velocidad, vision }, identidad.trasfondo = "propio" +
+// identidad.trasfondoPropio { nombre, habilidades, herramienta }. Their traits go in rasgosPropios.
+export function especieDe(srd, hoja) {
+  const id = hoja.identidad.especie;
+  if (srd.especies[id]) return srd.especies[id];
+  const p = hoja.identidad.especiePropia || {};
+  return { id: "propia", nombre: p.nombre || "Especie propia", tamano: [p.tamano || hoja.identidad.tamano || "mediano"],
+    velocidad: Number(p.velocidad) || 30, vision: Number(p.vision) || 0, rasgos: [], elecciones: [], resumen: p.resumen || "" };
+}
+export function trasfondoDe(srd, hoja) {
+  const id = hoja.identidad.trasfondo;
+  if (srd.trasfondos[id]) return srd.trasfondos[id];
+  const p = hoja.identidad.trasfondoPropio || {};
+  const vacio = { objetos: [], oro: 0 };
+  return { id: "propio", nombre: p.nombre || "Trasfondo propio", resumen: p.resumen || "", habilidades: p.habilidades || [],
+    herramienta: p.herramienta || null, caracteristicas: [], dote: null, equipo: { A: vacio, B: vacio } };
+}
+
 // Changes the starting equipment package and rebuilds the inventory.
 export function cambiarPaquete(srd, hoja, cual, opcion) {
   const clase = srd.clases[hoja.identidad.clase];
-  const trasfondo = srd.trasfondos[hoja.identidad.trasfondo];
+  const trasfondo = trasfondoDe(srd, hoja);
   hoja.elecciones[cual === "clase" ? "equipoClase" : "equipoTrasfondo"] = opcion;
   const pc = clase.equipo[hoja.elecciones.equipoClase];
   const pt = trasfondo.equipo[hoja.elecciones.equipoTrasfondo];
@@ -350,7 +369,7 @@ function efectosElegidos(srd, hoja) {
     const dote = srd.dotes[d.id];
     if (dote?.efectos) efectos.push(...dote.efectos);
   }
-  const especie = srd.especies[hoja.identidad.especie];
+  const especie = especieDe(srd, hoja);
   for (const r of especie.rasgos) if (r.efectos) efectos.push(...r.efectos);
   return efectos;
 }
@@ -443,8 +462,8 @@ function calcularCarga(srd, hoja, car, especie, magicos, reglas) {
 // `reglas`: the campaign's rules ({ carga, pesoMonedas }); personal sheets use the SRD carrying rule as a guide.
 export function calcular(srd, hoja, reglas = null) {
   const clase = srd.clases[hoja.identidad.clase];
-  const especie = srd.especies[hoja.identidad.especie];
-  const trasfondo = srd.trasfondos[hoja.identidad.trasfondo];
+  const especie = especieDe(srd, hoja);
+  const trasfondo = trasfondoDe(srd, hoja);
   const nivel = hoja.identidad.nivel || 1;
   const pb = srd.competencia[nivel - 1];
   const ajustes = hoja.ajustes || {};
