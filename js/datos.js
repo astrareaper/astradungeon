@@ -64,7 +64,8 @@ export async function leerCampana(id) {
   return snap.exists() ? { id: snap.id, ...snap.data() } : null;
 }
 
-export async function crearCampana({ nombre, descripcion }) {
+// reglas: { carga: "libre" | "srd" | "detallada", pesoMonedas } (how carrying weight works in this campaign).
+export async function crearCampana({ nombre, descripcion, reglas = { carga: "libre", pesoMonedas: false } }) {
   const ref = doc(collection(db, "campaigns"));
   await setDoc(ref, {
     name: nombre,
@@ -74,6 +75,7 @@ export async function crearCampana({ nombre, descripcion }) {
     memberUids: [],
     members: {},
     levelingType: "hitos",
+    reglas,
     settings: { acceptVisitors: true, approvalRequired: true, allowMerges: true },
     inviteCode: null,
     createdAt: serverTimestamp()
@@ -84,6 +86,10 @@ export async function crearCampana({ nombre, descripcion }) {
 
 export async function editarCampana(id, { nombre, descripcion }) {
   await updateDoc(doc(db, "campaigns", id), { name: nombre, description: descripcion });
+}
+
+export async function editarReglas(id, reglas) {
+  await updateDoc(doc(db, "campaigns", id), { reglas });
 }
 
 // ---------- Invite codes ----------

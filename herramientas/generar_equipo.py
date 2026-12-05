@@ -220,6 +220,16 @@ def precio(o):
     if not c: return None
     n, unidad = c.split()[0], c.split()[1]
     return round(float(n.replace(",", "")) * VALOR[unidad] / o.get("lote", 1), 4)
+# Weights the tables above leave out (SRD 5.2.1: packs, tools, focuses), in pounds.
+PESOS = {"paquete_ladron": 42, "paquete_diplomatico": 39, "paquete_explorador_mazmorras": 55, "paquete_artista": 58.5,
+         "paquete_explorador": 55, "paquete_sacerdote": 29, "paquete_erudito": 22,
+         "utiles_de_alquimista": 8, "utiles_de_caligrafo": 5, "herramientas_de_carpintero": 6, "utensilios_de_cocinero": 8,
+         "utiles_de_herbolario": 3, "utiles_de_pintor": 5, "herramientas_de_herrero": 8, "herramientas_de_ladron": 1,
+         "juego_de_dados": 0, "juego_de_cartas": 0, "laud": 2, "flauta": 1, "tambor": 3, "lira": 2,
+         "simbolo_sagrado": 1, "foco_druidico": 0, "foco_arcano": 1, "libro_de_conjuros": 3}
+for grupo in (armas, armaduras, paquetes, objetos, herramientas, aventura):
+    for o in grupo:
+        if o["id"] in PESOS and o.get("peso") is None: o["peso"] = PESOS[o["id"]]
 for grupo in (armas, armaduras, paquetes, objetos, herramientas, aventura):
     for o in grupo:
         p = precio(o)

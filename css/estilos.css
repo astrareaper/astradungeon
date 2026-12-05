@@ -512,3 +512,62 @@ details.recompensa > summary h2 { margin: 0; }
 details.recompensa > summary::after { content: "Abrir ▾"; color: var(--acento); font-size: .85rem; }
 details.recompensa[open] > summary::after { content: "Cerrar ▴"; }
 details.recompensa[open] > summary { margin-bottom: .8rem; }
+.oro-contador { display: flex; align-items: center; justify-content: center; gap: .5rem; margin: -.4rem 0 1rem; }
+.oro-delta { font: 700 1.1rem/1 var(--fuente-encabezado); min-width: 4.5rem; text-align: center; }
+.oro-delta.sube { color: var(--oro); }
+.oro-delta.baja { color: var(--peligro); }
+
+/* ---------- Spells: slots, casting, concentration ---------- */
+.espacios-centro { display: flex; justify-content: center; flex-wrap: wrap; margin: .8rem 0 .2rem; }
+.grupo-espacios { display: grid; justify-items: center; gap: .25rem; padding: 0 .8rem; }
+.grupo-espacios + .grupo-espacios { border-left: 1px solid var(--borde-fuerte); }
+.grupo-espacios small { color: var(--tenue); font-size: .72rem; white-space: nowrap; }
+.nota.centro, .acciones.centro { text-align: center; justify-content: center; }
+.conjuro-item { border-bottom: 1px solid var(--borde); padding-bottom: .5rem; margin-bottom: .5rem; }
+.conjuro-item .conjuro { border-bottom: 0; margin-bottom: 0; }
+.acciones-conjuro { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .3rem; }
+.acciones-conjuro small { color: var(--suave); }
+.etiqueta-voluntad { font-size: .75rem; font-weight: 600; color: var(--ok); border: 1px solid var(--ok); border-radius: 999px; padding: .1rem .55rem; }
+.potenciar { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .4rem; border: 1px dashed var(--borde-fuerte); border-radius: 10px; }
+.pot-nivel { min-width: 2.6rem; text-align: center; font-weight: 600; color: var(--acento); }
+.pot-efecto { color: var(--oro) !important; }
+.mejora-conjuro { color: var(--suave); }
+.mejora-conjuro strong { color: var(--acento); }
+.concentracion { display: grid; gap: .5rem; margin: .7rem 0; padding: .6rem .8rem; border-radius: 12px;
+  border: 1px solid var(--acento-oscuro); background: var(--acento-fondo); }
+.concentracion > span { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+.concentracion #romper-concentracion { justify-self: start; }
+.salvacion-concentracion { display: grid; gap: .4rem; padding-top: .5rem; border-top: 1px dashed var(--borde-fuerte); color: var(--aviso); }
+.aviso-accion { margin-left: .8rem; }
+.tarjeta-pj .concentrando { color: var(--acento); }
+
+/* ---------- Equipment tab ---------- */
+.ranuras { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .5rem; margin: .6rem 0 1rem; }
+.ranura { display: grid; gap: .3rem; padding: .55rem .65rem; border: 1px solid var(--borde-fuerte); border-radius: 10px; background: var(--panel-2); align-content: start; }
+.ranura.libre { border-style: dashed; background: transparent; }
+.ranura-nombre { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--tenue); }
+.ranura-objeto { display: grid; gap: .35rem; }
+.ranura-objeto select { width: 100%; font-size: .85rem; padding: .3rem .4rem; }
+.ranura .vacio, .ranura .tenue { color: var(--tenue); }
+.avisos-equipo { margin: .4rem 0; padding: .6rem .8rem .6rem 1.6rem; border: 1px solid var(--aviso); border-radius: 10px; color: var(--aviso); }
+.tabla .apagado, tr.apagado td { color: var(--tenue); }
+.tabla .encendido { color: var(--acento); font-weight: 700; }
+.otras-armas { margin-top: .6rem; }
+.otras-armas > summary { cursor: pointer; color: var(--acento); }
+
+/* ---------- Storages, carrying, campaign rules ---------- */
+.almacenes { flex-wrap: wrap; margin-bottom: .8rem; }
+#gestion-almacenes > summary, .editar-almacen > summary { cursor: pointer; list-style: none; }
+#gestion-almacenes > summary h2 { display: inline; }
+#gestion-almacenes > summary::after { content: " ▾"; color: var(--acento); }
+.editar-almacen { flex-basis: 100%; }
+.editar-almacen > summary { color: var(--acento); font-size: .85rem; }
+.carga { display: grid; gap: .3rem; margin: 0 0 1rem; padding: .6rem .8rem; border: 1px solid var(--borde); border-radius: 10px; }
+.carga-cabeza { display: flex; justify-content: space-between; align-items: baseline; }
+.carga-cabeza span { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--tenue); }
+.peso-objeto { color: var(--tenue); font-size: .75rem; }
+.etiqueta-magico { color: #c9a7f0 !important; font-size: .72rem; font-weight: 600; }
+.guardar-en { margin-top: .25rem; font-size: .8rem; padding: .2rem .35rem; max-width: 14rem; }
+.reglas-campana { border: 1px solid var(--borde); border-radius: 10px; padding: .7rem; display: grid; gap: .6rem; margin: 0; }
+.reglas-campana legend { font-weight: 600; padding: 0 .3rem; }
+.reglas-campana small { display: block; color: var(--tenue); }

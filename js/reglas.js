@@ -1,6 +1,8 @@
 // Rules engine: builds a level-1 character automatically and computes every derived value of a sheet.
 // A sheet ("hoja") stores choices and state only; everything else is calculated here.
 
+import { ocupacion, efectosActivos, defDe, esDosManos, dadoVersatil, municionDe, MAX_SINTONIZADOS } from "./equipo.js";
+
 export const CARS = ["fue", "des", "con", "int", "sab", "car"];
 export const mod = (valor) => Math.floor((valor - 10) / 2);
 export const conSigno = (n) => (n >= 0 ? `+${n}` : `${n}`);
@@ -248,8 +250,11 @@ export function equiparAutomatico(srd, hoja) {
   const dosManos = principal?.d.propiedades.some(p => p.startsWith("a dos manos"));
   const escudo = items.find(x => x.d.categoria === "escudo" && comp.armaduras.includes("escudo"));
   if (escudo && !dosManos) escudo.o.equipado = true;
-  // ranged backup (e.g. bows) stays available but not "equipped" so it doesn't change AC rules
-  armas.slice(1).forEach(x => { if (x.d.alcance === "a distancia") x.o.equipado = true; });
+  // other weapons (e.g. a backup bow) stay in the pack: only two hands
+  if (!escudo || dosManos) {
+    const segunda = armas.slice(1).find(x => !esDosManos(x.d) && !dosManos && x.d.propiedades.includes("ligera"));
+    if (segunda && !(escudo && !dosManos)) segunda.o.equipado = true;
+  }
 }
 
 // Changes the starting equipment package and rebuilds the inventory.
@@ -395,7 +400,48 @@ export function caracteristicasFinales(hoja, srd = null) {
   return res;
 }
 
-export function calcular(srd, hoja) {
+// Weight of one unit of an object in pounds (custom objects carry their own `peso`).
+export function pesoObjeto(srd, o) {
+  if (o.peso != null) return Number(o.peso) || 0;
+  return Number(defDe(srd, o)?.peso ?? srd.objetos[o.id]?.peso ?? 0) || 0;
+}
+
+// Carrying (SRD 5.2.1): capacity = STR × 15 lb for Small/Medium (×0.5 Tiny, ×2 Large…; Goliaths count one size larger).
+// Campaign rule `carga`: "libre" (not counted), "srd" (over capacity: Speed 5 ft) or "detallada" (optional tiers:
+// over STR×5 −10 ft, over STR×10 −20 ft and Disadvantage on STR/DEX/CON tests). Objects inside a magic container
+// (Bag of Holding…) don't count; the container's own weight does.
+function calcularCarga(srd, hoja, car, especie, magicos, reglas) {
+  const modo = reglas?.carga || "libre";
+  const objetos = hoja.inventario?.objetos || [];
+  const capacidadDe = Object.fromEntries(objetos.filter(o => (srd.objetos[o.id]?.efectos || []).some(e => e.tipo === "contenedor"))
+    .map(o => [o.id, srd.objetos[o.id].efectos.find(e => e.tipo === "contenedor").capacidad]));
+  let peso = 0;
+  const dentro = {};
+  for (const o of objetos) {
+    const w = pesoObjeto(srd, o) * (o.cantidad || 0);
+    if (o.contenedor && capacidadDe[o.contenedor] != null) { dentro[o.contenedor] = (dentro[o.contenedor] || 0) + w; continue; }
+    peso += w;
+  }
+  if (reglas?.pesoMonedas) peso += (hoja.inventario?.oro || 0) / 50;
+  peso = Math.round(peso * 10) / 10;
+  const tam = { diminuto: 0.5, "pequeño": 1, mediano: 1, grande: 2, enorme: 4 }[hoja.identidad.tamano] ?? 1;
+  const mult = tam * (especie.id === "goliat" ? 2 : 1);
+  const fue = car.fue.valor;
+  const capacidad = fue * 15 * mult;
+  const ilimitado = modo === "libre" || !!hoja.ajustes?.cargaIlimitada;
+  let nivel = "ok";
+  if (peso > capacidad) nivel = "excedido";
+  else if (modo === "detallada" && peso > fue * 10 * mult) nivel = "muy";
+  else if (modo === "detallada" && peso > fue * 5 * mult) nivel = "cargado";
+  return {
+    modo, peso, capacidad, ilimitado, nivel: ilimitado ? "ok" : nivel,
+    tramos: modo === "detallada" ? [fue * 5 * mult, fue * 10 * mult] : [],
+    contenedores: Object.entries(capacidadDe).map(([id, cap]) => ({ id, nombre: srd.objetos[id].nombre, usado: Math.round((dentro[id] || 0) * 10) / 10, capacidad: cap }))
+  };
+}
+
+// `reglas`: the campaign's rules ({ carga, pesoMonedas }); personal sheets use the SRD carrying rule as a guide.
+export function calcular(srd, hoja, reglas = null) {
   const clase = srd.clases[hoja.identidad.clase];
   const especie = srd.especies[hoja.identidad.especie];
   const trasfondo = srd.trasfondos[hoja.identidad.trasfondo];
@@ -403,6 +449,17 @@ export function calcular(srd, hoja) {
   const pb = srd.competencia[nivel - 1];
   const ajustes = hoja.ajustes || {};
   const car = caracteristicasFinales(hoja, srd);
+  // Equipment: what is in each slot and the magic effects in play (they can set or raise ability scores)
+  const ocup = ocupacion(srd, hoja);
+  const { efectos: magicos, sintonizados } = efectosActivos(srd, hoja, ocup);
+  const sumaMagica = (tipo) => magicos.filter(e => e.tipo === tipo).reduce((t, e) => t + (e.valor || 0), 0);
+  for (const e of magicos) {
+    const c = car[e.car];
+    if (!c || c.ajustado) continue;
+    if (e.tipo === "car_fija" && e.valor > c.valor) { c.valor = e.valor; c.magico = e.fuente; }
+    if (e.tipo === "car_suma") { c.valor = Math.max(c.valor, Math.min(e.max || 30, c.valor + e.valor)); c.magico = e.fuente; }
+    c.mod = mod(c.valor);
+  }
   const m = (c) => car[c].mod;
   const efectos = efectosElegidos(srd, hoja);
   const sub = subclaseDe(srd, hoja);
@@ -427,7 +484,7 @@ export function calcular(srd, hoja) {
   const habilidades = srd.listaHabilidades.map(h => {
     const esComp = competentes.has(h.id);
     const esPericia = esComp && pericia.has(h.id);
-    let bono = m(h.caracteristica) + (esComp ? pb : medioPb) + (esPericia ? pb : 0) + (bonosHab[h.id] || 0);
+    let bono = m(h.caracteristica) + (esComp ? pb : medioPb) + (esPericia ? pb : 0) + (bonosHab[h.id] || 0) + sumaMagica("pruebas");
     const aj = ajustes[`hab.${h.id}`];
     return { ...h, competente: esComp, pericia: esPericia, bono: aj ?? bono, ajustado: aj != null };
   });
@@ -439,20 +496,20 @@ export function calcular(srd, hoja) {
   const salvaciones = Object.fromEntries(CARS.map(c => {
     const esComp = salvTodas || salvExtra.has(c) || clase.salvaciones.includes(c);
     const aj = ajustes[`salv.${c}`];
-    return [c, { competente: esComp, bono: aj ?? m(c) + (esComp ? pb : 0) + aura, ajustado: aj != null }];
+    return [c, { competente: esComp, bono: aj ?? m(c) + (esComp ? pb : 0) + aura + sumaMagica("salvaciones"), ajustado: aj != null }];
   }));
 
   // Hit points
   const dado = clase.dadoGolpe;
-  const enano = efectos.filter(e => e.tipo === "pg_por_nivel").reduce((s, e) => s + e.valor * nivel, 0);
+  const enano = [...efectos, ...magicos].filter(e => e.tipo === "pg_por_nivel").reduce((s, e) => s + e.valor * nivel, 0);
   const extraPg = efectos.filter(e => e.tipo === "pg_extra").reduce((s, e) => s + (e.formula === "nivel" ? nivel : Number(e.valor) || 0), 0);
   const pgCalc = Math.max(1, dado + m("con") + (nivel - 1) * (Math.floor(dado / 2) + 1 + m("con")) + enano + extraPg);
   const pgMax = ajustes.pgMax ?? pgCalc;
 
-  // Armor Class
-  const inv = (hoja.inventario?.objetos || []).map(o => ({ ...o, d: srd.objetos[o.id] })).filter(o => o.d);
-  const armadura = inv.find(o => o.equipado && o.d.tipo === "armadura" && o.d.categoria !== "escudo");
-  const escudo = inv.find(o => o.equipado && o.d.categoria === "escudo");
+  // Armor Class (only what is really in a slot counts: the body armor and a shield in a hand)
+  const inv = (hoja.inventario?.objetos || []).map((o, i) => ({ ...o, i, d: defDe(srd, o), puesto: ocup.activos.has(i) })).filter(o => o.d);
+  const armadura = inv.find(o => o.puesto && o.d.tipo === "armadura" && o.d.categoria !== "escudo");
+  const escudo = inv.find(o => o.puesto && o.d.categoria === "escudo");
   const opcionesCa = [];
   if (armadura) {
     const d = armadura.d;
@@ -460,6 +517,7 @@ export function calcular(srd, hoja) {
     opcionesCa.push({ valor: d.caBase + des, detalle: `${d.nombre}` });
   } else {
     opcionesCa.push({ valor: 10 + m("des"), detalle: "Sin armadura" });
+    for (const e of magicos) if (e.tipo === "ca_base") opcionesCa.push({ valor: e.valor + m("des"), detalle: e.fuente });
     for (const e of efectos) {
       if (e.tipo === "ca_base" && (e.permiteEscudo || !escudo)) {
         const partes = e.formula.split("+").slice(1);
@@ -473,6 +531,9 @@ export function calcular(srd, hoja) {
   if (escudo) { caCalc += 2; detallesCa.push("escudo +2"); }
   for (const e of efectos) {
     if (e.tipo === "ca" && (e.condicion !== "con_armadura" || armadura)) { caCalc += e.valor; detallesCa.push(`+${e.valor}`); }
+  }
+  for (const e of magicos) {
+    if (e.tipo === "ca" || (e.tipo === "ca_sin_armadura" && !armadura && !escudo)) { caCalc += e.valor; detallesCa.push(`${e.fuente} +${e.valor}`); }
   }
   const ca = ajustes.ca ?? caCalc;
 
@@ -489,12 +550,25 @@ export function calcular(srd, hoja) {
     if (e.condicion === "sin_armadura_ni_escudo" && (armadura || escudo)) continue;
     velocidad += typeof e.valor === "string" && e.valor.startsWith("prog:") ? valorProgresion(clase, e.valor.slice(5), nivel) || 0 : e.valor;
   }
-  let iniciativa = m("des");
+  // magic speed and senses; heavy armor without the Strength it asks for: −10 feet
+  const sinPenalizacion = magicos.some(e => e.tipo === "sin_penalizacion_armadura");
+  const fuerzaInsuficiente = armadura?.d.fuerzaMinima && car.fue.valor < armadura.d.fuerzaMinima && !sinPenalizacion;
+  if (fuerzaInsuficiente && !magicos.some(e => e.tipo === "carga_sin_penalizacion")) velocidad -= 10;
+  velocidad += sumaMagica("velocidad");
+  for (const e of magicos) if (e.tipo === "velocidad_minima") velocidad = Math.max(velocidad, e.valor);
+  for (const e of magicos) if (e.tipo === "vision") vision = e.fija ? Math.max(vision || 0, e.valor) : (vision || 0) + e.valor;
+  let iniciativa = m("des") + sumaMagica("pruebas");
   let iniciativaComp = false;
   for (const e of efectos) if (e.tipo === "iniciativa" && e.valor === "competencia") { iniciativa += pb; iniciativaComp = true; }
   if (!iniciativaComp) iniciativa += medioPb;
   iniciativa = ajustes.iniciativa ?? iniciativa;
-  velocidad = ajustes.velocidad ?? velocidad;
+  const carga = calcularCarga(srd, hoja, car, especie, magicos, reglas);
+  if (!magicos.some(e => e.tipo === "carga_sin_penalizacion")) {
+    if (carga.nivel === "excedido") velocidad = Math.min(velocidad, 5);
+    else if (carga.nivel === "muy") velocidad -= 20;
+    else if (carga.nivel === "cargado") velocidad -= 10;
+  }
+  velocidad = Math.max(0, ajustes.velocidad ?? velocidad);
 
   // Attacks
   const estilos = new Set(dotes.map(d => d.id));
@@ -507,16 +581,30 @@ export function calcular(srd, hoja) {
     const armaMonje = esMonje && !distancia && (a.categoria === "sencilla" || a.propiedades.includes("ligera"));
     const carAtaque = distancia ? "des" : (sutil || armaMonje) ? (m("des") > m("fue") ? "des" : "fue") : "fue";
     const competente = competenteConArma(comp, a);
-    let bono = m(carAtaque) + (competente ? pb : 0) + (distancia && estilos.has("tiro_con_arco") ? 2 : 0);
+    const bonoMagico = (a.magico?.efectos || []).filter(e => e.tipo === "ataque_dano").reduce((t, e) => t + e.valor, 0);
+    let bono = m(carAtaque) + (competente ? pb : 0) + (distancia && estilos.has("tiro_con_arco") ? 2 : 0) + bonoMagico;
     let dadoDano = a.dano;
     if (armaMonje && dadoMonje && promedio(dadoMonje) > promedio(dadoDano)) dadoDano = dadoMonje;
-    const md = m(carAtaque);
+    const versatil = dadoVersatil(a);
+    const md = m(carAtaque) + bonoMagico;
+    const texto = (dado, conMod = true) => `${dado}${conMod && md ? ` ${md > 0 ? "+" : "−"} ${Math.abs(md)}` : bonoMagico && !conMod ? ` + ${bonoMagico}` : ""}`;
+    const enMano = o.puesto ? (ocup.slots.mano_principal === o.i ? "principal" : "secundaria") : null;
+    const municion = municionDe(a);
     return {
-      id: o.id, nombre: a.nombre, bono, competente, equipado: o.equipado,
-      dano: `${dadoDano}${md ? ` ${md > 0 ? "+" : "−"} ${Math.abs(md)}` : ""}`, tipoDano: a.tipoDano,
-      propiedades: a.propiedades, maestria: (hoja.elecciones.maestrias || []).includes(o.id) ? a.maestria : null
+      id: o.id, indice: o.i, nombre: a.nombre, bono, competente, equipado: o.puesto, enMano,
+      dano: texto(dadoDano), danoDos: versatil ? texto(versatil) : null, aDosManos: !!(versatil && o.dosManos) || esDosManos(a),
+      versatil: !!versatil, tipoDano: a.tipoDano, propiedades: a.propiedades, magico: !!a.magico,
+      municion, municionQueda: municion ? (hoja.inventario.objetos.find(x => x.id === municion)?.cantidad || 0) : null,
+      ligera: a.propiedades.includes("ligera") && !distancia,
+      danoOtraMano: texto(dadoDano, estilos.has("dos_armas") || md < 0),
+      maestria: (hoja.elecciones.maestrias || []).includes(a.baseId || o.id) ? a.maestria : null
     };
   });
+  // two light weapons, one in each hand: the off-hand attack (Bonus Action) adds no positive modifier
+  const principal = ataques.find(x => x.enMano === "principal");
+  const secundaria = ataques.find(x => x.enMano === "secundaria" && x !== principal);
+  const otraMano = principal?.ligera && secundaria?.ligera ? secundaria : null;
+  if (otraMano) otraMano.otraMano = true;
   if (esMonje) {
     ataques.unshift({ id: "golpe", nombre: "Golpe sin armas", bono: Math.max(m("des"), m("fue")) + pb, competente: true, equipado: true,
       dano: (() => { const v = Math.max(m("des"), m("fue")); return `${dadoMonje}${v ? ` ${v > 0 ? "+" : "−"} ${Math.abs(v)}` : ""}`; })(), tipoDano: "contundente", propiedades: [], maestria: null });
@@ -534,7 +622,7 @@ export function calcular(srd, hoja) {
       espacios[clase.progresion.nivelPacto[nivel - 1] - 1] = clase.progresion.espaciosPacto[nivel - 1];
     }
     magia.clase = {
-      caracteristica: c, cd: 8 + pb + m(c), ataque: pb + m(c), espacios, pacto: !!clase.progresion.espaciosPacto,
+      caracteristica: c, cd: 8 + pb + m(c) + sumaMagica("cd_conjuro"), ataque: pb + m(c) + sumaMagica("ataque_conjuro"), espacios, pacto: !!clase.progresion.espaciosPacto,
       trucos: hoja.elecciones.trucos || [], preparados: hoja.elecciones.conjuros || [], libro: hoja.elecciones.libro || [],
       siempre: [...(cj.siemprePreparados || [])], grupos: []
     };
@@ -546,7 +634,7 @@ export function calcular(srd, hoja) {
         const g = magia.clase.grupos.find(x => x.id === def.id);
         if (g) g.conjuros.push(...valor);
         else magia.clase.grupos.push({ id: def.id, titulo: clase.rasgos.find(r => r.eleccion === def.id)?.nombre || "Conjuros extra", conjuros: [...valor],
-          nota: def.usos ? "Cada uno se lanza una vez sin espacio por descanso largo." : "" });
+          nota: def.usos ? "Cada uno se lanza una vez sin espacio por descanso largo." : "", gratis: !!def.usos, sinEspacios: !!def.usos && !!clase.progresion.espaciosPacto && (def.nivelConjuro || 0) > 5 });
       }
     }
     for (const { def, valor } of elegidas) {
@@ -647,7 +735,22 @@ export function calcular(srd, hoja) {
   if (opEsp.ancestro) resistencias.push(opEsp.ancestro.dano);
   if (opEsp.legado?.resistencia) resistencias.push(opEsp.legado.resistencia);
   if (especie.id === "enano") resistencias.push("veneno");
-  for (const e of efectos) if (e.tipo === "resistencia" && !resistencias.includes(e.dano)) resistencias.push(e.dano);
+  for (const e of [...efectos, ...magicos]) if (e.tipo === "resistencia" && !resistencias.includes(e.dano)) resistencias.push(e.dano);
+
+  // Equipment warnings
+  const avisosEquipo = [];
+  if (armadura && !comp.armaduras.includes(armadura.d.categoria) && !(armadura.d.magico?.id === "m_elven_chain"))
+    avisosEquipo.push(`Sin entrenamiento con ${armadura.d.nombre}: desventaja en pruebas, salvaciones y ataques de FUE y DES, y no puedes lanzar conjuros.`);
+  if (escudo && !comp.armaduras.includes("escudo")) avisosEquipo.push("Sin entrenamiento con escudo: desventaja en pruebas, salvaciones y ataques de FUE y DES, y no puedes lanzar conjuros.");
+  if (fuerzaInsuficiente) avisosEquipo.push(`${armadura.d.nombre} pide Fuerza ${armadura.d.fuerzaMinima}: tu velocidad baja 10 pies.`);
+  if (sintonizados > MAX_SINTONIZADOS) avisosEquipo.push(`Tienes ${sintonizados} objetos sintonizados: solo funcionan ${MAX_SINTONIZADOS}.`);
+  for (const i of ocup.conflictos) avisosEquipo.push(`${srd.objetos[hoja.inventario.objetos[i].id]?.nombre || "Un objeto"} no cabe en ninguna ranura libre: no cuenta como equipado.`);
+  if (carga.nivel === "excedido") avisosEquipo.push(`Cargas ${carga.peso} lb y tu capacidad es ${carga.capacidad} lb: tu velocidad es como mucho 5 pies.`);
+  if (carga.nivel === "muy") avisosEquipo.push("Muy cargado: −20 pies y desventaja en pruebas, salvaciones y ataques de FUE, DES y CON.");
+  if (carga.nivel === "cargado") avisosEquipo.push("Cargado: −10 pies de velocidad.");
+  for (const k of carga.contenedores) if (k.usado > k.capacidad) avisosEquipo.push(`${k.nombre} lleva ${k.usado} lb y aguanta ${k.capacidad} lb: se rompe si la sobrecargas.`);
+  const desventajaSigilo = !!armadura?.d.desventajaSigilo && !sinPenalizacion;
+  if (desventajaSigilo) { const h = habilidades.find(x => x.id === "sigilo"); if (h) h.desventaja = true; }
 
   const percepcion = habilidades.find(h => h.id === "percepcion").bono;
   return {
@@ -655,6 +758,8 @@ export function calcular(srd, hoja) {
     pgMax, pgCalculado: pgCalc, dadoGolpe: `d${dado}`, ca, caCalculada: caCalc, caDetalle: detallesCa.join(", "),
     velocidad, vision, iniciativa, percepcionPasiva: ajustes.percepcionPasiva ?? 10 + percepcion,
     ataques, magia, rasgos, resistencias,
+    carga,
+    equipo: { slots: ocup.slots, conflictos: ocup.conflictos, sintonizados, avisos: avisosEquipo, efectos: magicos, desventajaSigilo },
     competencias: {
       armas: comp.armas, armaduras: comp.armaduras,
       herramientas: hoja.elecciones.herramientas || [],

@@ -1,17 +1,19 @@
 // Character sheet rendering (read-only view used by players and DMs).
-import { calcular, conSigno, CARS } from "../reglas.js";
+import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual } from "../lanzar.js";
+import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js";
+import { calcular, pesoObjeto, conSigno, CARS } from "../reglas.js";
 import { esc, mensajeError } from "../ui.js";
 import { firmaDe } from "../vivo.js";
 import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js";
 
 const PESTANAS = [
-  ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["conjuros", "Conjuros"],
+  ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],
   ["rasgos", "Rasgos"], ["inventario", "Inventario"], ["historia", "Historia"]
 ];
 
 // SRD equipment groups, in the order the pickers show them.
 export const GRUPOS_EQUIPO = [["armas", "Armas"], ["armaduras", "Armaduras"], ["aventura", "Equipo de aventurero"], ["paquetes", "Paquetes"],
-  ["herramientas", "Herramientas"], ["objetos", "Otros"]];
+  ["herramientas", "Herramientas"], ["objetos", "Otros"], ["magicos", "Objetos mágicos"]];
 export const opcionesEquipo = (srd, conCosto = true) => GRUPOS_EQUIPO.filter(([g]) => srd.equipo[g]?.length).map(([g, t]) =>
   `<optgroup label="${t}">${srd.equipo[g].map(x => `<option value="${x.id}">${esc(x.nombre)}${conCosto && x.costo ? ` (${esc(x.costo)})` : ""}</option>`).join("")}</optgroup>`).join("");
 // Consumables only go down for players: SRD data (`consumible`) or the object's own flag (custom items, DM override).
@@ -21,9 +23,10 @@ export const nombreDeObjeto = (srd, o) => srd.objetos[o.id]?.nombre || o.nombre 
 // `modo` (playable sheets only): "personal" (the player's own original, free), "jugador" (campaign copy: items and gold
 // only go down freely, gold up needs a reason, no rests, inspiration can only be spent) or "dm" (everything).
 // `enVenta`: ids of items with an open sale (campaign player), or null when selling isn't available.
-export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas", enlaceConvoy = "", modo = "personal", enVenta = null } = {}) {
+// `reglas`: the campaign rules ({ carga, pesoMonedas }); personal sheets use the SRD carrying rule as a guide.
+export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas", enlaceConvoy = "", modo = "personal", enVenta = null, reglas = { carga: "srd" } } = {}) {
   const restringido = jugable && modo === "jugador";
-  const r = calcular(srd, hoja);
+  const r = calcular(srd, hoja, reglas);
   const clase = srd.clases[hoja.identidad.clase];
   const especie = srd.especies[hoja.identidad.especie];
   const trasfondo = srd.trasfondos[hoja.identidad.trasfondo];
@@ -49,6 +52,7 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
         ${jugable ? `<button class="btn ajuste-pg" data-pg="1" aria-label="Curar">+</button>` : ""}
       </div>
       ${!jugable && est.inspiracion ? `<p class="nota">Tiene inspiración heroica.</p>` : ""}
+      ${htmlConcentracion(est, jugable)}
       ${jugable ? `<div class="vida-cantidad">
         <label>Cantidad <input type="number" id="cantidad-pg" min="1" max="999" value="1" inputmode="numeric"></label>
         <button class="btn btn-chico" id="pg-temp">Dar PG temporales</button>
@@ -102,12 +106,7 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
         ${dato("Tamaño", r.tamano)}
       </div>
       <h3>Ataques</h3>
-      ${r.ataques.length ? `<table class="tabla">
-        <thead><tr><th>Arma</th><th>Ataque</th><th>Daño</th></tr></thead>
-        <tbody>${r.ataques.map(a => `<tr>
-          <td>${esc(a.nombre)}${a.maestria ? `<br><small>Maestría: ${esc(a.maestria)}</small>` : ""}${!a.competente ? `<br><small class="aviso-texto">sin competencia</small>` : ""}</td>
-          <td>${conSigno(a.bono)}</td><td>${esc(a.dano)} ${esc(a.tipoDano)}</td></tr>`).join("")}</tbody>
-      </table>` : `<p class="nota">Sin armas.</p>`}
+      ${htmlAtaques(srd, hoja, r, jugable)}
       ${r.resistencias.length ? `<p><strong>Resistencias:</strong> ${esc(r.resistencias.join(", "))}</p>` : ""}
       <h3>Competencias</h3>
       <p><strong>Armas:</strong> ${esc(nombresArmas(r.competencias.armas))}</p>
@@ -116,22 +115,12 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
       <p><strong>Idiomas:</strong> ${esc(r.competencias.idiomas.join(", "))}</p>
     </section>
 
+    <section class="panel-pestana" data-panel="equipo" ${pestana === "equipo" ? "" : "hidden"}>
+      ${htmlEquipo(srd, hoja, r, jugable)}
+    </section>
+
     ${tieneMagia ? `<section class="panel-pestana" data-panel="conjuros" ${pestana === "conjuros" ? "" : "hidden"}>
-      ${r.magia.clase ? `
-        <div class="hoja-resumen">
-          ${dato("CD de salvación", r.magia.clase.cd)}
-          ${dato("Ataque de conjuro", conSigno(r.magia.clase.ataque))}
-          ${dato(r.magia.clase.pacto ? "Espacios de pacto" : "Espacios", espaciosTexto(r.magia.clase.espacios))}
-        </div>
-        ${filasEspacios(r.magia.clase.espacios, est.espaciosUsados || [], jugable)}
-        ${listaConjuros(srd, "Trucos", r.magia.clase.trucos)}
-        ${listaConjuros(srd, "Siempre preparados", r.magia.clase.siempre)}
-        ${listaConjuros(srd, "Conjuros preparados", r.magia.clase.preparados)}
-        ${r.magia.clase.libro.length ? listaConjuros(srd, "Libro de conjuros", r.magia.clase.libro) : ""}` : ""}
-      ${r.magia.otros.map(o => `
-        <h3>${esc(o.fuente)}</h3>
-        <p class="nota">CD ${o.cd} · ataque ${conSigno(o.ataque)} · ${esc(o.nota)}</p>
-        ${listaConjuros(srd, "Trucos", o.trucos)}${listaConjuros(srd, "Conjuros", o.conjuros)}`).join("")}
+      ${htmlConjuros(srd, hoja, r, est, jugable, modo)}
     </section>` : ""}
 
     <section class="panel-pestana" data-panel="rasgos" ${pestana === "rasgos" ? "" : "hidden"}>
@@ -146,13 +135,14 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
 
     <section class="panel-pestana" data-panel="inventario" ${pestana === "inventario" ? "" : "hidden"}>
       ${htmlOro(hoja.inventario.oro || 0, jugable, restringido)}
+      ${htmlCarga(r.carga, hoja, jugable && modo !== "jugador")}
       <ul class="lista inventario">
         ${hoja.inventario.objetos.map((o, i) => {
           const d = srd.objetos[o.id];
-          const equipable = d && (d.tipo === "arma" || d.tipo === "armadura");
+          const equipable = ranurasPara(srd, o).length > 0;
           const consumible = esConsumible(srd, o);
           const nombre = nombreDeObjeto(srd, o);
-          const equipar = equipable ? `<button class="btn btn-chico ${o.equipado ? "btn-activo" : ""}" data-equipar="${i}">${o.equipado ? "Equipado" : "Equipar"}</button>` : "";
+          const equipar = equipable ? `<button class="btn btn-chico ${o.equipado ? "btn-activo" : ""}" data-equipar="${i}" title="${o.equipado && o.ranura ? esc(NOMBRE_RANURA[o.ranura]) : "Se pone en la primera ranura libre"}">${o.equipado ? "Equipado" : "Equipar"}</button>` : "";
           const acciones = !jugable ? (o.equipado ? `<span class="estado ok">Equipado</span>` : "")
             : restringido ? `<div class="acciones">
               ${consumible ? `<span class="cantidad">${o.cantidad}</span><button class="btn btn-chico" data-usar="${i}" ${o.cantidad ? "" : "disabled"}>Usar</button>` : ""}
@@ -171,6 +161,10 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
           return `<li>
             <div><span><strong>${esc(nombre)}</strong>${(!jugable || (restringido && !consumible)) && o.cantidad > 1 ? ` <span class="cantidad">×${o.cantidad}</span>` : ""}</span>
               ${consumible ? `<small class="etiqueta-consumible">Consumible</small>` : ""}
+              ${d?.tipo === "magico" ? `<small class="etiqueta-magico">${esc(d.rareza)}${d.sintonizacion ? " · requiere sintonización" : ""}</small>` : ""}
+              ${r.carga.modo !== "libre" ? `<small class="peso-objeto">${pesoObjeto(srd, o) * o.cantidad} lb</small>` : ""}
+              ${jugable && r.carga.contenedores.length && !r.carga.contenedores.some(k => k.id === o.id) ? `<select class="guardar-en" data-contenedor="${i}" aria-label="Dónde lo llevas">
+                <option value="">En la mochila</option>${r.carga.contenedores.map(k => `<option value="${k.id}" ${o.contenedor === k.id ? "selected" : ""}>En ${esc(k.nombre)}</option>`).join("")}</select>` : ""}
               ${d?.contenido || d?.resumen ? `<small>${esc(d.contenido || d.resumen)}</small>` : ""}${!d ? `<small>${esc(o.descripcion || "Objeto personalizado")}</small>` : ""}</div>
             ${acciones}
           </li>`;
@@ -185,6 +179,7 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
             ${opcionesEquipo(srd)}
           </select></label>
         <label>…o escribe uno propio <input name="nombre" maxlength="60" placeholder="Ej. Amuleto de la familia"></label>
+        <label>Peso del objeto propio (lb) <input name="peso" type="number" min="0" step="0.1" value="0"></label>
         ${modo === "dm" ? `<label class="opcion"><input type="checkbox" name="consumible"> Consumible (se gasta al usarlo)</label>` : ""}
         <div class="formulario en-linea"><input name="cantidad" type="number" min="1" value="1" aria-label="Cantidad"><button class="btn btn-primario" type="submit">Añadir</button></div>
       </form>` : ""}
@@ -209,18 +204,23 @@ export function activarPestanas(raiz) {
   });
 }
 
-// Gold: −10 −5 −1 · amount · +1 +5 +10. Free modes can also type the amount; in a campaign the player
-// adds gold with a reason (the form below), which the DM sees.
+// Gold: −10 −5 −1 · amount · +1 +5 +10. The buttons only move a counter; "Sumar"/"Restar" applies it at once.
+// Free modes can also type the amount; in a campaign the player adds gold with a reason (asked once), which the DM sees.
 function htmlOro(oro, jugable, restringido) {
   const valor = jugable && !restringido
     ? `<input type="number" id="oro" min="0" step="1" value="${oro}" inputmode="numeric" aria-label="Oro en PO">`
     : `<strong>${oro}</strong>`;
-  const boton = (n) => `<button class="btn btn-oro" data-oro="${n}" ${n < 0 && !oro ? "disabled" : ""} aria-label="${n > 0 ? "Sumar" : "Restar"} ${Math.abs(n)} PO">${n > 0 ? "+" : "−"}${Math.abs(n)}</button>`;
+  const boton = (n) => `<button class="btn btn-oro" data-oro="${n}" aria-label="${n > 0 ? "Sumar" : "Restar"} ${Math.abs(n)} PO al contador">${n > 0 ? "+" : "−"}${Math.abs(n)}</button>`;
   return `<div class="oro-control ${jugable ? "" : "solo"}">
       ${jugable ? `<div class="oro-botones">${[-10, -5, -1].map(boton).join("")}</div>` : ""}
       <div class="oro-valor"><span>Oro</span>${valor}<small>PO</small></div>
       ${jugable ? `<div class="oro-botones">${[1, 5, 10].map(boton).join("")}</div>` : ""}
     </div>
+    ${jugable ? `<div class="oro-contador" id="oro-contador" hidden>
+      <span id="oro-delta" class="oro-delta"></span>
+      <button class="btn btn-chico btn-primario" type="button" id="oro-aplicar"></button>
+      <button class="btn btn-chico" type="button" id="oro-limpiar">Cancelar</button>
+    </div>` : ""}
     ${restringido ? `<form id="oro-razon" class="tarjeta oro-razon" hidden>
       <p><strong id="oro-pendiente"></strong></p>
       <label>¿De dónde sale? <select name="motivo"><option>Venta</option><option>Recompensa</option><option>Otro</option></select></label>
@@ -238,31 +238,180 @@ function bloque(titulo, texto) {
   return texto ? `<h3>${esc(titulo)}</h3><p class="texto-largo">${esc(texto)}</p>` : "";
 }
 
-function espaciosTexto(espacios) {
-  const partes = [];
-  espacios.forEach((n, i) => { if (n) partes.push(`${n}× nv ${i + 1}`); });
-  return partes.join(", ") || "—";
-}
-
 function nombresArmas(lista) {
   const n = { sencillas: "sencillas", marciales: "marciales", marciales_ligeras: "marciales ligeras", marciales_sutiles_o_ligeras: "marciales sutiles o ligeras" };
   return lista.map(x => n[x] || x).join(", ");
 }
 
+// Combat: equipped weapons (versatile ones show both damages, lit as they are held), the off-hand attack,
+// ammunition left with "Disparar", and the rest of the weapons folded away.
+function htmlAtaques(srd, hoja, r, jugable) {
+  const fila = (a) => `<tr class="${a.equipado ? "" : "apagado"}">
+    <td>${esc(a.nombre)}${a.enMano ? `<br><small>${a.aDosManos ? "A dos manos" : a.enMano === "principal" ? "Mano principal" : "Mano secundaria"}</small>` : ""}
+      ${a.maestria ? `<br><small>Maestría: ${esc(a.maestria)}</small>` : ""}${!a.competente ? `<br><small class="aviso-texto">sin competencia</small>` : ""}
+      ${a.municion ? `<br><small class="${a.municionQueda ? "" : "aviso-texto"}">${esc(nombreDeObjeto(srd, { id: a.municion }))}: ${a.municionQueda}</small>
+        ${jugable && a.equipado ? `<button class="btn-mini" data-disparar="${a.municion}" ${a.municionQueda ? "" : "disabled"} aria-label="Gastar una munición">−1</button>` : ""}` : ""}</td>
+    <td>${conSigno(a.bono)}</td>
+    <td>${a.versatil ? `<span class="${a.aDosManos ? "apagado" : "encendido"}">${esc(a.dano)}</span> / <span class="${a.aDosManos ? "encendido" : "apagado"}">${esc(a.danoDos)}</span><br><small>una mano / dos manos</small>` : esc(a.dano)} ${esc(a.tipoDano)}</td>
+  </tr>`;
+  const puestas = r.ataques.filter(a => a.equipado || a.id === "golpe");
+  const otras = r.ataques.filter(a => !a.equipado && a.id !== "golpe");
+  const otraMano = r.ataques.find(a => a.otraMano);
+  return `${puestas.length ? `<table class="tabla">
+      <thead><tr><th>Arma</th><th>Ataque</th><th>Daño</th></tr></thead>
+      <tbody>${puestas.map(fila).join("")}
+        ${otraMano ? `<tr><td>${esc(otraMano.nombre)}<br><small>Ataque con la otra mano (acción adicional)</small></td><td>${conSigno(otraMano.bono)}</td><td>${esc(otraMano.danoOtraMano)} ${esc(otraMano.tipoDano)}</td></tr>` : ""}</tbody>
+    </table>` : `<p class="nota">No tienes armas equipadas. Equípalas en la pestaña Equipo.</p>`}
+    ${otras.length ? `<details class="otras-armas"><summary>Otras armas del inventario (${otras.length})</summary>
+      <table class="tabla"><tbody>${otras.map(fila).join("")}</tbody></table></details>` : ""}`;
+}
+
+// Equipment tab: one row per slot with what is in it (a picker when playable), versatile grip, magic item bases,
+// attunement (max 3) and warnings.
+function htmlEquipo(srd, hoja, r, jugable) {
+  const objetos = hoja.inventario?.objetos || [];
+  const slots = r.equipo.slots;
+  const nombre = (i) => nombreDeObjeto(srd, objetos[i]);
+  const filas = RANURAS.map(([k, etiqueta]) => {
+    const i = slots[k];
+    const caben = objetos.map((o, j) => ({ o, j })).filter(x => ranurasPara(srd, x.o).includes(k));
+    const dos = i != null && k === "mano_secundaria" && slots.mano_principal === i;
+    const contenido = i == null ? `<span class="vacio">—</span>` : dos ? `<span class="tenue">${esc(nombre(i))} (a dos manos)</span>` : `<strong>${esc(nombre(i))}</strong>`;
+    const selector = jugable && caben.length && !dos ? `<select data-ranura-select="${k}" data-actual="${i ?? -1}" aria-label="${esc(etiqueta)}">
+        <option value="">— Vacío —</option>${caben.map(x => `<option value="${x.j}" ${x.j === i ? "selected" : ""}>${esc(nombreDeObjeto(srd, x.o))}${x.o.equipado && x.j !== i ? " (en otra ranura)" : ""}</option>`).join("")}
+      </select>` : "";
+    const d = i != null ? defDe(srd, objetos[i]) : null;
+    const versatil = jugable && k === "mano_principal" && d?.tipo === "arma" && dadoVersatil(d) && !esDosManos(d)
+      ? `<button class="btn btn-chico ${objetos[i].dosManos ? "btn-activo" : ""}" data-dos-manos="${i}">${objetos[i].dosManos ? "A dos manos" : "Usar a dos manos"}</button>` : "";
+    return `<div class="ranura ${i == null ? "libre" : ""}"><span class="ranura-nombre">${esc(etiqueta)}</span>
+      <div class="ranura-objeto">${selector || contenido}${versatil}</div></div>`;
+  }).join("");
+  const sinBase = objetos.map((o, i) => ({ o, i })).filter(x => necesitaBase(srd, x.o));
+  const sintonia = objetos.map((o, i) => ({ o, i, d: srd.objetos[o.id] })).filter(x => x.d?.sintonizacion);
+  const llenos = sintonia.filter(x => x.o.sintonizado).length;
+  return `${r.equipo.avisos.length ? `<ul class="avisos-equipo">${r.equipo.avisos.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+    <div class="ranuras">${filas}</div>
+    ${sinBase.length ? `<h3>¿Qué arma o armadura es?</h3>
+      <p class="nota">Estos objetos mágicos sirven para varias armas o armaduras: elige cuál es para poder equiparlo.</p>
+      ${sinBase.map(x => `<label class="campo">${esc(nombreDeObjeto(srd, x.o))}
+        <select data-base="${x.i}" ${jugable ? "" : "disabled"}><option value="">— Elige —</option>
+          ${srd.objetos[x.o.id].bases.map(b => `<option value="${b}">${esc(srd.objetos[b]?.nombre || b)}</option>`).join("")}</select></label>`).join("")}` : ""}
+    ${sintonia.length ? `<h3>Sintonización <small>${llenos} / ${MAX_SINTONIZADOS}</small></h3>
+      <ul class="lista">${sintonia.map(x => `<li><div><strong>${esc(x.d.nombre)}</strong>${x.d.sintonizacionPor ? `<small>Solo ${esc(x.d.sintonizacionPor)}</small>` : ""}</div>
+        ${jugable ? `<button class="btn btn-chico ${x.o.sintonizado ? "btn-activo" : ""}" data-sintonizar="${x.i}" ${!x.o.sintonizado && llenos >= MAX_SINTONIZADOS ? "disabled" : ""}>${x.o.sintonizado ? "Sintonizado" : "Sintonizar"}</button>`
+          : x.o.sintonizado ? `<span class="estado ok">Sintonizado</span>` : ""}</li>`).join("")}</ul>
+      <p class="nota">Sintonizarte con un objeto lleva un descanso corto. Sus efectos solo funcionan sintonizado.</p>` : ""}
+    ${r.equipo.efectos.length ? `<h3>Efectos activos</h3><ul class="lista">${[...new Set(r.equipo.efectos.map(e => e.fuente))].map(f => `<li><span>${esc(f)}</span></li>`).join("")}</ul>` : ""}`;
+}
+
+// Carrying: a bar with weight / capacity (and the optional tiers), magic containers, and the "unlimited" switch.
+function htmlCarga(carga, hoja, puedeCambiar) {
+  if (carga.modo === "libre") return "";
+  const pct = Math.min(100, Math.round(100 * carga.peso / carga.capacidad));
+  const estado = { ok: "", cargado: "herida", muy: "critica", excedido: "critica" }[carga.nivel];
+  const texto = carga.ilimitado ? "Carga ilimitada" : { ok: "Puedes moverte con normalidad.", cargado: "Cargado: −10 pies.", muy: "Muy cargado: −20 pies y desventaja en FUE, DES y CON.", excedido: "Te pasaste de tu capacidad: velocidad máxima 5 pies." }[carga.nivel];
+  return `<div class="carga">
+    <div class="carga-cabeza"><span>Carga</span><strong>${carga.peso} / ${carga.ilimitado ? "∞" : carga.capacidad} lb</strong></div>
+    ${carga.ilimitado ? "" : `<progress class="barra-pg ${estado}" max="100" value="${pct}" aria-label="Carga ${pct}%"></progress>`}
+    <small class="${carga.nivel === "ok" ? "" : "aviso-texto"}">${texto}${carga.tramos.length && !carga.ilimitado ? ` Tramos: ${carga.tramos[0]} y ${carga.tramos[1]} lb.` : ""}</small>
+    ${carga.contenedores.map(k => `<small>${esc(k.nombre)}: ${k.usado} / ${k.capacidad} lb dentro (no cuentan en tu carga)</small>`).join("")}
+    ${puedeCambiar ? `<label class="opcion"><input type="checkbox" id="carga-ilimitada" ${hoja.ajustes?.cargaIlimitada ? "checked" : ""}> Carga ilimitada para este personaje</label>` : ""}
+  </div>`;
+}
+
+// Concentration banner on the main card: which spell, the "Romper" button and, after damage, the save reminder.
+function htmlConcentracion(est, jugable) {
+  const k = est.concentracion;
+  if (!k) return "";
+  return `<div class="concentracion" role="status">
+    <span>Concentrando en <strong>${esc(k.nombre)}</strong>${k.nivel ? ` <small>(nivel ${k.nivel})</small>` : ""}</span>
+    ${jugable ? `<button class="btn btn-chico" id="romper-concentracion">Romper concentración</button>` : ""}
+    ${k.salvacion ? `<div class="salvacion-concentracion">
+      <span>Recibiste daño: <strong>salvación de Constitución CD ${k.salvacion}</strong> para mantenerla.</span>
+      ${jugable ? `<span class="acciones"><button class="btn btn-chico btn-primario" id="mantener-concentracion">La mantengo</button>
+        <button class="btn btn-chico" id="perder-concentracion">La pierdo</button></span>` : ""}
+    </div>` : ""}
+  </div>`;
+}
+
+// Spells tab: free slots in the centre (grouped by level, not clickable: casting spends them), and every spell
+// with its buttons: Lanzar, Potenciar (higher slot), Como ritual, Gratis (once per long rest).
+function htmlConjuros(srd, hoja, r, est, jugable, modo) {
+  const cl = r.magia.clase;
+  const usados = est.espaciosUsados || [];
+  const usos = est.usos || {};
+  const esMago = hoja.identidad.clase === "mago";
+  const preparados = new Set([...(cl?.preparados || []), ...(cl?.siempre || [])]);
+  const conEspacios = !!cl?.espacios?.some(n => n);
+  const fila = (id, { lanzar = false, ritual = false, gratis = null } = {}) => {
+    const c = srd.conjuros[id];
+    if (!c) return "";
+    const partes = [];
+    if (c.nivel === 0) {
+      const v = valorTruco(c, r.nivel);
+      partes.push(`<span class="etiqueta-voluntad">A voluntad</span>${v ? `<small>A tu nivel: <strong>${esc(v)}</strong></small>` : ""}`);
+    } else if (jugable) {
+      if (lanzar && conEspacios) {
+        const n = nivelParaLanzar(c.nivel, cl.espacios, usados, cl.pacto);
+        partes.push(`<button class="btn btn-chico btn-primario" data-lanzar="${id}" ${n ? "" : "disabled"} title="${n ? `Usa un espacio de nivel ${n}` : "No te quedan espacios de este nivel o superior"}">Lanzar${n && n !== c.nivel ? ` (nv ${n})` : ""}</button>`);
+        const pot = c.mejora ? nivelesPotenciar(c.nivel, cl.espacios, usados, cl.pacto) : [];
+        if (pot.length) partes.push(`<span class="potenciar" data-potenciar="${id}" data-niveles="${pot.join(",")}" data-i="0">
+          <button class="btn-mini" data-pot-paso="-1" aria-label="Bajar el nivel" disabled>−</button>
+          <span class="pot-nivel">Nv ${pot[0]}</span>
+          <button class="btn-mini" data-pot-paso="1" aria-label="Subir el nivel" ${pot.length > 1 ? "" : "disabled"}>+</button>
+          <button class="btn btn-chico" data-potenciar-lanzar="${id}">Potenciar</button>
+          <small class="pot-efecto">${esc(efectoPotenciado(c, pot[0]))}</small></span>`);
+      }
+      if (ritual && puedeRitual(c, { preparado: preparados.has(id), enLibro: (cl?.libro || []).includes(id), esMago }))
+        partes.push(`<button class="btn btn-chico" data-ritual="${id}" title="Sin gastar espacio; tarda 10 minutos más">Como ritual</button>`);
+      if (gratis) {
+        const usado = (usos[gratis] || 0) >= 1;
+        partes.push(`<button class="btn btn-chico" data-gratis="${esc(gratis)}" data-conjuro="${id}" ${usado ? "disabled" : ""}>${usado ? "Gratis: usado" : "Gratis (1 por descanso largo)"}</button>`);
+      }
+    }
+    return `<div class="conjuro-item">${tarjetaConjuro(srd, id)}${partes.length ? `<div class="acciones-conjuro">${partes.join("")}</div>` : ""}</div>`;
+  };
+  const lista = (titulo, ids, ctx) => ids?.length ? `<h3>${esc(titulo)}</h3>${ids.map(id => fila(id, ctx)).join("")}` : "";
+  const recuperacion = cl && esMago ? r.rasgos.find(x => x.nombre === "Recuperación arcana") : null;
+  const claveRec = recuperacion ? claveRasgo(recuperacion) : null;
+  const gastados = usados.some((u, i) => u && i < 5);
+  return `${cl ? `
+      <div class="hoja-resumen">
+        ${dato("CD de salvación", cl.cd)}
+        ${dato("Ataque de conjuro", conSigno(cl.ataque))}
+      </div>
+      ${conEspacios ? `<div class="espacios-centro" aria-label="Espacios de conjuro">${cl.espacios.map((n, i) => n ? `<div class="grupo-espacios">
+          <div class="pentagramas">${pentagramas(n, usados[i] || 0, modo === "dm" && jugable, `espacio:${i}`)}</div>
+          <small>${cl.pacto ? "Pacto · " : ""}Nivel ${i + 1} · ${espaciosLibres(cl.espacios, usados)[i]} libre${espaciosLibres(cl.espacios, usados)[i] === 1 ? "" : "s"}</small></div>` : "").join("")}
+        </div>
+        <p class="nota centro">${cl.pacto ? "Magia de pacto: siempre lanzas al nivel de tus espacios; vuelven con un descanso corto." : "Los espacios se gastan al lanzar. Los trucos no gastan espacios."}${modo === "dm" && jugable ? " Como DM puedes tocar un espacio para corregirlo." : ""}</p>` : ""}
+      ${jugable && recuperacion && (usos[claveRec] || 0) < 1 && gastados ? `<div class="acciones centro"><button class="btn" id="recuperacion-arcana">Recuperación arcana</button></div>
+        <div id="panel-recuperacion" class="tarjeta" hidden></div>` : ""}
+      ${lista("Trucos", cl.trucos)}
+      ${lista("Siempre preparados", cl.siempre, { lanzar: true, ritual: true })}
+      ${lista("Conjuros preparados", cl.preparados.filter(id => !cl.siempre.includes(id)), { lanzar: true, ritual: true })}
+      ${(cl.grupos || []).map(g => `<h3>${esc(g.titulo)}</h3>${g.nota ? `<p class="nota">${esc(g.nota)}</p>` : ""}
+        ${g.conjuros.map(id => fila(id, { lanzar: !g.sinEspacios, gratis: g.gratis ? `gratis:${g.id}:${id}` : null })).join("")}`).join("")}
+      ${cl.libro.length ? lista("Libro de conjuros", cl.libro.filter(id => !preparados.has(id)), { ritual: true }) : ""}` : ""}
+    ${r.magia.otros.map(o => `
+      <h3>${esc(o.fuente)}</h3>
+      <p class="nota">CD ${o.cd} · ataque ${conSigno(o.ataque)} · ${esc(o.nota)}</p>
+      ${lista("Trucos", o.trucos)}
+      ${o.conjuros.length ? `<h3>Conjuros</h3>${o.conjuros.map(id => fila(id, { lanzar: true, gratis: `gratis:${o.fuente}:${id}` })).join("")}` : ""}`).join("")}`;
+}
+
 export function tarjetaConjuro(srd, id, extra = "") {
   const c = srd.conjuros[id];
   if (!c) return "";
+  const consume = componenteConsumido(c);
   return `<details class="conjuro">
     <summary><strong>${esc(c.nombre)}</strong> <small>${c.nivel === 0 ? "Truco" : `Nivel ${c.nivel}`} · ${esc(c.escuela)}${c.concentracion ? " · C" : ""}${c.ritual ? " · R" : ""}</small>${extra}</summary>
     <p class="meta-conjuro">${esc(c.tiempo)} · ${esc(c.alcance)} · ${esc(c.componentes)} · ${esc(c.duracion)}</p>
     ${c.resumen ? `<p>${esc(c.resumen)}</p>` : ""}
+    ${c.mejora ? `<p class="mejora-conjuro"><strong>${c.nivel === 0 ? "Mejora de truco" : "A nivel superior"}:</strong> ${esc(c.mejora.texto)}</p>` : ""}
+    ${consume ? `<p class="aviso-texto">Consume: ${esc(consume)}.</p>` : ""}
     <details class="original"><summary>Ver texto original (SRD, inglés)</summary><p>${esc(c.textoOriginal).replaceAll("\n", "<br>")}</p></details>
   </details>`;
-}
-
-function listaConjuros(srd, titulo, ids) {
-  if (!ids?.length) return "";
-  return `<h3>${esc(titulo)}</h3>${ids.map(id => tarjetaConjuro(srd, id)).join("")}`;
 }
 
 // ---------- In-play helpers ----------
@@ -314,11 +463,6 @@ function pentagramas(total, gastados, jugable, clave, icono = null) {
   }).join("");
 }
 
-function filasEspacios(espacios, usados, jugable) {
-  return espacios.map((n, i) => n ? `<div class="fila-espacios"><span>Nivel ${i + 1}</span>
-    <div class="pentagramas">${pentagramas(n, usados[i] || 0, jugable, `espacio:${i}`)}</div></div>` : "").join("");
-}
-
 // Applies a rest to a sheet's state. Returns the new state.
 export function descansar(srd, hoja, tipo) {
   const r = calcular(srd, hoja);
@@ -345,26 +489,133 @@ export function descansar(srd, hoja, tipo) {
 
 // Wires up the in-play controls. `aplicar(fn, mensaje, motivo)` runs fn on the sheet, then saves and re-renders
 // (`motivo` goes to the campaign history). `alSubirOro(n, motivo)`: a campaign player added gold.
-export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSubirOro = null, alVender = null } = {}) {
+export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSubirOro = null, alVender = null, avisar = () => {}, reglas = { carga: "srd" } } = {}) {
   const restringido = modo === "jugador";
-  const r = calcular(srd, hoja);
+  const r = calcular(srd, hoja, reglas);
   const cantidad = () => Math.max(1, Number(raiz.querySelector("#cantidad-pg")?.value) || 1);
-  const conEstado = (fn, mensaje) => aplicar((h) => { h.estado = h.estado || {}; fn(h.estado); }, mensaje);
+  const conEstado = (fn, mensaje, motivo = "") => aplicar((h) => { h.estado = h.estado || {}; fn(h.estado); }, mensaje, motivo);
 
   raiz.querySelectorAll(".ajuste-pg").forEach(b => {
-    b.onclick = () => conEstado(e => {
-      let pg = e.pg ?? r.pgMax;
+    b.onclick = () => {
       const n = cantidad();
-      if (b.dataset.pg === "-1") {
-        const temp = e.pgTemp || 0;
-        const deTemp = Math.min(temp, n);
-        e.pgTemp = temp - deTemp;
-        pg = Math.max(0, pg - (n - deTemp));
-      } else {
-        pg = Math.min(r.pgMax, pg + n);
-      }
-      e.pg = pg;
+      const dano = b.dataset.pg === "-1";
+      const k = hoja.estado?.concentracion;
+      conEstado(e => {
+        let pg = e.pg ?? r.pgMax;
+        if (dano) {
+          const temp = e.pgTemp || 0;
+          const deTemp = Math.min(temp, n);
+          e.pgTemp = temp - deTemp;
+          pg = Math.max(0, pg - (n - deTemp));
+          // concentration: lost at 0 HP; otherwise a reminder of the Constitution save
+          if (e.concentracion) {
+            if (pg === 0) e.concentracion = null;
+            else e.concentracion = { ...e.concentracion, salvacion: Math.max(e.concentracion.salvacion || 0, cdConcentracion(n)) };
+          }
+        } else {
+          pg = Math.min(r.pgMax, pg + n);
+        }
+        e.pg = pg;
+      }, dano && k && (hoja.estado.pg ?? r.pgMax) - n <= 0 ? `Cayó a 0 PG y perdió la concentración en ${k.nombre}` : "");
+    };
+  });
+
+  // ---------- Spells ----------
+  const cl = r.magia.clase;
+  const conjuro = (id) => srd.conjuros[id];
+  // Casts `c`: spends a slot of `nivel` (0 = none: cantrip, ritual or free cast), sets concentration and offers "Deshacer".
+  const lanzar = (c, nivel, { ritual = false, gratis = null } = {}) => {
+    const consume = componenteConsumido(c);
+    if (consume && !confirm(`${c.nombre} consume: ${consume}. ¿Lo tienes y lo gastas?`)) return;
+    const previa = hoja.estado?.concentracion || null;
+    if (c.concentracion && previa && !confirm(`Te concentras en ${previa.nombre}. Si lanzas ${c.nombre}, esa concentración termina. ¿Seguir?`)) return;
+    const como = ritual ? " como ritual" : gratis ? " sin gastar espacio" : nivel ? ` con un espacio de nivel ${nivel}` : "";
+    conEstado(e => {
+      if (nivel) { e.espaciosUsados = e.espaciosUsados || []; e.espaciosUsados[nivel - 1] = (e.espaciosUsados[nivel - 1] || 0) + 1; }
+      if (gratis) { e.usos = e.usos || {}; e.usos[gratis] = 1; }
+      if (c.concentracion) e.concentracion = { id: c.id, nombre: c.nombre, nivel: nivel || c.nivel, desde: Date.now() };
+    }, null, `Lanzó ${c.nombre}${como}`);
+    avisar(`Lanzaste ${c.nombre}${como}${ritual ? " (10 minutos más)" : ""}.`, "ok", {
+      texto: "Deshacer",
+      alHacer: () => conEstado(e => {
+        if (nivel && e.espaciosUsados?.[nivel - 1]) e.espaciosUsados[nivel - 1]--;
+        if (gratis && e.usos) e.usos[gratis] = 0;
+        if (c.concentracion) e.concentracion = previa;
+      }, "Lanzamiento deshecho", `Deshizo el lanzamiento de ${c.nombre}`)
     });
+  };
+  raiz.querySelectorAll("[data-lanzar]").forEach(b => {
+    b.onclick = () => {
+      const c = conjuro(b.dataset.lanzar);
+      const n = nivelParaLanzar(c.nivel, cl.espacios, hoja.estado?.espaciosUsados || [], cl.pacto);
+      if (!n) return;
+      if (!cl.pacto && n > c.nivel && !confirm(`No te quedan espacios de nivel ${c.nivel}. Usarás uno de nivel ${n}, más alto de lo necesario. ¿Seguro?`)) return;
+      lanzar(c, n);
+    };
+  });
+  raiz.querySelectorAll("[data-potenciar]").forEach(caja => {
+    const niveles = caja.dataset.niveles.split(",").map(Number);
+    const c = conjuro(caja.dataset.potenciar);
+    const pintar = () => {
+      const i = Number(caja.dataset.i);
+      caja.querySelector(".pot-nivel").textContent = `Nv ${niveles[i]}`;
+      caja.querySelector(".pot-efecto").textContent = efectoPotenciado(c, niveles[i]);
+      caja.querySelector('[data-pot-paso="-1"]').disabled = i === 0;
+      caja.querySelector('[data-pot-paso="1"]').disabled = i === niveles.length - 1;
+    };
+    caja.querySelectorAll("[data-pot-paso]").forEach(b => {
+      b.onclick = () => { caja.dataset.i = Math.max(0, Math.min(niveles.length - 1, Number(caja.dataset.i) + Number(b.dataset.potPaso))); pintar(); };
+    });
+    caja.querySelector("[data-potenciar-lanzar]").onclick = () => lanzar(c, niveles[Number(caja.dataset.i)]);
+  });
+  raiz.querySelectorAll("[data-ritual]").forEach(b => { b.onclick = () => lanzar(conjuro(b.dataset.ritual), 0, { ritual: true }); });
+  raiz.querySelectorAll("[data-gratis]").forEach(b => { b.onclick = () => lanzar(conjuro(b.dataset.conjuro), 0, { gratis: b.dataset.gratis }); });
+
+  // Concentration
+  raiz.querySelector("#romper-concentracion")?.addEventListener("click", () => {
+    const k = hoja.estado.concentracion;
+    conEstado(e => { e.concentracion = null; }, "Concentración terminada", `Rompió la concentración en ${k.nombre}`);
+  });
+  raiz.querySelector("#mantener-concentracion")?.addEventListener("click", () =>
+    conEstado(e => { delete e.concentracion.salvacion; }, "Mantienes la concentración", `Superó la salvación de concentración (${hoja.estado.concentracion.nombre})`));
+  raiz.querySelector("#perder-concentracion")?.addEventListener("click", () => {
+    const k = hoja.estado.concentracion;
+    conEstado(e => { e.concentracion = null; }, "Perdiste la concentración", `Falló la salvación y perdió la concentración en ${k.nombre}`);
+  });
+
+  // Wizard's Arcane Recovery: recover spent slots up to half the wizard level (rounded up), none of level 6+.
+  raiz.querySelector("#recuperacion-arcana")?.addEventListener("click", () => {
+    const panel = raiz.querySelector("#panel-recuperacion");
+    if (!panel.hidden) { panel.hidden = true; return; }
+    const tope = Math.ceil(r.nivel / 2);
+    const usados = hoja.estado?.espaciosUsados || [];
+    const casillas = [];
+    usados.forEach((u, i) => { for (let k = 0; k < (i < 5 ? u : 0); k++) casillas.push(i + 1); });
+    panel.hidden = false;
+    panel.innerHTML = `<form class="formulario">
+      <p>Elige espacios gastados para recuperar (suma de niveles hasta <strong>${tope}</strong>, ninguno de nivel 6 o más).</p>
+      <div class="casillas">${casillas.map((nv, j) => `<label class="opcion"><input type="checkbox" name="nv" value="${nv}" data-j="${j}"> Nivel ${nv}</label>`).join("")}</div>
+      <p class="nota" id="suma-recuperacion">Suma: 0 / ${tope}</p>
+      <button class="btn btn-primario" type="submit">Recuperar</button>
+    </form>`;
+    const form = panel.querySelector("form");
+    const suma = () => [...form.querySelectorAll("input:checked")].reduce((t, x) => t + Number(x.value), 0);
+    form.addEventListener("change", () => {
+      const t = suma();
+      panel.querySelector("#suma-recuperacion").textContent = `Suma: ${t} / ${tope}`;
+      form.querySelectorAll("input:not(:checked)").forEach(x => { x.disabled = t + Number(x.value) > tope; });
+    });
+    form.onsubmit = (ev) => {
+      ev.preventDefault();
+      const elegidos = [...form.querySelectorAll("input:checked")].map(x => Number(x.value));
+      if (!elegidos.length) return;
+      const rasgo = r.rasgos.find(x => x.nombre === "Recuperación arcana");
+      conEstado(e => {
+        for (const nv of elegidos) e.espaciosUsados[nv - 1] = Math.max(0, (e.espaciosUsados[nv - 1] || 0) - 1);
+        e.usos = e.usos || {};
+        e.usos[claveRasgo(rasgo)] = 1;
+      }, "Espacios recuperados", `Recuperación arcana: ${elegidos.map(n => `nivel ${n}`).join(", ")}`);
+    };
   });
   raiz.querySelector("#pg-temp")?.addEventListener("click", () => conEstado(e => {
     e.pgTemp = Math.max(e.pgTemp || 0, cantidad()); // temporary HP don't stack: keep the higher
@@ -399,29 +650,45 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
   raiz.querySelector("#oro")?.addEventListener("change", (ev) =>
     aplicar(h => { h.inventario.oro = Math.max(0, Math.floor(Number(ev.target.value) || 0)); }));
   const formOro = raiz.querySelector("#oro-razon");
-  let pendiente = 0;
+  const contador = raiz.querySelector("#oro-contador");
+  let delta = 0;
+  const pintarContador = () => {
+    if (!contador) return;
+    contador.hidden = !delta;
+    contador.querySelector("#oro-delta").textContent = `${delta > 0 ? "+" : "−"}${Math.abs(delta)} PO`;
+    contador.querySelector("#oro-delta").className = `oro-delta ${delta > 0 ? "sube" : "baja"}`;
+    contador.querySelector("#oro-aplicar").textContent = delta > 0 ? "Sumar" : "Restar";
+    if (formOro && delta <= 0) formOro.hidden = true;
+  };
   raiz.querySelectorAll("[data-oro]").forEach(b => {
     b.onclick = () => {
-      const n = Number(b.dataset.oro);
-      if (n > 0 && restringido) {
-        pendiente += n;
-        formOro.hidden = false;
-        formOro.querySelector("#oro-pendiente").textContent = `Sumar ${pendiente} PO`;
-        return;
-      }
-      aplicar(h => { h.inventario.oro = Math.max(0, (h.inventario.oro || 0) + n); }, null, n < 0 ? `Gastó ${-n} PO` : "");
+      delta = Math.max(-(hoja.inventario.oro || 0), delta + Number(b.dataset.oro)); // never below 0 PO
+      pintarContador();
     };
+  });
+  raiz.querySelector("#oro-limpiar")?.addEventListener("click", () => { delta = 0; pintarContador(); });
+  raiz.querySelector("#oro-aplicar")?.addEventListener("click", () => {
+    if (!delta) return;
+    if (delta > 0 && restringido) {
+      formOro.hidden = false;
+      formOro.querySelector("#oro-pendiente").textContent = `Sumar ${delta} PO`;
+      formOro.querySelector("select").focus();
+      return;
+    }
+    const n = delta;
+    delta = 0;
+    aplicar(h => { h.inventario.oro = Math.max(0, (h.inventario.oro || 0) + n); }, null, n < 0 ? `Gastó ${-n} PO` : `Sumó ${n} PO`);
   });
   formOro?.addEventListener("submit", (ev) => {
     ev.preventDefault();
     const d = new FormData(formOro);
-    const motivo = `Sumó ${pendiente} PO · ${d.get("motivo")}${d.get("detalle").trim() ? `: ${d.get("detalle").trim()}` : ""}`;
-    const n = pendiente;
-    pendiente = 0;
+    const n = delta;
+    const motivo = `Sumó ${n} PO · ${d.get("motivo")}${d.get("detalle").trim() ? `: ${d.get("detalle").trim()}` : ""}`;
+    delta = 0;
     aplicar(h => { h.inventario.oro = (h.inventario.oro || 0) + n; }, `Sumaste ${n} PO`, motivo);
     alSubirOro?.(n, motivo);
   });
-  raiz.querySelector("#oro-cancelar")?.addEventListener("click", () => { pendiente = 0; formOro.hidden = true; });
+  raiz.querySelector("#oro-cancelar")?.addEventListener("click", () => { formOro.hidden = true; });
 
   // Inventory
   raiz.querySelectorAll("[data-usar]").forEach(b => {
@@ -516,20 +783,63 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
       o.cantidad = Math.max(0, o.cantidad + Number(b.dataset.delta));
     });
   });
+  // Equip into the first free fitting slot (or replace what is there); unequip frees the slot.
   raiz.querySelectorAll("[data-equipar]").forEach(b => {
-    b.onclick = () => aplicar(h => {
-      const o = h.inventario.objetos[Number(b.dataset.equipar)];
-      const d = srd.objetos[o.id];
-      const ponerse = !o.equipado;
-      // only one body armor and one shield at a time
-      if (ponerse && d?.tipo === "armadura") {
-        for (const x of h.inventario.objetos) {
-          const dx = srd.objetos[x.id];
-          if (dx?.tipo === "armadura" && (dx.categoria === "escudo") === (d.categoria === "escudo")) x.equipado = false;
-        }
-      }
-      o.equipado = ponerse;
+    b.onclick = () => {
+      const i = Number(b.dataset.equipar);
+      const o = hoja.inventario.objetos[i];
+      if (o.equipado) return aplicar(h => desequipar(h, i));
+      let quitados = [];
+      aplicar(h => { quitados = equipar(srd, h, i); }, null);
+      if (quitados.length) avisar(`Quitaste ${quitados.map(x => nombreDeObjeto(srd, x)).join(" y ")} para equipar ${nombreDeObjeto(srd, o)}.`);
+    };
+  });
+  raiz.querySelectorAll("[data-contenedor]").forEach(sel => {
+    sel.onchange = () => aplicar(h => {
+      const o = h.inventario.objetos[Number(sel.dataset.contenedor)];
+      if (sel.value) o.contenedor = sel.value; else delete o.contenedor;
     });
+  });
+  raiz.querySelector("#carga-ilimitada")?.addEventListener("change", (ev) => aplicar(h => {
+    h.ajustes = h.ajustes || {};
+    if (ev.target.checked) h.ajustes.cargaIlimitada = true; else delete h.ajustes.cargaIlimitada;
+  }, null, ev.target.checked ? "Carga ilimitada activada" : "Carga ilimitada desactivada"));
+  // Equipment tab
+  raiz.querySelectorAll("[data-ranura-select]").forEach(sel => {
+    sel.onchange = () => {
+      const ranura = sel.dataset.ranuraSelect;
+      const v = sel.value;
+      aplicar(h => {
+        if (v === "") {
+          const j = h.inventario.objetos.findIndex(x => x.equipado && x.ranura === ranura) ?? -1;
+          const k = j >= 0 ? j : Number(sel.dataset.actual);
+          if (k >= 0 && h.inventario.objetos[k]) desequipar(h, k);
+        } else equipar(srd, h, Number(v), ranura);
+      });
+    };
+  });
+  raiz.querySelectorAll("[data-dos-manos]").forEach(b => {
+    b.onclick = () => aplicar(h => {
+      const i = Number(b.dataset.dosManos);
+      const o = h.inventario.objetos[i];
+      o.dosManos = !o.dosManos;
+      if (o.equipado) equipar(srd, h, i, "mano_principal");
+    }, null);
+  });
+  raiz.querySelectorAll("[data-base]").forEach(sel => {
+    sel.onchange = () => { if (sel.value) aplicar(h => { h.inventario.objetos[Number(sel.dataset.base)].base = sel.value; }); };
+  });
+  raiz.querySelectorAll("[data-sintonizar]").forEach(b => {
+    b.onclick = () => aplicar(h => {
+      const o = h.inventario.objetos[Number(b.dataset.sintonizar)];
+      o.sintonizado = !o.sintonizado;
+    }, null, `${b.textContent.trim()}: ${nombreDeObjeto(srd, hoja.inventario.objetos[Number(b.dataset.sintonizar)])}`);
+  });
+  raiz.querySelectorAll("[data-disparar]").forEach(b => {
+    b.onclick = () => aplicar(h => {
+      const x = h.inventario.objetos.find(o => o.id === b.dataset.disparar);
+      if (x) x.cantidad = Math.max(0, x.cantidad - 1);
+    }, null, `Usó 1 ${nombreDeObjeto(srd, { id: b.dataset.disparar })}`);
   });
   raiz.querySelectorAll("[data-quitar]").forEach(b => {
     b.onclick = () => {
@@ -549,7 +859,8 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
         const ya = h.inventario.objetos.find(o => o.id === id);
         if (ya) ya.cantidad += n; else h.inventario.objetos.push({ id, cantidad: n, equipado: false });
       } else {
-        h.inventario.objetos.push({ id: `propio_${Date.now().toString(36)}`, nombre, cantidad: n, equipado: false, ...(d.get("consumible") ? { consumible: true } : {}) });
+        const peso = Math.max(0, Number(d.get("peso")) || 0);
+        h.inventario.objetos.push({ id: `propio_${Date.now().toString(36)}`, nombre, cantidad: n, equipado: false, ...(peso ? { peso } : {}), ...(d.get("consumible") ? { consumible: true } : {}) });
       }
     }, "Objeto añadido");
   });
@@ -562,7 +873,7 @@ export function pestanaActiva(raiz) {
 // Mounts a playable sheet in `contenedor`: re-renders on every change and saves with a short delay.
 // `guardar(hoja, antes)` receives the sheet and the last saved version (needed for the campaign history).
 // `guardar(hoja, antes, motivo)`: `motivo` sums up the reasons given since the last save (for the campaign history).
-export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}, { alElegirNivel = null, enlaceConvoy = "", modo = "personal", alSubirOro = null, alVender = null, enVenta = null } = {}) {
+export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}, { alElegirNivel = null, enlaceConvoy = "", modo = "personal", alSubirOro = null, alVender = null, enVenta = null, reglas = { carga: "srd" } } = {}) {
   let motivos = [];
   let pestana = "estadisticas";
   let temporizador = null;
@@ -587,7 +898,7 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
       });
       return;
     }
-    contenedor.innerHTML = htmlAvisoSubida(srd, hoja) + htmlHoja(srd, hoja, { jugable: true, pestana, enlaceConvoy, modo, enVenta: alVender ? enVenta || new Set() : null });
+    contenedor.innerHTML = htmlAvisoSubida(srd, hoja) + htmlHoja(srd, hoja, { jugable: true, pestana, enlaceConvoy, modo, enVenta: alVender ? enVenta || new Set() : null, reglas });
     contenedor.querySelector("[data-abrir-subida]")?.addEventListener("click", (ev) => {
       subida = { n: Number(ev.currentTarget.dataset.abrirSubida), valores: {} };
       dibujar();
@@ -595,7 +906,7 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
     });
     activarPestanas(contenedor);
     contenedor.querySelectorAll("[data-pestana]").forEach(b => b.addEventListener("click", () => { pestana = b.dataset.pestana; }));
-    activarJuego(contenedor, srd, hoja, aplicar, { modo, alSubirOro, alVender });
+    activarJuego(contenedor, srd, hoja, aplicar, { modo, alSubirOro, alVender, avisar, reglas });
   };
   const aplicar = (fn, mensaje, motivo = "") => {
     fn(hoja);

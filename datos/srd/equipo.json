@@ -866,6 +866,7 @@
    "costo": "16 PO",
    "contenido": "Mochila, cojinetes de bolas, campana, 10 velas, palanca, linterna sorda, 7 frascos de aceite, raciones para 5 días, cuerda, yesquero y odre",
    "tipo": "paquete",
+   "peso": 42,
    "precio": 16.0
   },
   {
@@ -875,6 +876,7 @@
    "costo": "39 PO",
    "contenido": "Cofre, ropa fina, tinta, 5 plumas, lámpara, 2 estuches para mapas o pergaminos, 4 frascos de aceite, 5 hojas de papel, 5 hojas de pergamino, perfume y yesquero",
    "tipo": "paquete",
+   "peso": 39,
    "precio": 39.0
   },
   {
@@ -884,6 +886,7 @@
    "costo": "12 PO",
    "contenido": "Mochila, abrojos, palanca, 2 frascos de aceite, raciones para 10 días, cuerda, yesquero, 10 antorchas y odre",
    "tipo": "paquete",
+   "peso": 55,
    "precio": 12.0
   },
   {
@@ -893,6 +896,7 @@
    "costo": "40 PO",
    "contenido": "Mochila, saco de dormir, campana, linterna de ojo de buey, 3 disfraces, espejo, 8 frascos de aceite, raciones para 9 días, yesquero y odre",
    "tipo": "paquete",
+   "peso": 58.5,
    "precio": 40.0
   },
   {
@@ -902,6 +906,7 @@
    "costo": "10 PO",
    "contenido": "Mochila, saco de dormir, 2 frascos de aceite, raciones para 10 días, cuerda, yesquero, 10 antorchas y odre",
    "tipo": "paquete",
+   "peso": 55,
    "precio": 10.0
   },
   {
@@ -911,6 +916,7 @@
    "costo": "33 PO",
    "contenido": "Mochila, manta, agua bendita, lámpara, raciones para 7 días, túnica y yesquero",
    "tipo": "paquete",
+   "peso": 29,
    "precio": 33.0
   },
   {
@@ -920,6 +926,7 @@
    "costo": "40 PO",
    "contenido": "Mochila, libro, tinta, pluma, lámpara, 10 frascos de aceite, 10 hojas de pergamino y yesquero",
    "tipo": "paquete",
+   "peso": 22,
    "precio": 40.0
   }
  ],
@@ -1717,6 +1724,7 @@
    "en": "Holy Symbol",
    "tipo": "foco",
    "costo": "5 PO",
+   "peso": 1,
    "precio": 5.0
   },
   {
@@ -1725,6 +1733,7 @@
    "en": "Druidic Focus",
    "tipo": "foco",
    "costo": "1 PO",
+   "peso": 0,
    "precio": 1.0
   },
   {
@@ -1733,6 +1742,7 @@
    "en": "Arcane Focus",
    "tipo": "foco",
    "costo": "10 PO",
+   "peso": 1,
    "precio": 10.0
   },
   {
@@ -1741,6 +1751,7 @@
    "en": "Spellbook",
    "tipo": "foco",
    "costo": "50 PO",
+   "peso": 3,
    "precio": 50.0
   }
  ],
@@ -1752,6 +1763,7 @@
    "en": "Thieves’ Tools",
    "grupo": "otras",
    "tipo": "herramienta",
+   "peso": 1,
    "precio": 25.0
   },
   {
@@ -1761,6 +1773,7 @@
    "en": "Herbalism Kit",
    "grupo": "otras",
    "tipo": "herramienta",
+   "peso": 3,
    "precio": 5.0
   },
   {
@@ -1770,6 +1783,7 @@
    "en": "Calligrapher’s Supplies",
    "grupo": "artesano",
    "tipo": "herramienta",
+   "peso": 5,
    "precio": 10.0
   },
   {
@@ -1779,6 +1793,7 @@
    "en": "Smith’s Tools",
    "grupo": "artesano",
    "tipo": "herramienta",
+   "peso": 8,
    "precio": 20.0
   },
   {
@@ -1788,6 +1803,7 @@
    "en": "Carpenter’s Tools",
    "grupo": "artesano",
    "tipo": "herramienta",
+   "peso": 6,
    "precio": 8.0
   },
   {
@@ -1797,6 +1813,7 @@
    "en": "Alchemist’s Supplies",
    "grupo": "artesano",
    "tipo": "herramienta",
+   "peso": 8,
    "precio": 50.0
   },
   {
@@ -1806,6 +1823,7 @@
    "en": "Cook’s Utensils",
    "grupo": "artesano",
    "tipo": "herramienta",
+   "peso": 8,
    "precio": 1.0
   },
   {
@@ -1815,6 +1833,7 @@
    "en": "Painter’s Supplies",
    "grupo": "artesano",
    "tipo": "herramienta",
+   "peso": 5,
    "precio": 10.0
   },
   {
@@ -1824,6 +1843,7 @@
    "en": "Dice",
    "grupo": "juego",
    "tipo": "herramienta",
+   "peso": 0,
    "precio": 0.1
   },
   {
@@ -1833,6 +1853,7 @@
    "en": "Playing Cards",
    "grupo": "juego",
    "tipo": "herramienta",
+   "peso": 0,
    "precio": 0.5
   },
   {
@@ -1842,6 +1863,7 @@
    "en": "Lute",
    "grupo": "instrumento",
    "tipo": "herramienta",
+   "peso": 2,
    "precio": 35.0
   },
   {
@@ -1851,6 +1873,7 @@
    "en": "Flute",
    "grupo": "instrumento",
    "tipo": "herramienta",
+   "peso": 1,
    "precio": 2.0
   },
   {
@@ -1860,6 +1883,7 @@
    "en": "Drum",
    "grupo": "instrumento",
    "tipo": "herramienta",
+   "peso": 3,
    "precio": 6.0
   },
   {
@@ -1869,6 +1893,7 @@
    "en": "Lyre",
    "grupo": "instrumento",
    "tipo": "herramienta",
+   "peso": 2,
    "precio": 30.0
   }
  ],

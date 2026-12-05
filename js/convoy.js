@@ -17,9 +17,10 @@ import { ms } from "./ui.js";
 const yo = () => estado.user.uid;
 const vacio = () => ({ oro: 0, objetos: [] });
 const ref = {
-  convoy: (cid) => doc(db, "campaigns", cid, "convoy", "estado"),
-  movs: (cid) => collection(db, "campaigns", cid, "convoy", "estado", "movimientos"),
-  mov: (cid, id) => doc(db, "campaigns", cid, "convoy", "estado", "movimientos", id),
+  almacenes: (cid) => collection(db, "campaigns", cid, "convoy"),
+  convoy: (cid, aid = "estado") => doc(db, "campaigns", cid, "convoy", aid),
+  movs: (cid, aid = "estado") => collection(db, "campaigns", cid, "convoy", aid, "movimientos"),
+  mov: (cid, id, aid = "estado") => doc(db, "campaigns", cid, "convoy", aid, "movimientos", id),
   envios: (cid) => collection(db, "campaigns", cid, "envios"),
   envio: (cid, id) => doc(db, "campaigns", cid, "envios", id),
   solicitudes: (cid) => collection(db, "campaigns", cid, "solicitudes"),
@@ -47,14 +48,27 @@ export function textoObjetos(objetos = [], oro = 0) {
 
 // ---------- Reading ----------
 
-export async function leerConvoy(cid) {
-  const s = await getDoc(ref.convoy(cid));
-  const d = s.exists() ? s.data() : {};
-  return { modo: d.modo || "libre", contenido: d.contenido || vacio() };
+// A storage ("almacén"): the party convoy ("estado", always open) or one the DM creates (bank, house, safe…).
+// capacidadObjetos: pounds (null = no limit, 0 = no objects); capacidadOro: PO (null = no limit; the convoy defaults to 1000).
+const almacenDe = (aid, d = {}) => ({
+  aid, nombre: d.nombre || (aid === "estado" ? "Convoy del grupo" : "Almacén"), modo: d.modo || "libre",
+  abierto: aid === "estado" ? true : d.abierto !== false, contenido: d.contenido || vacio(),
+  capacidadObjetos: d.capacidadObjetos ?? null, capacidadOro: d.capacidadOro !== undefined ? d.capacidadOro : (aid === "estado" ? 1000 : null)
+});
+export async function leerConvoy(cid, aid = "estado") {
+  const s = await getDoc(ref.convoy(cid, aid));
+  return almacenDe(aid, s.exists() ? s.data() : {});
 }
+// Every storage of the campaign, the party convoy first.
+export async function almacenes(cid) {
+  const docs = (await getDocs(ref.almacenes(cid))).docs.map(d => almacenDe(d.id, d.data()));
+  if (!docs.some(a => a.aid === "estado")) docs.unshift(almacenDe("estado"));
+  return docs.sort((a, b) => (a.aid === "estado" ? -1 : b.aid === "estado" ? 1 : a.nombre.localeCompare(b.nombre)));
+}
+export const pesoContenido = (contenido) => Math.round((contenido?.objetos || []).reduce((t, o) => t + (Number(o.peso) || 0) * (o.cantidad || 0), 0) * 10) / 10;
 
 const lista = async (col) => (await getDocs(col)).docs.map(d => ({ id: d.id, ...d.data() }));
-export const movimientos = async (cid) => (await lista(ref.movs(cid))).sort((a, b) => ms(b.creado) - ms(a.creado));
+export const movimientos = async (cid, aid = "estado") => (await lista(ref.movs(cid, aid))).sort((a, b) => ms(b.creado) - ms(a.creado));
 export const envios = async (cid) => (await lista(ref.envios(cid))).sort((a, b) => ms(b.creado) - ms(a.creado));
 export const solicitudes = async (cid) => (await lista(ref.solicitudes(cid))).sort((a, b) => ms(b.creado) - ms(a.creado));
 export const tratos = async (cid) => (await lista(ref.tratos(cid))).sort((a, b) => ms(b.creado) - ms(a.creado));
@@ -78,9 +92,9 @@ function cambiarObjetos(actual, cambios, enHoja, donde) {
     const i = l.findIndex(o => o.id === c.id);
     if (c.cantidad > 0) {
       if (i >= 0) l[i].cantidad = (l[i].cantidad || 0) + c.cantidad;
-      else if (enHoja) l.push(limpiar({ id: c.id, ...(c.id.startsWith("propio_") ? { nombre: c.nombre, descripcion: c.descripcion || undefined } : {}),
+      else if (enHoja) l.push(limpiar({ id: c.id, ...(c.id.startsWith("propio_") ? { nombre: c.nombre, descripcion: c.descripcion || undefined, peso: c.peso || undefined } : {}),
         consumible: c.consumible, cantidad: c.cantidad, equipado: false }));
-      else l.push(limpiar({ id: c.id, nombre: c.nombre, descripcion: c.descripcion || undefined, consumible: c.consumible, cantidad: c.cantidad }));
+      else l.push(limpiar({ id: c.id, nombre: c.nombre, descripcion: c.descripcion || undefined, consumible: c.consumible, peso: c.peso, cantidad: c.cantidad }));
     } else {
       const hay = i >= 0 ? l[i].cantidad || 0 : 0;
       if (hay < -c.cantidad) throw new Error(`${donde} ya no tiene ${c.nombre}${-c.cantidad > 1 ? ` ×${-c.cantidad}` : ""}. Actualiza e inténtalo de nuevo.`);
@@ -97,16 +111,22 @@ function cambiarOro(actual, delta, donde) {
   return hay + delta;
 }
 
-// convoy: { objetos: [±], oro: ± } or null (convoy untouched); hojas: { sid: { objetos, oro } };
+// almacenes: { aid: { objetos: [±], oro: ± } } (or `convoy` + `aid` for one); hojas: { sid: { objetos, oro } };
 // envios: data of new envíos; actualizar: [{ ref, campos, si(datos), error }] (si = condition on the stored doc);
 // mov: the movement (tipo, texto, nota, objetos, oro, desde, aConvoy, aHojas, solicitudId, deshaceA).
-async function operar(cid, { convoy = null, hojas = {}, envios: nuevos = [], actualizar = [], mov, rol = "player" }) {
-  const movRef = doc(ref.movs(cid));
+// Each storage touched gets its own movement (the rules check each one against its storage); otherwise it goes to
+// the party convoy's history. Closed storages and capacities are checked here (players only for "closed").
+async function operar(cid, { almacenes: tocados = {}, convoy = null, aid = "estado", hojas = {}, envios: nuevos = [], actualizar = [], mov, rol = "player" }) {
+  if (convoy) tocados = { ...tocados, [aid]: convoy };
+  const aids = Object.keys(tocados);
+  const movRefs = Object.fromEntries((aids.length ? aids : ["estado"]).map(a => [a, doc(ref.movs(cid, a))]));
+  const principal = movRefs[aids[0] || "estado"];
   const envioRefs = nuevos.map(() => doc(ref.envios(cid)));
   const perfil = rol === "dm" ? "dm" : "player";
   await runTransaction(db, async (tx) => {
     // reads first (Firestore requires every read before any write)
-    const cSnap = convoy ? await tx.get(ref.convoy(cid)) : null;
+    const snaps = {};
+    for (const a of aids) snaps[a] = await tx.get(ref.convoy(cid, a));
     const previas = {};
     for (const sid of Object.keys(hojas)) {
       const s = await tx.get(ref.hoja(cid, sid));
@@ -118,12 +138,22 @@ async function operar(cid, { convoy = null, hojas = {}, envios: nuevos = [], act
       const s = await tx.get(a.ref);
       if (!a.si(s.exists() ? s.data() : null)) throw new Error(a.error || "Esto ya cambió. Actualiza e inténtalo de nuevo.");
     }
-    let antes = null, despues = null, modo = "libre";
-    if (convoy) {
-      const d = cSnap.exists() ? cSnap.data() : {};
-      modo = d.modo || "libre";
-      antes = d.contenido || vacio();
-      despues = limpiar({ oro: cambiarOro(antes.oro, convoy.oro || 0, "El convoy"), objetos: cambiarObjetos(antes.objetos, convoy.objetos || [], false, "El convoy") });
+    const cambios = {};
+    for (const a of aids) {
+      const existe = snaps[a].exists();
+      const al = almacenDe(a, existe ? snaps[a].data() : {});
+      const delta = tocados[a];
+      if (!al.abierto && rol !== "dm") throw new Error(`${al.nombre} está cerrado: tienen que ir al lugar para usarlo.`);
+      const antes = al.contenido;
+      const despues = limpiar({ oro: cambiarOro(antes.oro, delta.oro || 0, al.nombre), objetos: cambiarObjetos(antes.objetos, delta.objetos || [], false, al.nombre) });
+      if ((delta.oro || 0) > 0 && al.capacidadOro != null && despues.oro > al.capacidadOro)
+        throw new Error(`${al.nombre} admite hasta ${al.capacidadOro} PO (tendría ${despues.oro}).`);
+      if ((delta.objetos || []).some(o => o.cantidad > 0) && al.capacidadObjetos != null) {
+        if (al.capacidadObjetos === 0) throw new Error(`${al.nombre} no guarda objetos: entrégalos a un personaje.`);
+        const peso = pesoContenido(despues);
+        if (peso > al.capacidadObjetos) throw new Error(`${al.nombre} aguanta ${al.capacidadObjetos} lb (quedaría con ${peso} lb).`);
+      }
+      cambios[a] = { existe, al, antes, despues };
     }
     const nuevas = {};
     for (const [sid, delta] of Object.entries(hojas)) {
@@ -134,16 +164,23 @@ async function operar(cid, { convoy = null, hojas = {}, envios: nuevos = [], act
       h.inventario.objetos = cambiarObjetos(h.inventario.objetos, delta.objetos || [], true, quien);
       nuevas[sid] = limpiar(h);
     }
-    // writes: the movement goes before the convoy (the rules look for it with getAfter)
-    tx.set(movRef, { ...limpiar({ ...mov, porUid: yo(), porNombre: nombreEnPerfil(perfil), rol, antes, despues, envioIds: envioRefs.map(r => r.id) }), creado: serverTimestamp() });
-    if (convoy) tx.set(ref.convoy(cid), { modo, contenido: despues, ultimoMovimiento: movRef.id, actualizado: serverTimestamp() });
+    // writes: each movement goes before its storage (the rules look for it with getAfter)
+    for (const [a, r] of Object.entries(movRefs)) {
+      const c = cambios[a];
+      tx.set(r, { ...limpiar({ ...mov, aid: a, porUid: yo(), porNombre: nombreEnPerfil(perfil), rol, antes: c?.antes ?? null, despues: c?.despues ?? null,
+        envioIds: envioRefs.map(x => x.id) }), creado: serverTimestamp() });
+    }
+    for (const [a, c] of Object.entries(cambios)) {
+      if (c.existe) tx.update(ref.convoy(cid, a), { contenido: c.despues, ultimoMovimiento: movRefs[a].id, actualizado: serverTimestamp() });
+      else tx.set(ref.convoy(cid, a), { modo: c.al.modo, contenido: c.despues, ultimoMovimiento: movRefs[a].id, actualizado: serverTimestamp() });
+    }
     for (const sid of Object.keys(nuevas)) escribirCambioHoja(tx, cid, sid, previas[sid], nuevas[sid], { rol, tipo: "convoy", motivo: mov.texto });
     nuevos.forEach((e, i) => tx.set(envioRefs[i], {
-      ...limpiar({ ...e, deUid: yo(), deNombre: nombreEnPerfil(perfil), estado: "por_recibir", movimientoId: movRef.id }), creado: serverTimestamp()
+      ...limpiar({ aid: aids[0] || "estado", ...e, deUid: yo(), deNombre: nombreEnPerfil(perfil), estado: "por_recibir", movimientoId: principal.id }), creado: serverTimestamp()
     }));
     for (const a of actualizar) tx.update(a.ref, a.campos);
   });
-  return movRef.id;
+  return principal.id;
 }
 
 const aviso = (cid, datos) => enviarAviso(cid, { enlace: "convoy", ...datos }).catch(e => console.warn("Aviso no enviado", e));
@@ -151,47 +188,81 @@ const aviso = (cid, datos) => enviarAviso(cid, { enlace: "convoy", ...datos }).c
 // ---------- DM ----------
 
 export async function cambiarModo(cid, modo) {
+  const todos = await almacenes(cid);
   await runTransaction(db, async (tx) => {
-    const s = await tx.get(ref.convoy(cid));
-    if (s.exists()) tx.update(ref.convoy(cid), { modo });
-    else tx.set(ref.convoy(cid), { modo, contenido: vacio(), actualizado: serverTimestamp() });
+    const snaps = [];
+    for (const a of todos) snaps.push(await tx.get(ref.convoy(cid, a.aid)));
+    todos.forEach((a, i) => {
+      if (snaps[i].exists()) tx.update(ref.convoy(cid, a.aid), { modo });
+      else tx.set(ref.convoy(cid, a.aid), { modo, contenido: vacio(), actualizado: serverTimestamp() });
+    });
   });
   aviso(cid, { tipo: "convoy", titulo: modo === "libre" ? "El convoy ahora es libre" : "El convoy ahora pide aprobación",
     texto: modo === "libre" ? "Cualquiera puede tomar cosas; todos verán quién tomó qué." : "Para tomar, enviar o repartir del convoy, otro jugador tiene que aprobarlo." });
 }
 
-// Reward to the convoy (destino null) or straight to one character ({ sid, uid, nombre }).
-export async function darRecompensa(cid, { destino = null, objetos = [], oro = 0, nota = "" }) {
+// DM: storages. A new one (bank, house, safe…), its settings (name, capacities, open/closed).
+export async function crearAlmacen(cid, { nombre, capacidadObjetos = null, capacidadOro = null }) {
+  const { modo } = await leerConvoy(cid);
+  const r = doc(ref.almacenes(cid));
+  await setDoc(r, { nombre, modo, abierto: false, capacidadObjetos, capacidadOro, contenido: vacio(), actualizado: serverTimestamp() });
+  return r.id;
+}
+export async function configurarAlmacen(cid, aid, campos) {
+  await runTransaction(db, async (tx) => {
+    const s = await tx.get(ref.convoy(cid, aid));
+    if (s.exists()) tx.update(ref.convoy(cid, aid), { ...campos, actualizado: serverTimestamp() });
+    else tx.set(ref.convoy(cid, aid), { modo: "libre", contenido: vacio(), ...campos, actualizado: serverTimestamp() });
+  });
+  if ("abierto" in campos && aid !== "estado") {
+    const { nombre } = await leerConvoy(cid, aid);
+    aviso(cid, { tipo: "convoy", titulo: campos.abierto ? `${nombre} está abierto` : `${nombre} se cerró`,
+      texto: campos.abierto ? "Pueden dejar y tomar cosas según las reglas del convoy." : "Ya no se puede usar hasta volver al lugar." });
+  }
+}
+// DM: move between two storages.
+export async function moverEntreAlmacenes(cid, de, a, { objetos = [], oro = 0 }) {
+  const [x, y] = await Promise.all([leerConvoy(cid, de), leerConvoy(cid, a)]);
+  const texto = `El DM movió ${textoObjetos(objetos, oro)} de ${x.nombre} a ${y.nombre}`;
+  await operar(cid, { rol: "dm", almacenes: { [de]: { objetos: neg(objetos), oro: -oro }, [a]: { objetos, oro } },
+    mov: { tipo: "mover", texto, objetos, oro, desde: { t: "convoy", aid: de }, aConvoy: { aid: a, objetos, oro } } });
+  aviso(cid, { tipo: "convoy", titulo: texto });
+}
+
+// Reward to a storage (destino null; the party convoy unless `aid`) or straight to one character ({ sid, uid, nombre }).
+export async function darRecompensa(cid, { destino = null, objetos = [], oro = 0, nota = "", aid = "estado" }) {
   if (!objetos.length && !oro) throw new Error("Añade oro u objetos a la recompensa.");
-  const para = destino ? destino.nombre : "el convoy";
+  const al = destino ? null : await leerConvoy(cid, aid);
+  const para = destino ? destino.nombre : al.nombre;
   await operar(cid, {
-    rol: "dm",
+    rol: "dm", aid,
     convoy: destino ? null : { objetos, oro },
     hojas: destino ? { [destino.sid]: { objetos, oro } } : {},
     mov: { tipo: "recompensa", texto: `Recompensa para ${para}: ${textoObjetos(objetos, oro)}`, nota, objetos, oro,
-      desde: { t: "fuera" }, aConvoy: destino ? null : { objetos, oro }, aHojas: destino ? [{ ...destino, objetos, oro }] : [] }
+      desde: { t: "fuera" }, aConvoy: destino ? null : { aid, objetos, oro }, aHojas: destino ? [{ ...destino, objetos, oro }] : [] }
   });
-  aviso(cid, { tipo: "recompensa", titulo: "¡Recompensa recibida!", texto: `${destino ? `Para ${destino.nombre}` : "Para el convoy"}: ${textoObjetos(objetos, oro)}${nota ? `. ${nota}` : ""}` });
+  aviso(cid, { tipo: "recompensa", titulo: "¡Recompensa recibida!", texto: `Para ${para}: ${textoObjetos(objetos, oro)}${nota ? `. ${nota}` : ""}` });
 }
 
-// The DM moves things from one character to the convoy.
-export async function moverAlConvoy(cid, hoja, { objetos = [], oro = 0 }) {
-  const texto = `El DM movió ${textoObjetos(objetos, oro)} de ${hoja.nombre} al convoy`;
-  await operar(cid, { rol: "dm", convoy: { objetos, oro }, hojas: { [hoja.sid]: { objetos: neg(objetos), oro: -oro } },
-    mov: { tipo: "mover", texto, objetos, oro, desde: { t: "hoja", ...hoja }, aConvoy: { objetos, oro } } });
+// The DM moves things from one character to a storage.
+export async function moverAlConvoy(cid, hoja, { objetos = [], oro = 0 }, aid = "estado") {
+  const { nombre } = await leerConvoy(cid, aid);
+  const texto = `El DM movió ${textoObjetos(objetos, oro)} de ${hoja.nombre} a ${nombre}`;
+  await operar(cid, { rol: "dm", aid, convoy: { objetos, oro }, hojas: { [hoja.sid]: { objetos: neg(objetos), oro: -oro } },
+    mov: { tipo: "mover", texto, objetos, oro, desde: { t: "hoja", ...hoja }, aConvoy: { aid, objetos, oro } } });
   aviso(cid, { tipo: "convoy", titulo: texto, para: [hoja.uid] });
 }
 
 // Undoes a movement: takes back what reached the convoy, sheets or envíos and returns it where it came from.
 export async function deshacer(cid, mov) {
-  const convoy = { objetos: [], oro: 0 };
-  let tocaConvoy = false;
+  const almacenesUndo = {};
+  const enAlmacen = (a = "estado") => (almacenesUndo[a] ??= { objetos: [], oro: 0 });
   const hojas = {};
   const enHoja = (sid) => (hojas[sid] ??= { objetos: [], oro: 0 });
   const sumar = (d, objetos = [], oro = 0) => { d.objetos.push(...objetos); d.oro += oro; };
   const devolver = { objetos: [], oro: 0 };
-  const actualizar = [{ ref: ref.mov(cid, mov.id), campos: { deshecho: true, deshechoPor: yo() }, si: d => d && !d.deshecho, error: "Ese movimiento ya se deshizo." }];
-  if (mov.aConvoy) { tocaConvoy = true; sumar(convoy, neg(mov.aConvoy.objetos), -(mov.aConvoy.oro || 0)); sumar(devolver, mov.aConvoy.objetos, mov.aConvoy.oro || 0); }
+  const actualizar = [{ ref: ref.mov(cid, mov.id, mov.aid || "estado"), campos: { deshecho: true, deshechoPor: yo() }, si: d => d && !d.deshecho, error: "Ese movimiento ya se deshizo." }];
+  if (mov.aConvoy) { sumar(enAlmacen(mov.aConvoy.aid), neg(mov.aConvoy.objetos), -(mov.aConvoy.oro || 0)); sumar(devolver, mov.aConvoy.objetos, mov.aConvoy.oro || 0); }
   for (const h of mov.aHojas || []) { sumar(enHoja(h.sid), neg(h.objetos), -(h.oro || 0)); sumar(devolver, h.objetos, h.oro || 0); }
   for (const id of mov.envioIds || []) {
     const s = await getDoc(ref.envio(cid, id));
@@ -206,9 +277,9 @@ export async function deshacer(cid, mov) {
       sumar(devolver, e.objetos, e.oro || 0);
     } // rejected or cancelled envíos already went back
   }
-  if (mov.desde?.t === "convoy") { tocaConvoy = true; sumar(convoy, devolver.objetos, devolver.oro); }
+  if (mov.desde?.t === "convoy") sumar(enAlmacen(mov.desde.aid), devolver.objetos, devolver.oro);
   else if (mov.desde?.t === "hoja") sumar(enHoja(mov.desde.sid), devolver.objetos, devolver.oro);
-  await operar(cid, { rol: "dm", convoy: tocaConvoy ? convoy : null, hojas, actualizar,
+  await operar(cid, { rol: "dm", almacenes: almacenesUndo, hojas, actualizar,
     mov: { tipo: "deshacer", deshaceA: mov.id, texto: `El DM deshizo: ${mov.texto}`, objetos: devolver.objetos, oro: devolver.oro } });
   aviso(cid, { tipo: "convoy", titulo: `El DM deshizo: ${mov.texto}` });
 }
@@ -216,36 +287,39 @@ export async function deshacer(cid, mov) {
 // ---------- Taking, leaving, sending, splitting ----------
 
 // Take from the convoy into a sheet. The DM uses it to give something straight to a character.
-export async function tomar(cid, hoja, { objetos = [], oro = 0 }, rol = "player") {
+const deAlmacen = (aid, nombre) => aid === "estado" ? "del convoy" : `de ${nombre}`;
+export async function tomar(cid, hoja, { objetos = [], oro = 0 }, rol = "player", aid = "estado") {
   const dm = rol === "dm";
-  const texto = dm ? `El DM le dio a ${hoja.nombre} ${textoObjetos(objetos, oro)} del convoy` : `${hoja.nombre} tomó ${textoObjetos(objetos, oro)} del convoy`;
-  await operar(cid, { rol, convoy: { objetos: neg(objetos), oro: -oro }, hojas: { [hoja.sid]: { objetos, oro } },
-    mov: { tipo: dm ? "mover" : "tomar", texto, objetos, oro, desde: { t: "convoy" }, aHojas: [{ ...hoja, objetos, oro }] } });
+  const { nombre } = await leerConvoy(cid, aid);
+  const texto = dm ? `El DM le dio a ${hoja.nombre} ${textoObjetos(objetos, oro)} ${deAlmacen(aid, nombre)}` : `${hoja.nombre} tomó ${textoObjetos(objetos, oro)} ${deAlmacen(aid, nombre)}`;
+  await operar(cid, { rol, aid, convoy: { objetos: neg(objetos), oro: -oro }, hojas: { [hoja.sid]: { objetos, oro } },
+    mov: { tipo: dm ? "mover" : "tomar", texto, objetos, oro, desde: { t: "convoy", aid }, aHojas: [{ ...hoja, objetos, oro }] } });
   aviso(cid, { tipo: "convoy", titulo: texto });
 }
 
 // Leave something from my sheet in the convoy (never needs approval).
-export async function depositar(cid, hoja, { objetos = [], oro = 0 }) {
-  const texto = `${hoja.nombre} dejó ${textoObjetos(objetos, oro)} en el convoy`;
-  await operar(cid, { convoy: { objetos, oro }, hojas: { [hoja.sid]: { objetos: neg(objetos), oro: -oro } },
-    mov: { tipo: "depositar", texto, objetos, oro, desde: { t: "hoja", ...hoja }, aConvoy: { objetos, oro } } });
+export async function depositar(cid, hoja, { objetos = [], oro = 0 }, aid = "estado") {
+  const { nombre } = await leerConvoy(cid, aid);
+  const texto = `${hoja.nombre} dejó ${textoObjetos(objetos, oro)} en ${aid === "estado" ? "el convoy" : nombre}`;
+  await operar(cid, { aid, convoy: { objetos, oro }, hojas: { [hoja.sid]: { objetos: neg(objetos), oro: -oro } },
+    mov: { tipo: "depositar", texto, objetos, oro, desde: { t: "hoja", ...hoja }, aConvoy: { aid, objetos, oro } } });
   aviso(cid, { tipo: "convoy", titulo: texto });
 }
 
 // Send to a teammate (`para`), from the convoy (desde = "convoy") or from my sheet (desde = { sid, uid, nombre }).
 // The teammate gets it in "Por recibir" and must accept it.
 // `quien`: the sender's character name when sending from the convoy.
-export async function enviar(cid, { desde, para, objetos = [], oro = 0, nota = "", quien = "" }, rol = "player") {
+export async function enviar(cid, { desde, para, objetos = [], oro = 0, nota = "", quien = "", aid = "estado" }, rol = "player") {
   const deConvoy = desde === "convoy";
   const texto = deConvoy ? `${rol === "dm" ? "El DM" : quien || yoNombre()} envió ${textoObjetos(objetos, oro)} del convoy a ${para.nombre}`
     : `${desde.nombre} envió ${textoObjetos(objetos, oro)} a ${para.nombre}`;
   await operar(cid, {
-    rol,
+    rol, aid,
     convoy: deConvoy ? { objetos: neg(objetos), oro: -oro } : null,
     hojas: deConvoy ? {} : { [desde.sid]: { objetos: neg(objetos), oro: -oro } },
-    envios: [{ paraUid: para.uid, paraSheetId: para.sid, paraNombre: para.nombre, deSheetId: deConvoy ? null : desde.sid,
+    envios: [{ aid, paraUid: para.uid, paraSheetId: para.sid, paraNombre: para.nombre, deSheetId: deConvoy ? null : desde.sid,
       deEtiqueta: deConvoy ? "Del convoy" : desde.nombre, objetos, oro, nota, origen: deConvoy ? "convoy" : "jugador" }],
-    mov: { tipo: "enviar", texto, nota, objetos, oro, desde: deConvoy ? { t: "convoy" } : { t: "hoja", ...desde } }
+    mov: { tipo: "enviar", texto, nota, objetos, oro, desde: deConvoy ? { t: "convoy", aid } : { t: "hoja", ...desde } }
   });
   if (deConvoy) aviso(cid, { tipo: "convoy", titulo: texto });
   else aviso(cid, { tipo: "envio", titulo: `${desde.nombre} te envía algo`, texto: `${textoObjetos(objetos, oro)}${nota ? `. ${nota}` : ""}`, para: [para.uid] });
@@ -258,7 +332,7 @@ export function partes(oro, n) {
   return { cada, total: cada * n, sobra: oro - cada * n };
 }
 
-export async function repartir(cid, { destinos, oro, miHoja = null }, rol = "player") {
+export async function repartir(cid, { destinos, oro, miHoja = null, aid = "estado" }, rol = "player") {
   const { cada, total } = partes(oro, destinos.length);
   if (!cada) throw new Error("No alcanza el oro para repartir entre tantos.");
   const dm = rol === "dm";
@@ -266,10 +340,10 @@ export async function repartir(cid, { destinos, oro, miHoja = null }, rol = "pla
   const porEnvio = destinos.filter(d => !directos.includes(d));
   const texto = `${dm ? "El DM" : miHoja.nombre} repartió ${total} PO del convoy: ${cada} PO para ${destinos.map(d => d.nombre).join(", ")}`;
   await operar(cid, {
-    rol, convoy: { oro: -total },
+    rol, aid, convoy: { oro: -total },
     hojas: Object.fromEntries(directos.map(d => [d.sid, { oro: cada }])),
-    envios: porEnvio.map(d => ({ paraUid: d.uid, paraSheetId: d.sid, paraNombre: d.nombre, deEtiqueta: "Reparto del convoy", objetos: [], oro: cada, origen: "reparto" })),
-    mov: { tipo: "repartir", texto, objetos: [], oro: total, desde: { t: "convoy" }, aHojas: directos.map(d => ({ ...d, objetos: [], oro: cada })) }
+    envios: porEnvio.map(d => ({ aid, paraUid: d.uid, paraSheetId: d.sid, paraNombre: d.nombre, deEtiqueta: "Reparto del convoy", objetos: [], oro: cada, origen: "reparto" })),
+    mov: { tipo: "repartir", texto, objetos: [], oro: total, desde: { t: "convoy", aid }, aHojas: directos.map(d => ({ ...d, objetos: [], oro: cada })) }
   });
   aviso(cid, { tipo: "convoy", titulo: texto });
 }
@@ -290,6 +364,7 @@ export async function rechazarEnvio(cid, e) {
   const alConvoy = ORIGENES_CONVOY.includes(e.origen);
   const texto = `${e.paraNombre} rechazó ${textoObjetos(e.objetos, e.oro)}${alConvoy ? " y volvió al convoy" : ` de ${e.deEtiqueta}`}`;
   await operar(cid, {
+    aid: e.aid || "estado",
     convoy: alConvoy ? { objetos: e.objetos || [], oro: e.oro || 0 } : null,
     envios: alConvoy ? [] : [{ paraUid: e.deUid, paraSheetId: e.deSheetId, paraNombre: e.deEtiqueta, deSheetId: e.paraSheetId,
       deEtiqueta: `Devuelto por ${e.paraNombre}`, objetos: e.objetos || [], oro: e.oro || 0, origen: "devuelto" }],
@@ -319,9 +394,9 @@ export function textoSolicitud(s) {
 }
 
 // tipo: "tomar" | "enviar" (para) | "repartir" (destinos, oro = what gets handed out).
-export async function pedir(cid, { tipo, miHoja, objetos = [], oro = 0, para = null, destinos = null, nota = "" }, memberUids = []) {
+export async function pedir(cid, { tipo, miHoja, objetos = [], oro = 0, para = null, destinos = null, nota = "", aid = "estado" }, memberUids = []) {
   const r = doc(ref.solicitudes(cid));
-  const s = limpiar({ tipo, deUid: yo(), deNombre: miHoja.nombre, deSheetId: miHoja.sid, objetos, oro, para, destinos, nota, estado: "pendiente" });
+  const s = limpiar({ tipo, aid, deUid: yo(), deNombre: miHoja.nombre, deSheetId: miHoja.sid, objetos, oro, para, destinos, nota, estado: "pendiente" });
   await setDoc(r, { ...s, creado: serverTimestamp() });
   aviso(cid, { tipo: "solicitud", titulo: textoSolicitud(s), texto: "Basta con que alguien más lo apruebe.", solicitudId: r.id,
     para: [...memberUids.filter(u => u !== yo()), "dm"] });
@@ -354,20 +429,21 @@ export async function resolverSolicitud(cid, s, aprobar, rol = "player") {
   const dm = rol === "dm";
   const solicitante = { sid: s.deSheetId, uid: s.deUid, nombre: s.deNombre };
   const objetos = s.objetos || [];
-  const base = { rol, actualizar: [cierre] };
+  const aid = s.aid || "estado";
+  const base = { rol, aid, actualizar: [cierre] };
   const sello = ` (aprobó ${dm ? "el DM" : yoNombre()})`;
   if (s.tipo === "tomar") {
     const texto = `${s.deNombre} tomó ${textoObjetos(objetos, s.oro)} del convoy${sello}`;
     await operar(cid, { ...base, convoy: { objetos: neg(objetos), oro: -s.oro },
       hojas: dm ? { [s.deSheetId]: { objetos, oro: s.oro } } : {},
       envios: dm ? [] : [{ paraUid: s.deUid, paraSheetId: s.deSheetId, paraNombre: s.deNombre, deEtiqueta: "Del convoy (aprobado)", objetos, oro: s.oro, origen: "aprobacion", autoAceptar: true }],
-      mov: { tipo: "tomar", texto, objetos, oro: s.oro, solicitudId: s.id, desde: { t: "convoy" }, aHojas: dm ? [{ ...solicitante, objetos, oro: s.oro }] : [] } });
+      mov: { tipo: "tomar", texto, objetos, oro: s.oro, solicitudId: s.id, desde: { t: "convoy", aid }, aHojas: dm ? [{ ...solicitante, objetos, oro: s.oro }] : [] } });
     aviso(cid, { tipo: "convoy", titulo: texto });
   } else if (s.tipo === "enviar") {
     const texto = `${s.deNombre} envió ${textoObjetos(objetos, s.oro)} del convoy a ${s.para.nombre}${sello}`;
     await operar(cid, { ...base, convoy: { objetos: neg(objetos), oro: -s.oro },
       envios: [{ paraUid: s.para.uid, paraSheetId: s.para.sid, paraNombre: s.para.nombre, deEtiqueta: "Del convoy", objetos, oro: s.oro, nota: s.nota, origen: "convoy" }],
-      mov: { tipo: "enviar", texto, objetos, oro: s.oro, solicitudId: s.id, desde: { t: "convoy" } } });
+      mov: { tipo: "enviar", texto, objetos, oro: s.oro, solicitudId: s.id, desde: { t: "convoy", aid } } });
     aviso(cid, { tipo: "convoy", titulo: texto });
   } else {
     const destinos = s.destinos || [];
@@ -377,7 +453,7 @@ export async function resolverSolicitud(cid, s, aprobar, rol = "player") {
       hojas: dm ? Object.fromEntries(destinos.map(d => [d.sid, { oro: cada }])) : {},
       envios: dm ? [] : destinos.map(d => ({ paraUid: d.uid, paraSheetId: d.sid, paraNombre: d.nombre, deEtiqueta: "Reparto del convoy", objetos: [], oro: cada,
         origen: "reparto", autoAceptar: d.sid === s.deSheetId })),
-      mov: { tipo: "repartir", texto, objetos: [], oro: s.oro, solicitudId: s.id, desde: { t: "convoy" }, aHojas: dm ? destinos.map(d => ({ ...d, objetos: [], oro: cada })) : [] } });
+      mov: { tipo: "repartir", texto, objetos: [], oro: s.oro, solicitudId: s.id, desde: { t: "convoy", aid }, aHojas: dm ? destinos.map(d => ({ ...d, objetos: [], oro: cada })) : [] } });
     aviso(cid, { tipo: "convoy", titulo: texto });
   }
 }

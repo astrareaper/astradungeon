@@ -1,12 +1,14 @@
-// Convoy section of the campaign space (players and DM): party gold and objects, inbox "Por recibir",
-// requests waiting for approval, DM rewards and undo, and the convoy history.
+// Convoy section of the campaign space (players and DM): the party's storages (the convoy, always open, and the ones the
+// DM creates: bank, house…, opened and closed by the DM), inbox "Por recibir", requests waiting for approval,
+// trade, DM rewards and undo, and each storage's history.
 import { esc, toast, conCarga } from "../ui.js";
 import { estado } from "../estado.js";
 import { db, doc, collection } from "../firebase.js";
 import { escuchar, refrescarVista } from "../vivo.js";
 import { opcionesEquipo, nombreDeObjeto, esConsumible } from "./hoja.js";
+import { pesoObjeto } from "../reglas.js";
 import {
-  leerConvoy, envios, solicitudes, movimientos, pendientesPara, textoObjetos, textoSolicitud, partes, nuevoIdPropio, DESHACIBLES,
+  almacenes as listaAlmacenes, crearAlmacen, configurarAlmacen, moverEntreAlmacenes, envios, solicitudes, movimientos, pendientesPara, textoObjetos, textoSolicitud, partes, nuevoIdPropio, DESHACIBLES,
   cambiarModo, darRecompensa, moverAlConvoy, deshacer, tomar, depositar, enviar, repartir,
   aceptarEnvio, rechazarEnvio, pedir, cancelarSolicitud, resolverSolicitud,
   tratos, precioSugerido, textoSugerido, responderVenta, ofrecerCompra, aceptarTrato, cerrarTrato
@@ -17,9 +19,12 @@ const MODOS = {
   aprobacion: ["Con aprobación", "Para tomar, enviar o repartir del convoy, otro jugador tiene que aprobarlo (basta con uno). Dejar cosas en el convoy no necesita aprobación."]
 };
 export const nombreObjeto = nombreDeObjeto;
-// An object as it travels (keeps the custom description and consumable flag).
+// An object as it travels (keeps the custom description, consumable flag and unit weight).
 const viaje = (srd, o, cantidad) => ({ id: o.id, nombre: nombreObjeto(srd, o), ...(o.descripcion ? { descripcion: o.descripcion } : {}),
-  ...(o.consumible !== undefined ? { consumible: o.consumible } : {}), cantidad });
+  ...(o.consumible !== undefined ? { consumible: o.consumible } : {}), peso: pesoObjeto(srd, o), cantidad });
+// Which storage each person is looking at (per campaign, kept while the app is open).
+const elegido = {};
+const limite = (v, unidad) => v == null ? `sin límite` : `${v} ${unidad}`;
 const personaje = (h) => ({ sid: h.id, uid: h.ownerUid, nombre: h.name || "Sin nombre" });
 
 function fechaHora(ts) {
@@ -29,14 +34,21 @@ function fechaHora(ts) {
 
 // Fills `contenedor` with the convoy. `hojas`: the campaign's active sheets; `miHoja`: the player's own sheet (null for the DM).
 export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHoja = null, hojas = [] }) {
-  const [conv, listaEnvios, listaSol, movs, listaTratos] = await Promise.all([leerConvoy(cid), envios(cid), solicitudes(cid), movimientos(cid), tratos(cid)]);
+  const todos = await listaAlmacenes(cid);
+  const aid = todos.some(a => a.aid === elegido[cid]) ? elegido[cid] : "estado";
+  const conv = todos.find(a => a.aid === aid);
+  const [listaEnvios, listaSolTodas, movs, listaTratos] = await Promise.all([envios(cid), solicitudes(cid), movimientos(cid, aid), tratos(cid)]);
+  const listaSol = listaSolTodas.filter(s => (s.aid || "estado") === aid);
+  const cerrado = !conv.abierto && !soyDm;
+  const otros = todos.filter(a => a.aid !== aid);
+  const pesoAlmacen = Math.round(conv.contenido.objetos.reduce((t, o) => t + pesoObjeto(srd, o) * o.cantidad, 0) * 10) / 10;
   const rol = soyDm ? "dm" : "player";
   const yoUid = estado.user.uid;
   const grupo = hojas.map(personaje);
   const yo = miHoja ? personaje(miHoja) : null;
   const companeros = grupo.filter(p => p.sid !== yo?.sid);
   const conAprobacion = conv.modo === "aprobacion" && !soyDm;
-  const { porRecibir, porAprobar } = pendientesPara(listaEnvios, listaSol, soyDm, listaTratos);
+  const { porRecibir, porAprobar } = pendientesPara(listaEnvios, listaSolTodas, soyDm, listaTratos);
   const abiertos = listaTratos.filter(t => ["pendiente", "ofertado"].includes(t.estado) && (soyDm || t.uid === yoUid));
   const pendientes = listaSol.filter(s => s.estado === "pendiente");
   const misPendientes = pendientes.filter(s => s.deUid === yoUid);
@@ -52,14 +64,49 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
   const oroLibre = Math.max(0, conv.contenido.oro - reservado.oro);
   const opciones = (lista, vacia) => `${vacia ? `<option value="">${esc(vacia)}</option>` : ""}${lista.map(p => `<option value="${esc(p.sid)}">${esc(p.nombre)}</option>`).join("")}`;
   const destinos = soyDm ? grupo : companeros;
+  // destination options for objects: characters and (DM) other storages
+  const opcionesDestino = (vacia) => `${opciones(destinos, vacia)}${soyDm && otros.length ? `<optgroup label="Otro almacén">${otros.map(a => `<option value="almacen:${a.aid}">${esc(a.nombre)}</option>`).join("")}</optgroup>` : ""}`;
+
+  const htmlAlmacenes = `
+    ${todos.length > 1 || soyDm ? `<nav class="filtros almacenes" aria-label="Almacenes">
+      ${todos.map(a => `<button class="filtro ${a.aid === aid ? "activo" : ""}" data-almacen="${a.aid}" aria-pressed="${a.aid === aid}">${esc(a.nombre)}${a.abierto ? "" : " · cerrado"}</button>`).join("")}
+    </nav>` : ""}
+    ${soyDm ? `<details class="tarjeta" id="gestion-almacenes">
+      <summary><h2>Almacenes</h2></summary>
+      <p class="nota">Abre el almacén del lugar donde está el grupo (casa, banco…). El convoy del grupo siempre está abierto.</p>
+      <ul class="lista">${todos.map(a => `<li data-gestion="${a.aid}">
+        <div><strong>${esc(a.nombre)}</strong><small>Objetos: ${limite(a.capacidadObjetos, "lb")} · Oro: ${limite(a.capacidadOro, "PO")}</small></div>
+        <div class="acciones">${a.aid === "estado" ? `<span class="estado ok">Siempre abierto</span>`
+          : `<button class="btn btn-chico ${a.abierto ? "btn-activo" : ""}" data-abrir="${a.aid}" data-valor="${!a.abierto}">${a.abierto ? "Abierto · cerrar" : "Cerrado · abrir"}</button>`}</div>
+        <details class="editar-almacen"><summary>Editar</summary>
+          <form class="formulario" data-editar-almacen="${a.aid}">
+            ${a.aid === "estado" ? "" : `<label>Nombre <input name="nombre" maxlength="40" value="${esc(a.nombre)}" required></label>`}
+            <label>Objetos (lb) <input name="capObjetos" type="number" min="0" value="${a.capacidadObjetos ?? ""}" placeholder="Sin límite"></label>
+            <label>Oro (PO) <input name="capOro" type="number" min="0" value="${a.capacidadOro ?? ""}" placeholder="Sin límite"></label>
+            <button class="btn btn-chico btn-primario" type="submit">Guardar</button>
+          </form></details>
+      </li>`).join("")}</ul>
+      <form id="form-almacen" class="formulario">
+        <h3>Nuevo almacén</h3>
+        <label>Nombre <input name="nombre" maxlength="40" required placeholder="Ej. Banco de Neverwinter, Casa, Caja fuerte"></label>
+        <div class="formulario en-linea">
+          <label>Objetos (lb) <input name="capObjetos" type="number" min="0" placeholder="Sin límite"></label>
+          <label>Oro (PO) <input name="capOro" type="number" min="0" placeholder="Sin límite"></label>
+        </div>
+        <button class="btn btn-primario" type="submit">Crear almacén</button>
+      </form>
+    </details>` : ""}`;
 
   const htmlCabeza = `
     <section class="tarjeta convoy-cabeza">
       <div class="convoy-titulo">
-        <h2>Convoy</h2>
+        <h2>${esc(conv.nombre)}</h2>
         <span class="estado ${conv.modo === "libre" ? "ok" : "pendiente"}">${esc(MODOS[conv.modo][0])}</span>
       </div>
-      <div class="convoy-oro"><span>Oro del grupo</span><strong>${conv.contenido.oro} PO</strong>${reservado.oro ? `<small>${reservado.oro} PO reservados</small>` : ""}</div>
+      ${!conv.abierto ? `<p class="aviso-texto">${soyDm ? "Cerrado para los jugadores: ven lo que hay, pero no pueden moverlo." : "Cerrado: tienen que ir al lugar para usarlo. Puedes ver lo que hay."}</p>` : ""}
+      <div class="convoy-oro"><span>Oro</span><strong>${conv.contenido.oro} PO</strong>
+        <small>${conv.capacidadOro != null ? `de ${conv.capacidadOro} PO` : "sin límite"}${reservado.oro ? ` · ${reservado.oro} PO reservados` : ""}</small></div>
+      <p class="nota centro">Objetos: ${conv.capacidadObjetos === 0 ? "este almacén no guarda objetos" : `${pesoAlmacen} lb${conv.capacidadObjetos != null ? ` de ${conv.capacidadObjetos} lb` : ""}`}</p>
       <p class="nota">${esc(MODOS[conv.modo][1])}</p>
       ${soyDm ? `<div class="filtros" role="group" aria-label="Modo del convoy">
           ${Object.entries(MODOS).map(([m, [t]]) => `<button class="filtro ${conv.modo === m ? "activo" : ""}" data-modo="${m}" aria-pressed="${conv.modo === m}">${esc(t)}</button>`).join("")}
@@ -70,7 +117,8 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
     <details class="tarjeta recompensa" id="recompensa">
       <summary><h2>Dar recompensa</h2></summary>
       <form id="form-recompensa" class="formulario">
-        <label>Para <select name="destino">${opciones(grupo, "El convoy (todo el grupo)")}</select></label>
+        <label>Para <select name="destino">${todos.map(a => `<option value="almacen:${a.aid}" ${a.aid === aid ? "selected" : ""}>${esc(a.nombre)}${a.capacidadObjetos === 0 ? " (solo oro)" : ""}</option>`).join("")}
+          <optgroup label="Un personaje">${opciones(grupo)}</optgroup></select></label>
         <label>Oro (PO) <input name="oro" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
         <fieldset class="recompensa-objetos">
           <legend>Objetos</legend>
@@ -86,6 +134,7 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
           </div>
           <input name="desc_propio" maxlength="300" placeholder="Descripción del objeto propio (opcional)" aria-label="Descripción del objeto propio">
           <label class="opcion"><input type="checkbox" name="consumible_propio"> El objeto propio es consumible (se gasta al usarlo)</label>
+          <label>Peso del objeto propio (lb) <input name="peso_propio" type="number" min="0" step="0.1" value="0"></label>
           <ul class="lista" id="lista-recompensa"></ul>
         </fieldset>
         <label>Nota (opcional) <textarea name="nota" rows="2" maxlength="300" placeholder="Ej. Del cofre del dragón"></textarea></label>
@@ -157,6 +206,7 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
           <label>…o uno propio <input name="propio" maxlength="60" placeholder="Ej. Espada de la reina"></label>
           <input name="desc" maxlength="300" placeholder="Descripción del objeto propio (opcional)" aria-label="Descripción">
           <label class="opcion"><input type="checkbox" name="consumible"> Consumible</label>
+          <label>Peso del objeto propio (lb) <input name="peso" type="number" min="0" step="0.1" value="0"></label>
           <div class="formulario en-linea">
             <label>Cantidad <input name="cantidad" type="number" min="1" value="1" class="cantidad-corta"></label>
             <label>Precio (PO) <input name="precio" type="number" min="0" step="1" class="cantidad-corta" title="Elige un objeto del SRD para ver el precio sugerido"></label>
@@ -177,25 +227,25 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
             ${esConsumible(srd, o) ? `<small class="etiqueta-consumible">Consumible</small>` : ""}
             ${o.descripcion ? `<small>${esc(o.descripcion)}</small>` : ""}
             ${reservado.objetos[o.id] ? `<small class="reservado">${reservado.objetos[o.id]} reservado${reservado.objetos[o.id] > 1 ? "s" : ""} (esperando aprobación)</small>` : ""}</div>
-          ${n ? `<div class="acciones">
+          ${n && !cerrado ? `<div class="acciones">
             ${n > 1 ? `<input type="number" class="cantidad-corta" data-cant min="1" max="${n}" value="1" aria-label="Cantidad">` : ""}
             ${yo ? `<button class="btn btn-chico" data-tomar>${conAprobacion ? "Pedir" : "Tomar"}</button>` : ""}
-            ${destinos.length ? `<select data-destino aria-label="Enviar a">${opciones(destinos, soyDm ? "Dar a…" : "Enviar a…")}</select>
+            ${destinos.length || soyDm ? `<select data-destino aria-label="Enviar a">${opcionesDestino(soyDm ? "Dar o mover a…" : "Enviar a…")}</select>
               <button class="btn btn-chico" data-enviar>${soyDm ? "Dar" : "Enviar"}</button>` : ""}
           </div>` : ""}
         </li>`;
-      }).join("")}</ul>` : `<p class="nota">El convoy no tiene objetos. ${soyDm ? "Usa «Dar recompensa» para llenarlo." : "Aquí llegan las recompensas del DM y lo que el grupo deja."}</p>`}
+      }).join("")}</ul>` : `<p class="nota">${conv.capacidadObjetos === 0 ? "Este almacén no guarda objetos." : `No hay objetos. ${soyDm ? "Usa «Dar recompensa» para llenarlo." : "Aquí llegan las recompensas del DM y lo que el grupo deja."}`}</p>`}
     </section>`;
 
   const reparto = partes(oroLibre, grupo.length);
   const htmlOro = `
     <section class="tarjeta">
       <h2>Oro</h2>
-      ${oroLibre ? `
+      ${oroLibre && !cerrado ? `
         <div class="formulario en-linea">
           <input type="number" id="oro-cant" min="1" max="${oroLibre}" value="1" aria-label="Cantidad de oro" class="cantidad-corta">
           ${yo ? `<button class="btn btn-chico" id="oro-tomar">${conAprobacion ? "Pedir" : "Tomar"}</button>` : ""}
-          ${destinos.length ? `<select id="oro-destino" aria-label="Enviar oro a">${opciones(destinos, soyDm ? "Dar a…" : "Enviar a…")}</select>
+          ${destinos.length || soyDm ? `<select id="oro-destino" aria-label="Enviar oro a">${opcionesDestino(soyDm ? "Dar o mover a…" : "Enviar a…")}</select>
             <button class="btn btn-chico" id="oro-enviar">${soyDm ? "Dar" : "Enviar"}</button>` : ""}
         </div>
         ${grupo.length > 1 ? `<details class="repartir">
@@ -203,14 +253,14 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
           <div class="casillas">${grupo.map(p => `<label class="opcion"><input type="checkbox" name="reparto" value="${esc(p.sid)}" checked> ${esc(p.nombre)}</label>`).join("")}</div>
           <p class="nota" id="vista-reparto">${reparto.cada} PO para cada uno${reparto.sobra ? `; ${reparto.sobra} PO se quedan en el convoy` : ""}.</p>
           <button class="btn btn-primario" id="repartir">${conAprobacion ? "Pedir reparto" : "Repartir"}</button>
-        </details>` : ""}` : `<p class="nota">${conv.contenido.oro ? "Todo el oro está reservado por solicitudes pendientes." : "El convoy no tiene oro."}</p>`}
+        </details>` : ""}` : `<p class="nota">${cerrado ? `Hay ${conv.contenido.oro} PO guardados.` : conv.contenido.oro ? "Todo el oro está reservado por solicitudes pendientes." : "No hay oro."}</p>`}
     </section>`;
 
   const misObjetos = (miHoja?.sheet?.inventario?.objetos || []).map((o, i) => ({ ...o, i })).filter(o => o.cantidad > 0);
   const htmlMio = yo ? `
     <section class="tarjeta">
       <h2>Desde tu inventario</h2>
-      <p class="nota">Deja algo en el convoy o envíaselo a un compañero (tendrá que aceptarlo).</p>
+      <p class="nota">Déjalo en un almacén abierto o envíaselo a un compañero (tendrá que aceptarlo).</p>
       <form id="form-mio" class="formulario">
         <div class="formulario en-linea">
           <select name="objeto" aria-label="Objeto"><option value="">— Objeto —</option>
@@ -218,7 +268,8 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
           <input name="cantidad" type="number" min="1" value="1" aria-label="Cantidad" class="cantidad-corta">
         </div>
         <label>Oro (PO) <input name="oro" type="number" min="0" max="${miHoja.sheet.inventario?.oro || 0}" value="0"> <small>Tienes ${miHoja.sheet.inventario?.oro || 0} PO</small></label>
-        <label>Para <select name="destino"><option value="convoy">El convoy</option>${opciones(companeros)}</select></label>
+        <label>Para <select name="destino">${todos.filter(a => a.abierto).map(a => `<option value="almacen:${a.aid}" ${a.aid === aid ? "selected" : ""}>${esc(a.nombre)}</option>`).join("")}
+          ${companeros.length ? `<optgroup label="Un compañero">${opciones(companeros)}</optgroup>` : ""}</select></label>
         <label>Nota (opcional) <input name="nota" maxlength="200"></label>
         <button class="btn btn-primario" type="submit">Enviar</button>
       </form>
@@ -227,16 +278,16 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
   const htmlInventarios = soyDm && hojas.length ? `
     <section class="tarjeta">
       <h2>Inventarios del grupo</h2>
-      <p class="nota">Como DM puedes mover cualquier cosa de un personaje al convoy.</p>
+      <p class="nota">Como DM puedes mover cualquier cosa de un personaje a ${esc(conv.nombre)}.</p>
       ${hojas.map(h => `<details class="inventario-pj" data-sid="${esc(h.id)}">
         <summary><strong>${esc(h.name)}</strong> <small>${h.sheet.inventario?.oro || 0} PO · ${(h.sheet.inventario?.objetos || []).length} objeto${(h.sheet.inventario?.objetos || []).length === 1 ? "" : "s"}</small></summary>
         <ul class="lista">${(h.sheet.inventario?.objetos || []).filter(o => o.cantidad > 0).map(o => `
           <li data-id="${esc(o.id)}"><div><span><strong>${esc(nombreObjeto(srd, o))}</strong>${o.cantidad > 1 ? ` ×${o.cantidad}` : ""}</span></div>
             <div class="acciones">${o.cantidad > 1 ? `<input type="number" class="cantidad-corta" data-cant min="1" max="${o.cantidad}" value="1" aria-label="Cantidad">` : ""}
-              <button class="btn btn-chico" data-al-convoy>Al convoy</button></div></li>`).join("")}
+              <button class="btn btn-chico" data-al-convoy>A ${esc(conv.nombre)}</button></div></li>`).join("")}
           ${h.sheet.inventario?.oro ? `<li><div><strong>Oro</strong></div><div class="acciones">
             <input type="number" class="cantidad-corta" data-cant-oro min="1" max="${h.sheet.inventario.oro}" value="1" aria-label="Cantidad de oro">
-            <button class="btn btn-chico" data-oro-al-convoy>Al convoy</button></div></li>` : ""}
+            <button class="btn btn-chico" data-oro-al-convoy>A ${esc(conv.nombre)}</button></div></li>` : ""}
         </ul>
       </details>`).join("")}
     </section>` : "";
@@ -250,7 +301,7 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
 
   const htmlHistorial = `
     <section class="tarjeta">
-      <h2>Historial del convoy</h2>
+      <h2>Historial de ${esc(conv.nombre)}</h2>
       ${movs.length ? `<ul class="lista historial">${movs.slice(0, 40).map(m => `
         <li class="${m.deshecho ? "deshecho" : ""}"><div><strong>${esc(m.texto)}</strong>
           ${m.nota ? `<small>«${esc(m.nota)}»</small>` : ""}
@@ -260,13 +311,13 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
         </li>`).join("")}</ul>` : `<p class="nota">Aún no hay movimientos.</p>`}
     </section>`;
 
-  contenedor.innerHTML = htmlCabeza + htmlRecompensa + htmlPorRecibir + htmlSolicitudes + htmlComercio + htmlObjetos + htmlOro + htmlMio + htmlInventarios + htmlEnCamino + htmlHistorial;
+  contenedor.innerHTML = htmlAlmacenes + htmlCabeza + htmlRecompensa + htmlPorRecibir + htmlSolicitudes + htmlComercio + htmlObjetos + htmlOro + htmlMio + htmlInventarios + htmlEnCamino + htmlHistorial;
 
   // ---------- Live ----------
-  escuchar(doc(db, "campaigns", cid, "convoy", "estado"), () => refrescarVista(vista), (x) => x && { modo: x.modo, contenido: x.contenido });
+  escuchar(collection(db, "campaigns", cid, "convoy"), () => refrescarVista(vista), (l) => l.map(x => [x.id, x.modo, x.abierto, x.contenido, x.nombre, x.capacidadObjetos, x.capacidadOro]));
   escuchar(collection(db, "campaigns", cid, "envios"), () => refrescarVista(vista), (l) => l.map(x => [x.id, x.estado]));
   escuchar(collection(db, "campaigns", cid, "solicitudes"), () => refrescarVista(vista), (l) => l.map(x => [x.id, x.estado]));
-  escuchar(collection(db, "campaigns", cid, "convoy", "estado", "movimientos"), () => refrescarVista(vista), (l) => l.map(x => [x.id, !!x.deshecho]));
+  escuchar(collection(db, "campaigns", cid, "convoy", aid, "movimientos"), () => refrescarVista(vista), (l) => l.map(x => [x.id, !!x.deshecho]));
   escuchar(collection(db, "campaigns", cid, "tratos"), () => refrescarVista(vista), (l) => l.map(x => [x.id, x.estado, x.precio]));
   if (miHoja) escuchar(doc(db, "campaigns", cid, "sheets", miHoja.id), () => refrescarVista(vista), (x) => x?.sheet?.inventario);
 
@@ -279,6 +330,30 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
   };
   const memberUids = c.memberUids || [];
 
+  // storages: choose, open/close, edit, create
+  contenedor.querySelectorAll("[data-almacen]").forEach(b => { b.onclick = () => { elegido[cid] = b.dataset.almacen; estado.render(); }; });
+  contenedor.querySelectorAll("[data-abrir]").forEach(b => {
+    b.onclick = () => conCarga(b, async () => { await configurarAlmacen(cid, b.dataset.abrir, { abierto: b.dataset.valor === "true" }); hecho(b.dataset.valor === "true" ? "Almacén abierto" : "Almacén cerrado"); });
+  });
+  const num = (v) => v === "" || v == null ? null : Math.max(0, Math.floor(Number(v)));
+  contenedor.querySelectorAll("[data-editar-almacen]").forEach(f => {
+    f.onsubmit = (ev) => {
+      ev.preventDefault();
+      const d = new FormData(f);
+      const campos = { capacidadObjetos: num(d.get("capObjetos")), capacidadOro: num(d.get("capOro")), ...(d.get("nombre") ? { nombre: d.get("nombre").trim() } : {}) };
+      conCarga(f.querySelector("button"), async () => { await configurarAlmacen(cid, f.dataset.editarAlmacen, campos); hecho("Almacén actualizado"); });
+    };
+  });
+  const formAlmacen = contenedor.querySelector("#form-almacen");
+  formAlmacen?.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const d = new FormData(formAlmacen);
+    conCarga(formAlmacen.querySelector("button"), async () => {
+      elegido[cid] = await crearAlmacen(cid, { nombre: d.get("nombre").trim(), capacidadObjetos: num(d.get("capObjetos")), capacidadOro: num(d.get("capOro")) });
+      hecho("Almacén creado (cerrado). Ábrelo cuando el grupo esté ahí.");
+    });
+  });
+
   contenedor.querySelectorAll("[data-modo]").forEach(b => {
     b.onclick = () => conCarga(b, async () => { await cambiarModo(cid, b.dataset.modo); hecho(`Modo del convoy: ${MODOS[b.dataset.modo][0]}`); });
   });
@@ -289,18 +364,20 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
     const o = conv.contenido.objetos.find(x => x.id === id);
     li.querySelector("[data-tomar]")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {
       const objetos = [objetoConvoy(id, cantidadDe(li, libre(o)))];
-      if (conAprobacion) { await pedir(cid, { tipo: "tomar", miHoja: yo, objetos }, memberUids); return hecho("Pedido enviado. Falta que alguien lo apruebe."); }
-      await tomar(cid, yo, { objetos });
+      if (conAprobacion) { await pedir(cid, { tipo: "tomar", miHoja: yo, objetos, aid }, memberUids); return hecho("Pedido enviado. Falta que alguien lo apruebe."); }
+      await tomar(cid, yo, { objetos }, "player", aid);
       hecho(`Tomaste ${textoObjetos(objetos)}`);
     }));
     li.querySelector("[data-enviar]")?.addEventListener("click", (ev) => {
-      const para = porSid(li.querySelector("[data-destino]").value);
-      if (!para) return toast(soyDm ? "Elige a quién dárselo" : "Elige a quién enviarlo", "error");
+      const valor = li.querySelector("[data-destino]").value;
+      const para = porSid(valor);
+      if (!para && !valor.startsWith("almacen:")) return toast(soyDm ? "Elige a quién dárselo" : "Elige a quién enviarlo", "error");
       conCarga(ev.currentTarget, async () => {
         const objetos = [objetoConvoy(id, cantidadDe(li, libre(o)))];
-        if (soyDm) { await tomar(cid, para, { objetos }, "dm"); return hecho(`${para.nombre} recibió ${textoObjetos(objetos)}`); }
-        if (conAprobacion) { await pedir(cid, { tipo: "enviar", miHoja: yo, objetos, para }, memberUids); return hecho("Pedido enviado. Falta que alguien lo apruebe."); }
-        await enviar(cid, { desde: "convoy", para, objetos, quien: yo.nombre });
+        if (valor.startsWith("almacen:")) { await moverEntreAlmacenes(cid, aid, valor.slice(8), { objetos }); return hecho("Movido de almacén"); }
+        if (soyDm) { await tomar(cid, para, { objetos }, "dm", aid); return hecho(`${para.nombre} recibió ${textoObjetos(objetos)}`); }
+        if (conAprobacion) { await pedir(cid, { tipo: "enviar", miHoja: yo, objetos, para, aid }, memberUids); return hecho("Pedido enviado. Falta que alguien lo apruebe."); }
+        await enviar(cid, { desde: "convoy", para, objetos, quien: yo.nombre, aid });
         hecho(`Enviado a ${para.nombre}. Le falta aceptarlo.`);
       });
     });
@@ -310,18 +387,20 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
   const oroCant = () => Math.max(1, Math.min(oroLibre, Math.floor(Number(contenedor.querySelector("#oro-cant")?.value) || 1)));
   contenedor.querySelector("#oro-tomar")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {
     const oro = oroCant();
-    if (conAprobacion) { await pedir(cid, { tipo: "tomar", miHoja: yo, oro }, memberUids); return hecho("Pedido enviado. Falta que alguien lo apruebe."); }
-    await tomar(cid, yo, { oro });
+    if (conAprobacion) { await pedir(cid, { tipo: "tomar", miHoja: yo, oro, aid }, memberUids); return hecho("Pedido enviado. Falta que alguien lo apruebe."); }
+    await tomar(cid, yo, { oro }, "player", aid);
     hecho(`Tomaste ${oro} PO`);
   }));
   contenedor.querySelector("#oro-enviar")?.addEventListener("click", (ev) => {
-    const para = porSid(contenedor.querySelector("#oro-destino").value);
-    if (!para) return toast("Elige a quién", "error");
+    const valor = contenedor.querySelector("#oro-destino").value;
+    const para = porSid(valor);
+    if (!para && !valor.startsWith("almacen:")) return toast("Elige a quién", "error");
     conCarga(ev.currentTarget, async () => {
       const oro = oroCant();
-      if (soyDm) { await tomar(cid, para, { oro }, "dm"); return hecho(`${para.nombre} recibió ${oro} PO`); }
-      if (conAprobacion) { await pedir(cid, { tipo: "enviar", miHoja: yo, oro, para }, memberUids); return hecho("Pedido enviado. Falta que alguien lo apruebe."); }
-      await enviar(cid, { desde: "convoy", para, oro, quien: yo.nombre });
+      if (valor.startsWith("almacen:")) { await moverEntreAlmacenes(cid, aid, valor.slice(8), { oro }); return hecho("Oro movido de almacén"); }
+      if (soyDm) { await tomar(cid, para, { oro }, "dm", aid); return hecho(`${para.nombre} recibió ${oro} PO`); }
+      if (conAprobacion) { await pedir(cid, { tipo: "enviar", miHoja: yo, oro, para, aid }, memberUids); return hecho("Pedido enviado. Falta que alguien lo apruebe."); }
+      await enviar(cid, { desde: "convoy", para, oro, quien: yo.nombre, aid });
       hecho(`Enviado a ${para.nombre}. Le falta aceptarlo.`);
     });
   });
@@ -336,8 +415,8 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
     const p = partes(oroLibre, elegidos.length);
     if (!p.cada) return toast("No alcanza el oro para repartir entre tantos", "error");
     conCarga(ev.currentTarget, async () => {
-      if (conAprobacion) { await pedir(cid, { tipo: "repartir", miHoja: yo, oro: p.total, destinos: elegidos }, memberUids); return hecho("Pedido enviado. Falta que alguien lo apruebe."); }
-      await repartir(cid, { destinos: elegidos, oro: oroLibre, miHoja: yo }, rol);
+      if (conAprobacion) { await pedir(cid, { tipo: "repartir", miHoja: yo, oro: p.total, destinos: elegidos, aid }, memberUids); return hecho("Pedido enviado. Falta que alguien lo apruebe."); }
+      await repartir(cid, { destinos: elegidos, oro: oroLibre, miHoja: yo, aid }, rol);
       hecho(soyDm ? `Repartido: ${p.cada} PO para cada uno` : `Repartido: ${p.cada} PO para cada uno. Los demás tienen que aceptarlo.`);
     });
   });
@@ -379,7 +458,7 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
     if (!objetos.length && !oro) return toast("Elige un objeto u oro", "error");
     const destino = d.get("destino");
     conCarga(formMio.querySelector("button[type=submit]"), async () => {
-      if (destino === "convoy") { await depositar(cid, yo, { objetos, oro }); return hecho("Lo dejaste en el convoy"); }
+      if (destino.startsWith("almacen:")) { await depositar(cid, yo, { objetos, oro }, destino.slice(8)); return hecho("Lo dejaste guardado"); }
       const para = porSid(destino);
       await enviar(cid, { desde: yo, para, objetos, oro, nota: d.get("nota").trim() });
       hecho(`Enviado a ${para.nombre}. Le falta aceptarlo.`);
@@ -393,14 +472,14 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
       li.querySelector("[data-al-convoy]").onclick = (ev) => conCarga(ev.currentTarget, async () => {
         const o = h.sheet.inventario.objetos.find(x => x.id === li.dataset.id);
         const objetos = [viaje(srd, o, cantidadDe(li, o.cantidad))];
-        await moverAlConvoy(cid, personaje(h), { objetos });
-        hecho("Movido al convoy");
+        await moverAlConvoy(cid, personaje(h), { objetos }, aid);
+        hecho(`Movido a ${conv.nombre}`);
       });
     });
     det.querySelector("[data-oro-al-convoy]")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {
       const oro = Math.max(1, Math.min(h.sheet.inventario.oro, Math.floor(Number(det.querySelector("[data-cant-oro]").value) || 1)));
-      await moverAlConvoy(cid, personaje(h), { oro });
-      hecho("Oro movido al convoy");
+      await moverAlConvoy(cid, personaje(h), { oro }, aid);
+      hecho(`Oro movido a ${conv.nombre}`);
     }));
   });
 
@@ -413,7 +492,7 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
     };
   });
 
-  if (soyDm) activarRecompensa(contenedor, cid, srd, grupo, hecho);
+  if (soyDm) activarRecompensa(contenedor, cid, srd, grupo, hecho, todos);
   activarComercio(contenedor, cid, srd, grupo, abiertos, hecho);
 }
 
@@ -469,7 +548,8 @@ function activarComercio(contenedor, cid, srd, grupo, abiertos, hecho) {
     const id = form.srd.value;
     if (!id && !nombre) return toast("Elige un objeto del SRD o escribe uno propio", "error");
     const objeto = id ? { id, nombre: srd.objetos[id]?.nombre || id, cantidad }
-      : { id: nuevoIdPropio(), nombre, ...(form.desc.value.trim() ? { descripcion: form.desc.value.trim() } : {}), ...(form.consumible.checked ? { consumible: true } : {}), cantidad };
+      : { id: nuevoIdPropio(), nombre, ...(form.desc.value.trim() ? { descripcion: form.desc.value.trim() } : {}), ...(form.consumible.checked ? { consumible: true } : {}),
+          ...(Number(form.peso.value) > 0 ? { peso: Number(form.peso.value) } : {}), cantidad };
     const precio = form.precio.value === "" ? Number(form.precio.placeholder) : Math.floor(Number(form.precio.value));
     if (form.precio.value === "" && form.precio.placeholder === "" || !Number.isFinite(precio) || precio < 0) return toast("Escribe un precio en PO", "error");
     conCarga(form.querySelector("button[type=submit]"), async () => {
@@ -480,7 +560,7 @@ function activarComercio(contenedor, cid, srd, grupo, abiertos, hecho) {
 }
 
 // DM reward form: the list of objects lives here until "Entregar".
-function activarRecompensa(contenedor, cid, srd, grupo, hecho) {
+function activarRecompensa(contenedor, cid, srd, grupo, hecho, todos = []) {
   const form = contenedor.querySelector("#form-recompensa");
   const lista = [];
   const pintar = () => {
@@ -497,25 +577,28 @@ function activarRecompensa(contenedor, cid, srd, grupo, hecho) {
   contenedor.querySelector("#agregar-srd").onclick = () => {
     const id = form.srd.value;
     if (!id) return toast("Elige un objeto del SRD", "error");
-    agregar({ id, nombre: srd.objetos[id]?.nombre || id, cantidad: Math.max(1, Number(form.cant_srd.value) || 1) });
+    agregar({ id, nombre: srd.objetos[id]?.nombre || id, peso: pesoObjeto(srd, { id }), cantidad: Math.max(1, Number(form.cant_srd.value) || 1) });
     form.srd.value = ""; form.cant_srd.value = "1";
   };
   contenedor.querySelector("#agregar-propio").onclick = () => {
     const nombre = form.propio.value.trim();
     if (!nombre) return toast("Escribe el nombre del objeto", "error");
     const descripcion = form.desc_propio.value.trim();
-    agregar({ id: nuevoIdPropio(), nombre, ...(descripcion ? { descripcion } : {}), ...(form.consumible_propio.checked ? { consumible: true } : {}),
+    const peso = Math.max(0, Number(form.peso_propio.value) || 0);
+    agregar({ id: nuevoIdPropio(), nombre, ...(descripcion ? { descripcion } : {}), ...(form.consumible_propio.checked ? { consumible: true } : {}), peso,
       cantidad: Math.max(1, Number(form.cant_propio.value) || 1) });
-    form.propio.value = ""; form.desc_propio.value = ""; form.cant_propio.value = "1"; form.consumible_propio.checked = false;
+    form.propio.value = ""; form.desc_propio.value = ""; form.cant_propio.value = "1"; form.consumible_propio.checked = false; form.peso_propio.value = "0";
   };
   form.onsubmit = (ev) => {
     ev.preventDefault();
     const oro = Math.max(0, Math.floor(Number(form.oro.value) || 0));
     if (!oro && !lista.length) return toast("Añade oro u objetos a la recompensa", "error");
     const destino = grupo.find(p => p.sid === form.destino.value) || null;
+    const al = destino ? null : todos.find(a => `almacen:${a.aid}` === form.destino.value);
+    if (al && lista.length && al.capacidadObjetos === 0) return toast(`${al.nombre} no guarda objetos: entrégalos a un personaje (el oro sí puede ir ahí).`, "error");
     conCarga(form.querySelector("button[type=submit]"), async () => {
-      await darRecompensa(cid, { destino, objetos: lista, oro, nota: form.nota.value.trim() });
-      hecho(`Recompensa entregada a ${destino ? destino.nombre : "el convoy"}`);
+      await darRecompensa(cid, { destino, objetos: lista, oro, nota: form.nota.value.trim(), aid: form.destino.value.startsWith("almacen:") ? form.destino.value.slice(8) : "estado" });
+      hecho(`Recompensa entregada a ${destino ? destino.nombre : form.destino.selectedOptions[0].textContent.replace(" (solo oro)", "").trim()}`);
     });
   };
 }

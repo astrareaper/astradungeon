@@ -1,7 +1,7 @@
 // DM profile: campaign list, create campaign, campaign detail (invite code, requests, players).
 import { estado } from "../estado.js";
 import {
-  misCampanasDM, crearCampana, leerCampana, editarCampana, nuevoCodigo, desactivarCodigo,
+  misCampanasDM, crearCampana, leerCampana, editarCampana, editarReglas, nuevoCodigo, desactivarCodigo,
   enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana
 } from "../datos.js";
 import { hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl } from "../personajes.js";
@@ -14,6 +14,25 @@ import { escuchar, refrescarVista } from "../vivo.js";
 import { misAvisos, sinLeer, enviarAviso } from "../avisos.js";
 import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar } from "./campana.js";
 import { montarConvoy } from "./convoy.js";
+import { configurarAlmacen, leerConvoy } from "../convoy.js";
+
+// Campaign rules form fields (creation and the Campaña tab): carrying weight, coin weight, convoy capacities.
+const CARGA = [["libre", "Sin límite (casual): no se cuenta el peso"], ["srd", "Reglas del SRD: capacidad FUE × 15; si te pasas, velocidad 5 pies"],
+  ["detallada", "Detallada (opcional): cargado −10 pies, muy cargado −20 pies y desventaja"]];
+function camposReglas(reglas = {}, convoy = { capacidadObjetos: null, capacidadOro: 1000 }) {
+  return `<fieldset class="reglas-campana"><legend>Reglas de la campaña</legend>
+    <label>Peso y carga <select name="carga">${CARGA.map(([v, t]) => `<option value="${v}" ${(reglas.carga || "libre") === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+    <label class="opcion"><input type="checkbox" name="pesoMonedas" ${reglas.pesoMonedas ? "checked" : ""}> Contar el peso de las monedas (50 = 1 lb)</label>
+    <label>Capacidad de objetos del convoy (lb) <input name="capObjetos" type="number" min="0" step="1" value="${convoy.capacidadObjetos ?? ""}" placeholder="Sin límite">
+      <small>0 = el convoy no guarda objetos (todo lo llevan los personajes); vacío = sin límite.</small></label>
+    <label>Capacidad de oro del convoy (PO) <input name="capOro" type="number" min="0" step="1" value="${convoy.capacidadOro ?? ""}" placeholder="Sin límite">
+      <small>Por defecto 1000, para guardar recompensas mientras deciden qué hacer; vacío = sin límite.</small></label>
+  </fieldset>`;
+}
+function leerReglas(d) {
+  const num = (v) => v === "" || v == null ? null : Math.max(0, Math.floor(Number(v)));
+  return { reglas: { carga: d.get("carga"), pesoMonedas: !!d.get("pesoMonedas") }, capacidadObjetos: num(d.get("capObjetos")), capacidadOro: num(d.get("capOro")) };
+}
 
 export async function vistaInicioDM(vista) {
   cargando(vista, "Cargando tus campañas…");
@@ -35,6 +54,7 @@ export async function vistaInicioDM(vista) {
       <form class="formulario">
         <label>Nombre <input name="nombre" required maxlength="60" placeholder="Ej. Icewind Dale"></label>
         <label>Descripción <textarea name="descripcion" rows="3" maxlength="500" placeholder="De qué trata, cuándo juegan…"></textarea></label>
+        ${camposReglas()}
         <label>Progresión de nivel
           <select name="progresion">
             <option value="hitos" selected>Hitos (el DM decide cuándo suben de nivel)</option>
@@ -71,7 +91,9 @@ export async function vistaInicioDM(vista) {
     ev.preventDefault();
     const d = new FormData(form);
     conCarga(form.querySelector("button[type=submit]"), async () => {
-      const id = await crearCampana({ nombre: d.get("nombre").trim(), descripcion: d.get("descripcion").trim() });
+      const { reglas, capacidadObjetos, capacidadOro } = leerReglas(d);
+      const id = await crearCampana({ nombre: d.get("nombre").trim(), descripcion: d.get("descripcion").trim(), reglas });
+      await configurarAlmacen(id, "estado", { capacidadObjetos, capacidadOro });
       toast("Campaña creada");
       location.hash = `#/dm/c/${id}`;
     });
@@ -117,7 +139,8 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
         <h2>Grupo</h2>
         ${htmlTarjetasGrupo(srd, activas, {
           enlace: (h) => `#/dm/c/${id}/h/${h.id}`,
-          acciones: (h, r) => `<div class="acciones"><button class="btn btn-chico" data-subir="${esc(h.id)}" ${r.nivel >= 20 ? "disabled" : ""}>Subir nivel</button></div>`
+          acciones: (h, r) => `<div class="acciones"><button class="btn btn-chico" data-subir="${esc(h.id)}" ${r.nivel >= 20 ? "disabled" : ""}>Subir nivel</button>
+            ${h.sheet.estado?.concentracion ? `<button class="btn btn-chico" data-romper="${esc(h.id)}">Romper concentración</button>` : ""}</div>`
         })}
         ${activas.length ? `<div class="acciones">
           <button class="btn" data-descanso-grupo="corto">Descanso corto para todos</button>
@@ -189,13 +212,19 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
       </section>
       <section class="tarjeta"><h2>Avisos</h2>${await htmlAvisos(id, avisos, { convoyHref: `#/dm/c/${id}/convoy`, porAprobar: await aprobables(id, true) })}</section>`,
     convoy: () => `<div id="convoy"></div>`,
-    campana: () => `
+    campana: async () => `
       <section class="tarjeta">
         <h2>Datos de la campaña</h2>
         <form id="form-editar" class="formulario">
           <label>Nombre <input name="nombre" required maxlength="60" value="${esc(c.name)}"></label>
           <label>Descripción <textarea name="descripcion" rows="3" maxlength="500">${esc(c.description || "")}</textarea></label>
           <button type="submit" class="btn btn-primario">Guardar</button>
+        </form>
+      </section>
+      <section class="tarjeta">
+        <form id="form-reglas" class="formulario">
+          ${camposReglas(c.reglas, await leerConvoy(id))}
+          <button type="submit" class="btn btn-primario">Guardar reglas</button>
         </form>
       </section>`
   };
@@ -211,6 +240,19 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
     conCarga(formEditar.querySelector("button[type=submit]"), async () => {
       await editarCampana(id, { nombre: d.get("nombre").trim(), descripcion: d.get("descripcion").trim() });
       toast("Campaña actualizada");
+      estado.render();
+    });
+  });
+
+  // Campaign rules (carrying weight, convoy capacities)
+  const formReglas = vista.querySelector("#form-reglas");
+  formReglas?.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const { reglas, capacidadObjetos, capacidadOro } = leerReglas(new FormData(formReglas));
+    conCarga(formReglas.querySelector("button[type=submit]"), async () => {
+      await editarReglas(id, reglas);
+      await configurarAlmacen(id, "estado", { capacidadObjetos, capacidadOro });
+      toast("Reglas guardadas");
       estado.render();
     });
   });
@@ -284,6 +326,18 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
         texto: "Abre tu hoja para elegir tus mejoras.", para: [h.ownerUid], enlace: `#/jugador/c/${id}/h/${h.id}` }).catch(e => console.warn(e));
     }
   };
+  // The DM can end anyone's concentration (the player gets a notice).
+  vista.querySelectorAll("[data-romper]").forEach(b => {
+    b.onclick = () => conCarga(b, async () => {
+      const h = activas.find(x => x.id === b.dataset.romper);
+      const k = h.sheet.estado.concentracion;
+      await guardarHojaCampana(id, h.id, { ...h.sheet, estado: { ...h.sheet.estado, concentracion: null } }, h.sheet,
+        { rol: "dm", tipo: "edit", motivo: `El DM rompió la concentración en ${k.nombre}` });
+      await enviarAviso(id, { tipo: "dm", titulo: `${h.name} perdió la concentración`, texto: `El DM terminó tu concentración en ${k.nombre}.`, para: [h.ownerUid] }).catch(e => console.warn(e));
+      toast(`Concentración de ${h.name} terminada`);
+      estado.render();
+    });
+  });
   // Rests are given by the DM to the whole party (players don't have the rest buttons in a campaign).
   vista.querySelectorAll("[data-descanso-grupo]").forEach(b => {
     b.onclick = () => {
@@ -436,7 +490,7 @@ export async function vistaHojaDM(vista, cid, sid) {
     ${htmlBarra(pestanasDM(cid, sinLeer(avisos).length, pendientes.length), pendiente ? "jugadores" : "grupo")}`;
   vigilarAvisos(vista, cid, true);
   vigilarConvoy(vista, cid, true);
-  const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, async (hoja, _antes, motivo) => { await guardarDM(hoja, "edit", motivo); return guardada; }, toast, { modo: "dm" });
+  const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, async (hoja, _antes, motivo) => { await guardarDM(hoja, "edit", motivo); return guardada; }, toast, { modo: "dm", reglas: c.reglas || { carga: "libre" } });
 
   const solicitudId = `pj_${sid}`;
   vista.querySelector("#aprobar")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {

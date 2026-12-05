@@ -125,7 +125,8 @@ export function htmlTarjetasGrupo(srd, hojas, { miUid = null, enlace = () => nul
       <small>${esc(clase?.nombre || "")} ${r.nivel}${r.subclase ? ` · ${esc(r.subclase.nombre)}` : ""}</small>
       <small>${esc(h.ownerName || "")}</small>
       <progress class="barra-pg ${pct <= 25 ? "critica" : pct <= 50 ? "herida" : ""}" max="${r.pgMax}" value="${Math.max(0, pg)}" aria-label="Puntos de golpe ${pg} de ${r.pgMax}"></progress>
-      <div class="datos-pj"><span>PG <strong>${pg}/${r.pgMax}</strong></span><span>CA <strong>${r.ca}</strong></span><span>Perc. <strong>${r.percepcionPasiva}</strong></span></div>`;
+      <div class="datos-pj"><span>PG <strong>${pg}/${r.pgMax}</strong></span><span>CA <strong>${r.ca}</strong></span><span>Perc. <strong>${r.percepcionPasiva}</strong></span></div>
+      ${h.sheet.estado?.concentracion ? `<small class="concentrando">Concentrando: ${esc(h.sheet.estado.concentracion.nombre)}${h.sheet.estado.concentracion.salvacion ? ` · salvación CD ${h.sheet.estado.concentracion.salvacion} pendiente` : ""}</small>` : ""}`;
     return `<div class="tarjeta-pj">${href ? `<a href="${esc(href)}" class="tarjeta-pj-enlace">${cuerpo}</a>` : cuerpo}${acciones(h, r)}</div>`;
   }).join("")}</div>`;
 }

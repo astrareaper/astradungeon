@@ -1,7 +1,7 @@
 // Loads the static SRD data files once and indexes them by id.
 let cache = null;
 
-const ARCHIVOS = ["clases", "origenes", "conjuros", "equipo", "reglas", "niveles"];
+const ARCHIVOS = ["clases", "origenes", "conjuros", "equipo", "reglas", "niveles", "magicos"];
 
 export async function cargarSrd(base = "datos/srd/") {
   if (cache) return cache;
@@ -10,17 +10,19 @@ export async function cargarSrd(base = "datos/srd/") {
     if (!r.ok) throw new Error(`No se pudo cargar ${nombre}.json`);
     return r.json();
   };
-  const [clases, origenes, conjuros, equipo, reglas, niveles] = await Promise.all(ARCHIVOS.map(leer));
-  cache = indexar({ clases, origenes, conjuros, equipo, reglas, niveles });
+  const [clases, origenes, conjuros, equipo, reglas, niveles, magicos] = await Promise.all(ARCHIVOS.map(leer));
+  cache = indexar({ clases, origenes, conjuros, equipo, reglas, niveles, magicos });
   return cache;
 }
 
 // Also used by the tests in node, which pass already-parsed JSON.
-export function indexar({ clases, origenes, conjuros, equipo, reglas, niveles }) {
+// Magic items (`magicos`) join the equipment as the group "magicos" (their ids start with "m_").
+export function indexar({ clases, origenes, conjuros, equipo, reglas, niveles, magicos = null }) {
   const porId = (lista) => Object.fromEntries(lista.map(x => [x.id, x]));
   if (niveles) clases = { ...clases, clases: clases.clases.map(c => fusionarNiveles(c, niveles.clases[c.id])) };
+  if (magicos) equipo = { ...equipo, magicos: magicos.objetos };
   const objetos = {};
-  for (const grupo of ["armas", "armaduras", "paquetes", "aventura", "objetos", "herramientas"]) {
+  for (const grupo of ["armas", "armaduras", "paquetes", "aventura", "objetos", "herramientas", "magicos"]) {
     for (const o of equipo[grupo] || []) objetos[o.id] = o;
   }
   return {

@@ -6,7 +6,7 @@ import { construirAutomatico, calcular, cambiarPaquete } from "../js/reglas.js";
 import { sugerir, aplicarNivel, nivelesPendientes } from "../js/subida.js";
 
 const leer = (n) => JSON.parse(readFileSync(new URL(`../datos/srd/${n}.json`, import.meta.url)));
-const srd = indexar({ clases: leer("clases"), origenes: leer("origenes"), conjuros: leer("conjuros"), equipo: leer("equipo"), reglas: leer("reglas"), niveles: leer("niveles") });
+const srd = indexar({ clases: leer("clases"), origenes: leer("origenes"), conjuros: leer("conjuros"), equipo: leer("equipo"), reglas: leer("reglas"), niveles: leer("niveles"), magicos: leer("magicos") });
 
 let n = 0, errores = [];
 for (const c of srd.listaClases) for (const e of srd.listaEspecies) for (const t of srd.listaTrasfondos) {

@@ -136,6 +136,7 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
     <div id="hoja" class="con-barra"></div>${barra}`;
   const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, (hoja, antes, motivo) => guardarHojaCampana(cid, sid, hoja, antes, { rol: "player", motivo }), toast, {
     modo: "jugador",
+    reglas: c.reglas || { carga: "libre" },
     enlaceConvoy: `#/jugador/c/${cid}/h/${sid}/convoy`,
     enVenta: new Set(ventasAbiertas.map(t => t.objeto.id)),
     alVender: async (objeto, nota) => {

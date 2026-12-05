@@ -161,8 +161,9 @@ service cloud.firestore {
         allow delete: if signedIn() && isDm(cid);
       }
 
-      // ---------- Convoy: party gold and objects (phase 2) ----------
-      // One doc, convoy/estado: { modo: "libre"|"aprobacion", contenido: { oro, objetos }, ultimoMovimiento }.
+      // ---------- Convoy and storages: party gold and objects ----------
+      // convoy/estado (the party convoy) and convoy/{id} (storages the DM creates):
+      // { nombre, modo: "libre"|"aprobacion", abierto, capacidadObjetos, capacidadOro, contenido: { oro, objetos }, ultimoMovimiento }.
       // Every change to "contenido" must come with a movement written in the same transaction by the same person,
       // whose "antes"/"despues" match exactly what was stored and what is being stored (like the sheet history).
       match /convoy/{conv} {
@@ -191,20 +192,31 @@ service cloud.firestore {
             && getAfter(solPath(mov().solicitudId)).data.resueltaPor == me()
             && mov().antes.oro - mov().despues.oro == get(solPath(mov().solicitudId)).data.oro;
         }
+        // A gold cap (capacidadOro) can't be passed by adding gold; weight caps are checked by the app.
+        function dentroDelTope() {
+          return !(request.resource.data.get('capacidadOro', null) is int)
+            || request.resource.data.contenido.oro <= request.resource.data.capacidadOro
+            || request.resource.data.contenido.oro <= resource.data.contenido.oro;
+        }
         allow read: if signedIn() && (isDm(cid) || isMember(cid));
-        allow create: if signedIn() && conv == 'estado' && (
+        // The DM creates any storage (the party convoy "estado", a bank, a house…); a member only the party convoy,
+        // implicitly, the first time something moves into it.
+        allow create: if signedIn() && (
           (isDm(cid) && (request.resource.data.contenido == {'oro': 0, 'objetos': []} || conMovimiento({'oro': 0, 'objetos': []})))
-          || (isMember(cid) && request.resource.data.modo == 'libre' && conMovimiento({'oro': 0, 'objetos': []}))
+          || (isMember(cid) && conv == 'estado' && request.resource.data.modo == 'libre' && conMovimiento({'oro': 0, 'objetos': []}))
         );
-        // The DM changes anything (the mode only by the DM). Members move things with a movement;
-        // in "Con aprobación" taking things out needs someone else's approval.
+        // The DM changes anything (mode, name, capacities, open/closed). Members only move contents, with a movement,
+        // in an open storage, within its gold cap; in "Con aprobación" taking things out needs someone else's approval.
         allow update: if signedIn() && (
           (isDm(cid) && (request.resource.data.contenido == resource.data.contenido || conMovimiento(resource.data.contenido)))
           || (isMember(cid)
-            && request.resource.data.modo == resource.data.modo
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['contenido', 'ultimoMovimiento', 'actualizado'])
+            && resource.data.get('abierto', true) != false
             && conMovimiento(resource.data.contenido)
+            && dentroDelTope()
             && (resource.data.modo == 'libre' || soloEntra() || solicitudAprobada()))
         );
+        allow delete: if signedIn() && isDm(cid) && conv != 'estado';
 
         // Convoy history: created by whoever acts, never edited, except the DM marking one as undone.
         match /movimientos/{mid} {

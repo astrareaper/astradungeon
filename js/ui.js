@@ -9,15 +9,24 @@ export function esc(texto) {
     .replaceAll("'", "&#39;");
 }
 
-export function toast(mensaje, tipo = "ok") {
+// `accion` ({ texto, alHacer }) adds a button (e.g. "Deshacer") and keeps the notice a little longer.
+export function toast(mensaje, tipo = "ok", accion = null) {
   const zona = document.getElementById("avisos");
   const el = document.createElement("div");
   el.className = `aviso aviso-${tipo}`;
   el.textContent = mensaje;
+  if (accion) {
+    const b = document.createElement("button");
+    b.className = "btn btn-chico aviso-accion";
+    b.textContent = accion.texto;
+    b.onclick = () => { el.remove(); accion.alHacer(); };
+    el.appendChild(b);
+  }
   zona.appendChild(el);
   while (zona.children.length > 2) zona.firstElementChild.remove(); // keep at most two on screen
-  setTimeout(() => el.classList.add("salir"), 3200);
-  setTimeout(() => el.remove(), 3700);
+  const dura = accion ? 7000 : 3200;
+  setTimeout(() => el.classList.add("salir"), dura);
+  setTimeout(() => el.remove(), dura + 500);
 }
 
 // Runs an async action while disabling the button, and reports errors in Spanish.

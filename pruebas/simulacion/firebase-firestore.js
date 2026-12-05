@@ -41,15 +41,18 @@ export async function getDoc(ref) { return snap(ref); }
 export async function setDoc(ref, d) {
   // Same check as the convoy rule: a changed "contenido" needs a movement by the same person whose
   // "antes"/"despues" match exactly what is stored and what is being stored.
-  if (/^campaigns\/[^/]+\/convoy\/estado$/.test(ref.path) && "contenido" in d) {
-    const antes = datos.get(ref.path)?.contenido || { oro: 0, objetos: [] };
-    if (canon(antes) !== canon(d.contenido)) {
-      const m = datos.get(`${ref.path}/movimientos/${d.ultimoMovimiento}`);
-      if (!m || canon(m.antes) !== canon(antes) || canon(m.despues) !== canon(d.contenido))
-        throw Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
-    }
-  }
+  revisarConvoy(ref.path, d);
   datos.set(ref.path, resolver(clon(d)));
+}
+// Same check as the convoy rule, for any storage (campaigns/x/convoy/{id}): a changed "contenido" needs a movement by
+// the same person whose "antes"/"despues" match exactly what is stored and what is being stored.
+function revisarConvoy(path, d) {
+  if (!/^campaigns\/[^/]+\/convoy\/[^/]+$/.test(path) || !("contenido" in d)) return;
+  const antes = datos.get(path)?.contenido || { oro: 0, objetos: [] };
+  if (canon(antes) === canon(d.contenido)) return;
+  const m = datos.get(`${path}/movimientos/${d.ultimoMovimiento}`);
+  if (!m || canon(m.antes) !== canon(antes) || canon(m.despues) !== canon(d.contenido))
+    throw Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
 }
 export async function updateDoc(ref, d) {
   if (!datos.has(ref.path)) throw Object.assign(new Error("no existe " + ref.path), { code: "not-found" });
@@ -63,6 +66,7 @@ export async function updateDoc(ref, d) {
       throw Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
     }
   }
+  revisarConvoy(ref.path, d);
   aplicar(o, d);
 }
 export const where = (campo, op, valor) => ({ campo, op, valor });
