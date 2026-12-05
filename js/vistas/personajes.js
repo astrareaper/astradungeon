@@ -1,19 +1,19 @@
 // Player: character detail page (sheet + actions: send to campaign, copy, delete).
-import { cargarSrd } from "../srd.js?v=202612051245";
+import { cargarSrd } from "../srd.js?v=202612051255";
 import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana,
-  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad } from "../personajes.js?v=202612051245";
-import { misCampanasJugador, leerCampana } from "../datos.js?v=202612051245";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612051245";
-import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj } from "./campana.js?v=202612051245";
-import { montarConvoy } from "./convoy.js?v=202612051245";
-import { tratos, pedirVenta } from "../convoy.js?v=202612051245";
-import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612051245";
-import { nivelesPendientes } from "../subida.js?v=202612051245";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612051245";
-import { estado, nombreEnPerfil } from "../estado.js?v=202612051245";
+  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad } from "../personajes.js?v=202612051255";
+import { misCampanasJugador, leerCampana } from "../datos.js?v=202612051255";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612051255";
+import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj } from "./campana.js?v=202612051255";
+import { montarConvoy } from "./convoy.js?v=202612051255";
+import { tratos, pedirVenta } from "../convoy.js?v=202612051255";
+import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612051255";
+import { nivelesPendientes } from "../subida.js?v=202612051255";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612051255";
+import { estado, nombreEnPerfil } from "../estado.js?v=202612051255";
 const nombreYo = () => nombreEnPerfil("player");
-import { db, doc, collection } from "../firebase.js?v=202612051245";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612051245";
+import { db, doc, collection } from "../firebase.js?v=202612051255";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612051255";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
 

@@ -83,12 +83,24 @@ def ficha(en_nombre, nombre, resumen, extra, variante=None):
         "ranura": ranura, "bases": bases(categoria, parentesis) if categoria in ("arma", "armadura") else [],
         "resumen": variante[3] if variante and len(variante) > 3 else resumen,
         "efectos": (variante[2] if variante else []) or extra.get("efectos", []),
-        "cargas": extra.get("cargas"), "consumible": consumible or None,
+        "cargas": cargas(extra.get("cargas"), x["texto"]), "consumible": consumible or None,
         "costo": f"{precio:,} PO".replace(",", ".") if precio else None,
         "precio": (precio / lote if lote else precio) if precio else None, "lote": lote,
         "peso": extra.get("peso"), "textoOriginal": x["texto"],
     }
     return {k: v for k, v in o.items() if v not in (None, [], False) or k in ("sintonizacion",)}
+
+# Charges: what the item regains at dawn, read from the SRD text ("regain(s) 1d6 + 1 expended charges daily at dawn",
+# "regains 1 expended charge", "regains all expended charges"): recupera = "1d6+1" | "1" | "todas".
+def cargas(c, texto):
+    if not c: return None
+    c = dict(c)
+    m = re.search(r"regains? (all|\d+d\d+(?: ?\+ ?\d+)?|\d+) expended charges? daily at dawn", texto)
+    if re.search(r"(crumbles|destroyed)[^.]*last charge|last charge[^.]*(crumbles|destroyed)", texto): c["agota"] = True
+    if m:
+        c["recarga"] = "amanecer"
+        c["recupera"] = "todas" if m.group(1) == "all" else m.group(1).replace(" ", "")
+    return c
 
 objetos, vistos = [], set()
 for en_nombre, nombre, resumen, extra in A + B:

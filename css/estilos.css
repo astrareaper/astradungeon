@@ -619,3 +619,13 @@ details.recompensa[open] > summary { margin-bottom: .8rem; }
 .como-quien legend { font-weight: 600; font-size: .92rem; margin-bottom: .4rem; padding: 0; }
 .como-quien .sub-opcion { margin: -.2rem 0 .2rem 2rem; }
 .opcion:has(input:disabled) { opacity: .55; cursor: not-allowed; }
+
+/* Item charges, Font of Magic */
+.cargas-objeto { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; margin-top: .3rem; }
+.cargas-objeto .pentagramas { display: inline-flex; flex-wrap: wrap; gap: .15rem; }
+.fuente-magia { border: 1px solid var(--borde-fuerte); border-radius: 12px; padding: .7rem .8rem; margin: .8rem 0; display: grid; gap: .5rem; }
+.fuente-magia h3 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.fuente-magia h3 small { color: var(--acento); font-family: var(--fuente-texto); font-size: .8rem; }
+.fuente-fila { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+.fuente-fila select { flex: 1 1 12rem; min-width: 0; }
+.fuente-magia .nota { margin: 0; }

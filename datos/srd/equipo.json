@@ -1223,6 +1223,11 @@
    "costo": "5 PO",
    "peso": 3,
    "resumen": "Diez usos: estabiliza a una criatura a 0 PG sin tirar Medicina.",
+   "cargas": {
+    "max": 10,
+    "recarga": null,
+    "agota": true
+   },
    "precio": 5.0
   },
   {

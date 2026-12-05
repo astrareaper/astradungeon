@@ -983,7 +983,8 @@
    "resumen": "3 cargas (recupera 1d3 al amanecer): te vuelves invisible 1 hora por carga.",
    "cargas": {
     "max": 3,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d3"
    },
    "costo": "200.000 PO",
    "precio": 200000,
@@ -1104,7 +1105,8 @@
    "resumen": "10 cargas (recupera 1d6 al amanecer): cada cara lanza un conjuro de protección distinto.",
    "cargas": {
     "max": 10,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -1121,7 +1123,8 @@
    "resumen": "3 cargas: cada cara lleva a otro plano con Portal o Desplazamiento entre planos.",
    "cargas": {
     "max": 3,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d3"
    },
    "costo": "200.000 PO",
    "precio": 200000,
@@ -1606,7 +1609,8 @@
    "resumen": "3 cargas para lanzar Hechizar persona (CD 13).",
    "cargas": {
     "max": 3,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "todas"
    },
    "costo": "400 PO",
    "precio": 400,
@@ -1798,7 +1802,8 @@
    "resumen": "3 cargas: visión verdadera de 120 pies durante 10 minutos.",
    "cargas": {
     "max": 3,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d3"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -1971,7 +1976,8 @@
    ],
    "cargas": {
     "max": 5,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d4+1"
    },
    "costo": "200.000 PO",
    "precio": 200000,
@@ -2107,7 +2113,8 @@
    "resumen": "3 cargas para lanzar Teletransporte.",
    "cargas": {
     "max": 3,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d3"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -2408,7 +2415,8 @@
    "resumen": "3 cargas para asustar a las criaturas a 30 pies (SAB CD 15).",
    "cargas": {
     "max": 3,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d3"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -2509,7 +2517,8 @@
    "resumen": "5 cargas para lanzar Detectar pensamientos (CD 13).",
    "cargas": {
     "max": 5,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d4"
    },
    "costo": "400 PO",
    "precio": 400,
@@ -2815,7 +2824,8 @@
    "resumen": "3 cargas: asusta a las criaturas a 30 pies (SAB CD 15).",
    "cargas": {
     "max": 3,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d3"
    },
    "costo": "400 PO",
    "precio": 400,
@@ -2832,7 +2842,8 @@
    "resumen": "Las ratas no te atacan; con sus cargas llamas enjambres de ratas.",
    "cargas": {
     "max": 3,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d3"
    },
    "costo": "400 PO",
    "precio": 400,
@@ -3254,7 +3265,8 @@
    "resumen": "3 cargas para Amistad animal, Miedo (solo bestias) o Hablar con los animales.",
    "cargas": {
     "max": 3,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d3"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -3300,7 +3312,8 @@
    "resumen": "3 cargas: conviertes una salvación de Destreza fallida en éxito.",
    "cargas": {
     "max": 3,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d3"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -3440,7 +3453,8 @@
    "resumen": "Luces danzantes y Luz a voluntad; 6 cargas para Fuego feérico, esferas de rayo y estrellas fugaces.",
    "cargas": {
     "max": 6,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6"
    },
    "costo": "40.000 PO",
    "precio": 40000,
@@ -3514,7 +3528,8 @@
    "resumen": "3 cargas: una cabeza de carnero espectral golpea (+7) por 2d10 de fuerza por carga y empuja.",
    "cargas": {
     "max": 3,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d3"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -3613,7 +3628,8 @@
    "resumen": "3 cargas: colores deslumbrantes que dan desventaja a quien te ataca y pueden aturdir.",
    "cargas": {
     "max": 3,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d3"
    },
    "costo": "40.000 PO",
    "precio": 40000,
@@ -3742,7 +3758,8 @@
    "resumen": "5 cargas para lanzar Curar (1) o Resurrección (5).",
    "cargas": {
     "max": 5,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1"
    },
    "costo": "200.000 PO",
    "precio": 200000,
@@ -3820,7 +3837,8 @@
    ],
    "cargas": {
     "max": 12,
-    "recarga": null
+    "recarga": null,
+    "agota": true
    },
    "costo": "200.000 PO",
    "precio": 200000,
@@ -4071,7 +4089,8 @@
    "resumen": "10 cargas para Hechizar persona, Orden imperiosa o Comprensión idiomática, y devolver encantamientos.",
    "cargas": {
     "max": 10,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d8+2"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -4096,7 +4115,8 @@
    ],
    "cargas": {
     "max": 10,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6+4"
    },
    "costo": "40.000 PO",
    "precio": 40000,
@@ -4121,7 +4141,8 @@
    ],
    "cargas": {
     "max": 10,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6+4"
    },
    "costo": "40.000 PO",
    "precio": 40000,
@@ -4140,7 +4161,8 @@
    "resumen": "10 cargas para Curar heridas, Restablecimiento menor y Curar heridas en masa.",
    "cargas": {
     "max": 10,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6+4"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -4177,7 +4199,8 @@
    ],
    "cargas": {
     "max": 20,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "2d8+4"
    },
    "costo": "40.000 PO",
    "precio": 40000,
@@ -4201,7 +4224,8 @@
    ],
    "cargas": {
     "max": 10,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6+4"
    },
    "costo": "40.000 PO",
    "precio": 40000,
@@ -4220,7 +4244,8 @@
    "resumen": "10 cargas para nubes de insectos y conjuros de insectos.",
    "cargas": {
     "max": 10,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6+4"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -4249,7 +4274,8 @@
    ],
    "cargas": {
     "max": 50,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "4d6+2"
    },
    "costo": "200.000 PO",
    "precio": 200000,
@@ -4292,7 +4318,8 @@
    ],
    "cargas": {
     "max": 6,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -4330,7 +4357,8 @@
    "resumen": "3 cargas: al golpear, 2d10 necrótico extra y desventaja en pruebas de FUE y CON.",
    "cargas": {
     "max": 3,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d3"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -4478,7 +4506,8 @@
    ],
    "cargas": {
     "max": 7,
-    "recarga": null
+    "recarga": null,
+    "agota": true
    },
    "costo": "200.000 PO",
    "precio": 200000,
@@ -4516,7 +4545,8 @@
    ],
    "cargas": {
     "max": 6,
-    "recarga": null
+    "recarga": null,
+    "agota": true
    },
    "costo": "200.000 PO",
    "precio": 200000,
@@ -4603,7 +4633,8 @@
    "resumen": "3 cargas para Dominar bestia (CD 15) sobre criaturas que nadan.",
    "cargas": {
     "max": 3,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d3"
    },
    "costo": "400 PO",
    "precio": 400,
@@ -4715,7 +4746,8 @@
    "resumen": "7 cargas para Inmovilizar persona o monstruo (CD 17).",
    "cargas": {
     "max": 7,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6+1"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -4733,7 +4765,8 @@
    "resumen": "7 cargas: sabes hacia dónde está el enemigo más cercano durante 1 minuto.",
    "cargas": {
     "max": 7,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6+1"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -4751,7 +4784,8 @@
    "resumen": "7 cargas para Orden imperiosa (huir o postrarse) o Miedo (CD 15).",
    "cargas": {
     "max": 7,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6+1"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -4770,7 +4804,8 @@
    "resumen": "7 cargas para Bola de fuego (CD 15), hasta 3 por lanzamiento para subir de nivel.",
    "cargas": {
     "max": 7,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6+1"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -4789,7 +4824,8 @@
    "resumen": "7 cargas para Relámpago (CD 15), hasta 3 por lanzamiento.",
    "cargas": {
     "max": 7,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6+1"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -4807,7 +4843,8 @@
    "resumen": "3 cargas para Detectar magia.",
    "cargas": {
     "max": 3,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d3"
    },
    "costo": "400 PO",
    "precio": 400,
@@ -4825,7 +4862,8 @@
    "resumen": "7 cargas para Proyectil mágico, hasta 3 por lanzamiento.",
    "cargas": {
     "max": 7,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6+1"
    },
    "costo": "400 PO",
    "precio": 400,
@@ -4844,7 +4882,8 @@
    "resumen": "7 cargas: un rayo paraliza 1 minuto (CON CD 15).",
    "cargas": {
     "max": 7,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6+1"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -4863,7 +4902,8 @@
    "resumen": "7 cargas para Polimorfar (CD 15).",
    "cargas": {
     "max": 7,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6+1"
    },
    "costo": "40.000 PO",
    "precio": 40000,
@@ -4881,7 +4921,8 @@
    "resumen": "3 cargas: señala la puerta secreta o trampa más cercana a 60 pies.",
    "cargas": {
     "max": 3,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d3"
    },
    "costo": "400 PO",
    "precio": 400,
@@ -4963,7 +5004,8 @@
    "resumen": "7 cargas para Telaraña (CD 13).",
    "cargas": {
     "max": 7,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6+1"
    },
    "costo": "400 PO",
    "precio": 400,
@@ -4981,7 +5023,8 @@
    "resumen": "7 cargas: cada uso provoca un efecto mágico al azar.",
    "cargas": {
     "max": 7,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d6+1"
    },
    "costo": "4.000 PO",
    "precio": 4000,
@@ -5259,7 +5302,8 @@
    "resumen": "4 cargas: vuelas a 30 pies durante 1 hora por carga.",
    "cargas": {
     "max": 4,
-    "recarga": "amanecer"
+    "recarga": "amanecer",
+    "recupera": "1d4"
    },
    "costo": "400 PO",
    "precio": 400,

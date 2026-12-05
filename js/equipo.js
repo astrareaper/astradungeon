@@ -107,6 +107,19 @@ export function equipar(srd, hoja, i, ranura = null) {
   return quitados;
 }
 
+// "Reacomodar equipo" (older sheets): keeps what fits, saving its slot on the object, and takes off what doesn't fit
+// (it goes back to the pack). Mutates the sheet. Returns the objects taken off.
+export function reacomodar(srd, hoja) {
+  const objetos = hoja.inventario.objetos;
+  const { slots, conflictos } = ocupacion(srd, hoja);
+  for (const i of conflictos) { objetos[i].equipado = false; delete objetos[i].ranura; }
+  for (const [r, i] of Object.entries(slots)) {
+    if (r === "mano_secundaria" && slots.mano_principal === i) continue; // two-handed: saved as the main hand
+    objetos[i].ranura = r;
+  }
+  return conflictos.map(i => objetos[i]);
+}
+
 export function desequipar(hoja, i) {
   const o = hoja.inventario.objetos[i];
   o.equipado = false;

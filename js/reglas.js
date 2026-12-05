@@ -1,7 +1,7 @@
 // Rules engine: builds a level-1 character automatically and computes every derived value of a sheet.
 // A sheet ("hoja") stores choices and state only; everything else is calculated here.
 
-import { ocupacion, efectosActivos, defDe, esDosManos, dadoVersatil, municionDe, MAX_SINTONIZADOS } from "./equipo.js?v=202612051245";
+import { ocupacion, efectosActivos, defDe, esDosManos, dadoVersatil, municionDe, MAX_SINTONIZADOS } from "./equipo.js?v=202612051255";
 
 export const CARS = ["fue", "des", "con", "int", "sab", "car"];
 export const mod = (valor) => Math.floor((valor - 10) / 2);
@@ -621,6 +621,9 @@ export function calcular(srd, hoja, reglas = null) {
       espacios = [];
       espacios[clase.progresion.nivelPacto[nivel - 1] - 1] = clase.progresion.espaciosPacto[nivel - 1];
     }
+    // Slots created with Font of Magic (sorcerer) last until the next long rest: estado.espaciosExtra[level - 1].
+    const extra = hoja.estado?.espaciosExtra || [];
+    if (extra.some(n => n > 0)) espacios = Array.from({ length: Math.max(espacios.length, extra.length) }, (_, k) => (espacios[k] || 0) + (extra[k] || 0));
     magia.clase = {
       caracteristica: c, cd: 8 + pb + m(c) + sumaMagica("cd_conjuro"), ataque: pb + m(c) + sumaMagica("ataque_conjuro"), espacios, pacto: !!clase.progresion.espaciosPacto,
       trucos: hoja.elecciones.trucos || [], preparados: hoja.elecciones.conjuros || [], libro: hoja.elecciones.libro || [],

@@ -1,12 +1,12 @@
 // Campaign space: the bar fixed to the bottom of the screen and the shared pieces of its sections
 // (notices list, party cards). Players: Hoja · Grupo · Convoy · Avisos. DM: Grupo · Jugadores · Convoy · Avisos · Campaña.
-import { esc, fecha, toast, conCarga } from "../ui.js?v=202612051245";
-import { calcular } from "../reglas.js?v=202612051245";
-import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js?v=202612051245";
-import { db, collection } from "../firebase.js?v=202612051245";
-import { escuchar } from "../vivo.js?v=202612051245";
-import { envios, solicitudes, tratos, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js?v=202612051245";
-import { loJuega, textoAsignacion } from "../personajes.js?v=202612051245";
+import { esc, fecha, toast, conCarga } from "../ui.js?v=202612051255";
+import { calcular } from "../reglas.js?v=202612051255";
+import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js?v=202612051255";
+import { db, collection } from "../firebase.js?v=202612051255";
+import { escuchar } from "../vivo.js?v=202612051255";
+import { envios, solicitudes, tratos, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js?v=202612051255";
+import { loJuega, textoAsignacion } from "../personajes.js?v=202612051255";
 
 const ICONOS = {
   hoja: `<path d="M11 5 H25 L31 11 V35 H11 Z M25 5 V11 H31 M16 18 H26 M16 23 H26 M16 28 H22"/>`,

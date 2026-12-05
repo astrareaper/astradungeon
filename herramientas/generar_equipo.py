@@ -175,12 +175,15 @@ G = [
  ("balas_de_fuego","Balas de arma de fuego","Bullets, Firearm","3 PO (10)",0.2,True,"Munición de pistola o mosquete. Se guardan en bolsa.",10),
  ("agujas","Agujas de cerbatana","Needles","1 PO (50)",0.02,True,"Munición de cerbatana. Se guardan en bolsa.",50),
 ]
+# Gear with a number of uses (counted like a magic item's charges); agota = spent when the last one is used.
+CARGAS = {"botiquin": {"max": 10, "recarga": None, "agota": True}}
 aventura = []
 for x in G:
     i, n, e, c, w, cons, res = x[:7]
     o = {"id": i, "nombre": n, "en": e, "tipo": "municion" if len(x) > 7 else "equipo", "costo": c, "peso": w, "resumen": res}
     if cons: o["consumible"] = True
     if len(x) > 7: o["lote"] = x[7]
+    if i in CARGAS: o["cargas"] = CARGAS[i]
     aventura.append(o)
 
 herramientas = [

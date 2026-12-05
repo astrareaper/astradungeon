@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { indexar } from "../js/srd.js";
 import { construirAutomatico, calcular } from "../js/reglas.js";
-import { equipar, desequipar, ocupacion } from "../js/equipo.js";
+import { equipar, desequipar, ocupacion, reacomodar } from "../js/equipo.js";
 
 const leer = (n) => JSON.parse(readFileSync(new URL(`../datos/srd/${n}.json`, import.meta.url)));
 const srd = indexar({ clases: leer("clases"), origenes: leer("origenes"), conjuros: leer("conjuros"), equipo: leer("equipo"), reglas: leer("reglas"), niveles: leer("niveles"), magicos: leer("magicos") });
@@ -79,5 +79,26 @@ igual(calcular(srd, c, { carga: "libre" }).velocidad, 30, "no weight in a casual
 c.inventario.objetos.push({ id: "m_bag_of_holding", cantidad: 1 });
 c.inventario.objetos[2].contenedor = "m_bag_of_holding";
 igual(calcular(srd, c, { carga: "srd" }).carga.peso, 65 + 10 + 5, "objects in a Bag of Holding don't weigh (the bag does)");
+
+// "Reacomodar equipo": an older sheet with three weapons marked equipped and no slots saved
+const v = construirAutomatico(srd, { clase: "guerrero", especie: "humano", trasfondo: srd.listaTrasfondos[0].id });
+v.inventario.objetos = [{ id: "arco_largo", cantidad: 1, equipado: true }, { id: "arco_corto", cantidad: 1, equipado: true },
+  { id: "espada_corta", cantidad: 1, equipado: true }, { id: "cuero", cantidad: 1, equipado: true }];
+igual(ocupacion(srd, v).conflictos.length > 0, true, "older sheet: something doesn't fit");
+const fuera = reacomodar(srd, v);
+igual(ocupacion(srd, v).conflictos, [], "after Reacomodar nothing is in conflict");
+igual(fuera.every(o => !o.equipado && !o.ranura), true, "what didn't fit is back in the pack");
+igual(v.inventario.objetos.filter(o => o.equipado).every(o => o.ranura), true, "what stays equipped keeps its slot");
+
+// Font of Magic: created slots add to the class slots until the next long rest
+const hc = construirAutomatico(srd, { clase: "hechicero", especie: "humano", trasfondo: srd.listaTrasfondos[0].id });
+hc.identidad.nivel = 5;
+const base = calcular(srd, hc).magia.clase.espacios.slice(0, 3);
+hc.estado.espaciosExtra = [0, 1, 1];
+igual(calcular(srd, hc).magia.clase.espacios.slice(0, 3), [base[0], base[1] + 1, base[2] + 1], "Font of Magic: extra slots of levels 2 and 3");
+
+// Item charges in the data
+igual(srd.objetos.m_wand_of_magic_missiles.cargas, { max: 7, recarga: "amanecer", recupera: "1d6+1" }, "wand charges");
+igual(srd.objetos.botiquin.cargas, { max: 10, recarga: null, agota: true }, "Healer's Kit: 10 uses, spent with the last");
 console.log(`equipo: ${errores} errores`);
 process.exit(errores ? 1 : 0);

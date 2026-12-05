@@ -51,6 +51,13 @@ Product decisions, user flows, data model and visual identity live in the claude
   (`o.sintonizado`, max 3), `efectosActivos` (magic `efectos`: ca, ca_sin_armadura, ca_base, salvaciones, pruebas, car_fija,
   car_suma, velocidad, velocidad_minima, vision, resistencia, ataque_dano, ataque_conjuro, cd_conjuro, pg_por_nivel,
   contenedor, carga_sin_penalizacion, sin_penalizacion_armadura). The sheet has an Equipo tab; Combate lists only weapons in hand.
+  `reacomodar` ("Reacomodar equipo" button when something doesn't fit: keeps what fits with its slot, the rest to the pack).
+- Item charges: `cargas` on SRD magic items and the Healer's Kit (`{max, recarga, recupera: "1d6+1"|"todas", agota}`,
+  parsed from the SRD text by `generar_magicos.py`; the kit in `generar_equipo.py`). Spent charges live in
+  `estado.cargas[id]`; pentagrams (or a counter above 8) on the inventory row; `agota` items are used up with the last one;
+  the long rest rolls `recupera` (`tirarDados`). Sorcerer's Font of Magic on the Conjuros tab: slot → points, points →
+  slot (`FUENTE_COSTE`); created slots live in `estado.espaciosExtra` (added to the class slots by the engine, cleared by
+  the long rest).
 - `js/estado.js` signed-in user, `users/{uid}` doc, profiles (Jugador / DM).
 - `js/ui.js` `esc`, `toast`, `conCarga`, `mensajeError`, `cargando`.
 - `js/datos.js` users, campaigns, invites, join requests. `js/personajes.js` characters, campaign sheets,

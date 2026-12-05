@@ -172,6 +172,44 @@ with sync_playwright() as p:
     pag.click("[data-pestana=combate]"); pag.wait_for_selector(".competencias")
     pag.locator(".competencias").screenshot(path="/tmp/ad_competencias.png")
     paso("proficiencies: per slot in Equipo, chips in Combate")
+
+    # ---- polish: Font of Magic, item charges, Healer's Kit, Reacomodar equipo (on a DM's sorcerer 5)
+    pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Mis campañas")
+    pag.click("#pregenerar"); pag.wait_for_selector("#form-pregenerado select[name=clase] option[value=hechicero]", state="attached")
+    pag.select_option("#form-pregenerado select[name=clase]", "hechicero"); pag.select_option("#form-pregenerado select[name=nivel]", "5")
+    pag.click("#form-pregenerado button[type=submit]"); pag.wait_for_selector(".hoja-cabecera")
+    hechi = pag.url.split("/")[-1]
+    est_h = lambda: pag.evaluate("(id) => JSON.parse(JSON.stringify(window.__db.get('characters/' + id).sheet))", hechi)
+    pag.click("[data-pestana=conjuros]"); pag.wait_for_selector(".fuente-magia")
+    pag.select_option("#fm-crear", "1"); pag.click("[data-fuente=espacio]"); pag.wait_for_timeout(900)
+    e = est_h()["estado"]
+    if (e.get("espaciosExtra") or [0])[0] != 1: errores.append(f"Font of Magic: no extra level 1 slot: {e}")
+    pag.click("[data-pestana=conjuros]"); pag.select_option("#fm-espacio", "2"); pag.click("[data-fuente=espacio]" if False else "[data-fuente=puntos]"); pag.wait_for_timeout(900)
+    e = est_h()["estado"]
+    if any((e.get("usos") or {}).values()) or (e.get("espaciosUsados") or [0, 0])[1] != 1: errores.append(f"Font of Magic: slot → points: {e}")
+    pag.locator(".fuente-magia").screenshot(path="/tmp/ad_fuente.png")
+    paso("Font of Magic: 2 points → level 1 slot, level 2 slot → points")
+    pag.click("[data-pestana=inventario]")
+    for obj in ["m_wand_of_magic_missiles", "botiquin"]:
+        pag.select_option("#agregar-objeto select[name=id]", obj); pag.click("#agregar-objeto button[type=submit]"); pag.wait_for_timeout(500)
+    varita = pag.locator(".inventario li", has_text="Varita de proyectiles")
+    varita.locator("[data-gastar='carga:m_wand_of_magic_missiles'][data-disponible=true]").first.click(); pag.wait_for_timeout(900)
+    if (est_h()["estado"].get("cargas") or {}).get("m_wand_of_magic_missiles") != 1: errores.append(f"wand charge not spent: {est_h()['estado'].get('cargas')}")
+    for _ in range(10):
+        pag.locator(".inventario li", has_text="Botiquín").locator("[data-gastar='carga:botiquin'][data-disponible=true]").click(); pag.wait_for_timeout(150)
+    pag.wait_for_timeout(900)
+    if any(o["id"] == "botiquin" for o in est_h()["inventario"]["objetos"]): errores.append("Healer's Kit not used up after 10 uses")
+    pag.click("#descanso-largo"); pag.wait_for_timeout(900)
+    e = est_h()["estado"]
+    if any(e.get("espaciosExtra") or []): errores.append("Font of Magic slots still there after a long rest")
+    paso("item charges: wand spends a charge, Healer's Kit used up after 10, long rest clears created slots")
+    pag.evaluate("""(id) => { const o = window.__db.get('characters/' + id).sheet.inventario.objetos;
+      o.push({ id: 'arco_largo', cantidad: 1, equipado: true }, { id: 'arco_corto', cantidad: 1, equipado: true }, { id: 'mandoble', cantidad: 1, equipado: true }); }""", hechi)
+    pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Mis campañas"); pag.goto(URL + f"#/dm/p/{hechi}")
+    pag.wait_for_selector(".hoja-cabecera"); pag.click("[data-pestana=equipo]"); pag.wait_for_selector("#reacomodar")
+    pag.click("#reacomodar"); pag.wait_for_timeout(900)
+    if pag.locator("#reacomodar").count() or "no cabe" in pag.inner_text(".panel-pestana[data-panel=equipo]"): errores.append("Reacomodar equipo left conflicts")
+    paso("Reacomodar equipo fixes an older sheet")
     pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Mis campañas")
     pag.click("text=+ Crear personaje"); pag.wait_for_selector("text=Nuevo personaje"); paso("DM opens the character builder")
     pag.goto(URL + "#/jugador"); pag.wait_for_selector("text=Mis personajes")
