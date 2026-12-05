@@ -1,5 +1,6 @@
 # Builds datos/srd/conjuros.json from the parsed SRD spells (English) plus the Spanish names/summaries.
-# Usage: python3 herramientas/generar_conjuros.py spells_en.json
+# Usage: python3 herramientas/generar_conjuros.py spells_en.json, then python3 herramientas/aplicar_conjuros_es.py
+# (Spanish names/summaries for levels 2-9 and Spanish material components).
 import json, re, sys, unicodedata
 sys.path.insert(0, "herramientas")
 from conjuros_es import ES, ES_TIEMPO, ES_DURACION, ES_ALCANCE

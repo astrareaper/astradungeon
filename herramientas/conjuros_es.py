@@ -1,5 +1,5 @@
 # Spanish names and short summaries (adapted by AstraDungeon from the SRD 5.2.1, CC-BY-4.0)
-# for every cantrip and level 1 spell. Higher-level spells only get a Spanish name for now.
+# for every cantrip and level 1 spell. Levels 2-9 and the material components are in conjuros_es_altos.py.
 ES = {
  # ---------- Cantrips ----------
  "Acid Splash": ("Salpicadura ácida", "Una burbuja de ácido estalla en una esfera de 5 pies de radio: cada criatura dentro hace una salvación de Destreza o recibe 1d6 de ácido. El daño sube en los niveles 5, 11 y 17."),
