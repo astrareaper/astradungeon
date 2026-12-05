@@ -1,13 +1,13 @@
 // Character builder: survey (or manual) → class → species → background → review → details → save.
-import { cargarSrd } from "../srd.js?v=202612050317";
-import { PREGUNTAS, puntuar, trasfondoSugerido, especieSugerida } from "../encuesta.js?v=202612050317";
+import { cargarSrd } from "../srd.js?v=202612050331";
+import { PREGUNTAS, puntuar, trasfondoSugerido, especieSugerida } from "../encuesta.js?v=202612050331";
 import {
   construirAutomatico, calcular, cambiarPaquete, conjurosDeLista, tirarCaracteristicas, costoCompraPuntos,
   conSigno, CARS, bonosAutomaticos, equiparAutomatico
-} from "../reglas.js?v=202612050317";
-import { crearPersonaje } from "../personajes.js?v=202612050317";
-import { tarjetaConjuro } from "./hoja.js?v=202612050317";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612050317";
+} from "../reglas.js?v=202612050331";
+import { crearPersonaje } from "../personajes.js?v=202612050331";
+import { tarjetaConjuro } from "./hoja.js?v=202612050331";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612050331";
 
 const CLAVE = "astradungeon.borrador";
 let srd, b, vista;

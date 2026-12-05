@@ -1,15 +1,15 @@
 // Entry point: auth state, top bar with the profile switch, and hash routing.
-import { auth, signOut, onAuthStateChanged } from "./firebase.js?v=202612050317";
-import { estado, PERFILES, perfilActivo, tienePerfil, nombreEnPerfil } from "./estado.js?v=202612050317";
-import { leerUsuario, cambiarPerfil } from "./datos.js?v=202612050317";
-import { esc, toast, cargando, mensajeError } from "./ui.js?v=202612050317";
-import { vistaLogin, vistaBienvenida } from "./vistas/inicio.js?v=202612050317";
-import { vistaInicioDM, vistaCampanaDM } from "./vistas/dm.js?v=202612050317";
-import { vistaInicioJugador, vistaUnirse } from "./vistas/jugador.js?v=202612050317";
-import { vistaCreador } from "./vistas/creador.js?v=202612050317";
-import { vistaPersonaje, vistaHojaCampanaJugador } from "./vistas/personajes.js?v=202612050317";
-import { vistaHojaDM } from "./vistas/dm.js?v=202612050317";
-import { soltarEscuchas } from "./vivo.js?v=202612050317";
+import { auth, signOut, onAuthStateChanged } from "./firebase.js?v=202612050331";
+import { estado, PERFILES, perfilActivo, tienePerfil, nombreEnPerfil } from "./estado.js?v=202612050331";
+import { leerUsuario, cambiarPerfil } from "./datos.js?v=202612050331";
+import { esc, toast, cargando, mensajeError } from "./ui.js?v=202612050331";
+import { vistaLogin, vistaBienvenida } from "./vistas/inicio.js?v=202612050331";
+import { vistaInicioDM, vistaCampanaDM } from "./vistas/dm.js?v=202612050331";
+import { vistaInicioJugador, vistaUnirse } from "./vistas/jugador.js?v=202612050331";
+import { vistaCreador } from "./vistas/creador.js?v=202612050331";
+import { vistaPersonaje, vistaHojaCampanaJugador } from "./vistas/personajes.js?v=202612050331";
+import { vistaHojaDM } from "./vistas/dm.js?v=202612050331";
+import { soltarEscuchas } from "./vivo.js?v=202612050331";
 
 const MARCA = (ruta) => `<a href="${ruta}" class="marca" aria-label="Astra Dungeon, inicio"><img src="img/astra-estrella.png" alt=""><span>Dungeon</span></a>`;
 const vista = document.getElementById("vista");

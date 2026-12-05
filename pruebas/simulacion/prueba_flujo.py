@@ -146,6 +146,15 @@ with sync_playwright() as p:
     # ---- DM: create campaign, invite code
     pag.goto(URL + "#/dm"); pag.wait_for_selector("#activar")
     pag.click("#activar"); pag.wait_for_selector("text=Mis campañas")
+    # DM pregenerated character: class + level, opens in the player's characters
+    pag.click("#pregenerar"); pag.wait_for_selector("#form-pregenerado select[name=clase] option[value=brujo]", state="attached")
+    pag.select_option("#form-pregenerado select[name=clase]", "brujo"); pag.select_option("#form-pregenerado select[name=nivel]", "11")
+    pag.click("#form-pregenerado button[type=submit]"); pag.wait_for_selector(".hoja-cabecera")
+    cab = pag.inner_text(".hoja-cabecera"); assert "11" in cab and "Brujo" in cab, cab
+    pag.click("[data-pestana=conjuros]"); pag.wait_for_selector("text=Pacto")
+    assert "Arcano" in pag.inner_text("#vista"), "Mystic Arcanum missing"
+    paso(f"DM pregenerated Brujo 11: {cab.splitlines()[0]}")
+    pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Mis campañas")
     pag.click("#nueva"); pag.fill("#form-nueva input[name=nombre]", "Icewind Dale"); pag.click("#form-nueva button[type=submit]")
     pag.wait_for_selector(".barra-campana"); pag.click("[data-pestana-campana=jugadores]")
     pag.wait_for_selector(".codigo"); codigo = pag.inner_text(".codigo").strip(); paso(f"campaign created, code {codigo}")

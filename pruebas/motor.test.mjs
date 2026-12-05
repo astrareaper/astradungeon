@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { indexar } from "../js/srd.js";
 import { construirAutomatico, calcular, cambiarPaquete } from "../js/reglas.js";
 import { sugerir, aplicarNivel, nivelesPendientes } from "../js/subida.js";
+import { generarPregenerado } from "../js/pregenerado.js";
 
 const leer = (n) => JSON.parse(readFileSync(new URL(`../datos/srd/${n}.json`, import.meta.url)));
 const srd = indexar({ clases: leer("clases"), origenes: leer("origenes"), conjuros: leer("conjuros"), equipo: leer("equipo"), reglas: leer("reglas"), niveles: leer("niveles"), magicos: leer("magicos") });
@@ -71,4 +72,23 @@ for (const c of srd.listaClases) {
 }
 console.log(`\nSubida 1→20 de ${srd.listaClases.length} clases: ${erroresNivel.length} errores`);
 erroresNivel.slice(0, 25).forEach(e => console.log(" -", e));
-if (errores.length || erroresNivel.length) process.exitCode = 1;
+
+// Pregenerated characters: every class at several levels, random origins (fixed seed so runs repeat).
+let semilla = 7;
+const azar = () => ((semilla = (semilla * 16807) % 2147483647) - 1) / 2147483646;
+const erroresPre = [];
+for (const c of srd.listaClases) for (const nivel of [1, 3, 5, 9, 11, 17, 20]) for (let i = 0; i < 4; i++) {
+  try {
+    const h = generarPregenerado(srd, { clase: c.id, nivel }, azar);
+    const r = calcular(srd, h);
+    if (h.identidad.nivel !== nivel) erroresPre.push(`${c.id} ${nivel}: nivel ${h.identidad.nivel}`);
+    if (nivelesPendientes(srd, h).length) erroresPre.push(`${c.id} ${nivel}: pending ${nivelesPendientes(srd, h)}`);
+    if (!(h.estado.pg === r.pgMax && r.pgMax > 0)) erroresPre.push(`${c.id} ${nivel}: pg ${h.estado.pg}/${r.pgMax}`);
+    if (!h.historia.nombre || !h.historia.apariencia) erroresPre.push(`${c.id} ${nivel}: sin nombre o apariencia`);
+    if (nivel >= 3 && !r.subclase) erroresPre.push(`${c.id} ${nivel}: sin subclase`);
+    if (JSON.stringify(h).includes("undefined")) erroresPre.push(`${c.id} ${nivel}: undefined`);
+  } catch (err) { erroresPre.push(`${c.id} ${nivel}: ${err.stack.split("\n").slice(0, 2).join(" ")}`); }
+}
+console.log(`Pregenerados (12 clases × 7 niveles × 4): ${erroresPre.length} errores`);
+erroresPre.slice(0, 25).forEach(e => console.log(" -", e));
+if (errores.length || erroresNivel.length || erroresPre.length) process.exitCode = 1;

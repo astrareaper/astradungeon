@@ -1,23 +1,23 @@
 // Firestore reads and writes for characters and their campaign copies.
 import {
   db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, writeBatch, runTransaction, serverTimestamp
-} from "./firebase.js?v=202612050317";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612050317";
-import { ms } from "./ui.js?v=202612050317";
+} from "./firebase.js?v=202612050331";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612050331";
+import { ms } from "./ui.js?v=202612050331";
 
 const uid = () => estado.user.uid;
 
 // Firestore rejects `undefined`: a JSON round trip drops it (and turns it into null inside arrays).
 export const limpiar = (x) => JSON.parse(JSON.stringify(x));
 
-export async function crearPersonaje(hoja) {
+export async function crearPersonaje(hoja, origen = {}) {
   const ref = doc(collection(db, "characters"));
   await setDoc(ref, {
     ownerUid: uid(),
     name: hoja.historia.nombre || "Sin nombre",
     sheet: limpiar(hoja),
     campaigns: [],
-    origin: {},
+    origin: origen,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   });
