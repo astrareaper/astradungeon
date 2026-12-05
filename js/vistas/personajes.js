@@ -5,6 +5,7 @@ import { misCampanasJugador, leerCampana } from "../datos.js";
 import { misAvisos, sinLeer, enviarAviso } from "../avisos.js";
 import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar } from "./campana.js";
 import { montarConvoy } from "./convoy.js";
+import { tratos, pedirVenta } from "../convoy.js";
 import { montarHojaJugable } from "./hoja.js";
 import { nivelesPendientes } from "../subida.js";
 import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js";
@@ -129,11 +130,22 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
     return;
   }
 
+  const ventasAbiertas = (await tratos(cid).catch(() => [])).filter(t => t.sentido === "venta" && t.sheetId === sid && ["pendiente", "ofertado"].includes(t.estado));
   vista.innerHTML = `${cabecera}
-    <p class="nota">Hoja oficial en la campaña. Puedes cambiar tu estado en juego, tu inventario, tu historia y tus elecciones al subir de nivel; tu DM ve cada cambio. Para cambiar otra cosa, pídeselo a tu DM.</p>
+    <p class="nota">Hoja oficial en la campaña. Puedes llevar tus PG, recursos y oro, gastar consumibles y elegir tus mejoras al subir de nivel; tu DM ve cada cambio. Los descansos y los objetos nuevos los da tu DM.</p>
     <div id="hoja" class="con-barra"></div>${barra}`;
-  const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, (hoja, antes) => guardarHojaCampana(cid, sid, hoja, antes, { rol: "player" }), toast, {
+  const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, (hoja, antes, motivo) => guardarHojaCampana(cid, sid, hoja, antes, { rol: "player", motivo }), toast, {
+    modo: "jugador",
     enlaceConvoy: `#/jugador/c/${cid}/h/${sid}/convoy`,
+    enVenta: new Set(ventasAbiertas.map(t => t.objeto.id)),
+    alVender: async (objeto, nota) => {
+      try {
+        await pedirVenta(cid, { sid, uid: h.ownerUid, nombre: h.name }, objeto, nota);
+        toast("Pediste una oferta a tu DM. La verás en el Convoy.");
+        estado.render();
+      } catch (e) { toast(mensajeError(e), "error"); }
+    },
+    alSubirOro: (n, motivo) => enviarAviso(cid, { tipo: "oro", titulo: `${h.name} sumó ${n} PO`, texto: motivo, para: "dm", enlace: `#/dm/c/${cid}/h/${sid}` }).catch(e => console.warn(e)),
     alElegirNivel: (n) => enviarAviso(cid, { tipo: "nivel", titulo: `${h.name} eligió sus mejoras de nivel ${n}`, para: "dm", enlace: `#/dm/c/${cid}/h/${sid}` }).catch(e => console.warn(e))
   });
   // Live: changes made by the DM show up right away.
@@ -141,6 +153,9 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
     if (!nueva) return refrescarVista(vista);
     if (jugable.recibir(nueva.sheet)) toast("Tu DM actualizó la hoja");
   }, (x) => x && { sheet: x.sheet, status: x.status });
+  // a sale answered or closed changes the "En venta" marks
+  escuchar(collection(db, "campaigns", cid, "tratos"), () => refrescarVista(vista),
+    (l) => l.filter(t => t.sheetId === sid && t.sentido === "venta").map(t => [t.id, t.estado]));
   vigilarAvisos(vista, cid, false);
   vigilarConvoy(vista, cid, false);
 }

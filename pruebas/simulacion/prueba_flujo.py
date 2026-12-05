@@ -101,7 +101,7 @@ with sync_playwright() as p:
     paso("manual builder for 5 classes")
 
     # ---- DM: create campaign, invite code
-    pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Activar perfil de DM")
+    pag.goto(URL + "#/dm"); pag.wait_for_selector("#activar")
     pag.click("#activar"); pag.wait_for_selector("text=Mis campañas")
     pag.click("#nueva"); pag.fill("#form-nueva input[name=nombre]", "Icewind Dale"); pag.click("#form-nueva button[type=submit]")
     pag.wait_for_selector(".barra-campana"); pag.click("[data-pestana-campana=jugadores]")
@@ -127,8 +127,20 @@ with sync_playwright() as p:
 
     # ---- player plays from the campaign sheet (history entry as player)
     pag.click(".lista li[data-cid] a"); pag.wait_for_selector(".hoja-cabecera")
-    pag.click(".ajuste-pg[data-pg='-1']"); pag.click("[data-pestana=inventario]"); pag.fill("#oro", "999"); pag.press("#oro", "Tab")
-    pag.wait_for_timeout(1000); paso("player edits on campaign sheet")
+    pag.click(".ajuste-pg[data-pg='-1']"); pag.click("[data-pestana=inventario]")
+    for sel in ["#agregar-objeto", "#descanso-largo", "[data-cantidad]", "#oro"]:
+        if pag.locator(sel).count(): errores.append(f"campaign player still has {sel}")
+    oro0 = int(pag.inner_text(".oro-valor strong"))
+    pag.click("[data-oro='10']"); pag.click("[data-oro='5']")
+    if "Sumar 15 PO" not in pag.inner_text("#oro-razon"): errores.append("gold reason form not shown")
+    pag.fill("#oro-razon input[name=detalle]", "Vendí una gema"); pag.click("#oro-razon button[type=submit]")
+    pag.click("[data-oro='-1']")
+    pag.wait_for_timeout(1000)
+    oro1 = pag.evaluate("""() => [...window.__db.entries()].filter(([k]) => /^campaigns\/[^/]+\/sheets\/[^/]+$/.test(k)).map(([,v]) => v.sheet.inventario.oro)[0]""")
+    if oro1 != oro0 + 14: errores.append(f"gold buttons: {oro0} -> {oro1}")
+    motivo = pag.evaluate("""() => [...window.__db.entries()].filter(([k]) => /\/history\//.test(k)).map(([,v]) => v.reason).join(' | ')""")
+    if "Vendí una gema" not in motivo: errores.append("gold reason not in the history: " + motivo[:200])
+    paso(f"player edits on campaign sheet (gold {oro0} → {oro1} with a reason; no add/rest/+ controls)")
     # the DM changes the sheet while the player still has it open: the player's next click must still save
     pag.evaluate("""() => { for (const [k, v] of window.__db) if (/^campaigns\\/[^/]+\\/sheets\\/[^/]+$/.test(k)) v.sheet.ajustes = { ...(v.sheet.ajustes || {}), ca: 19 }; }""")
     antes_pg = pag.evaluate("""() => [...window.__db.entries()].filter(([k]) => /^campaigns\\/[^/]+\\/sheets\\/[^/]+$/.test(k)).map(([,v]) => [v.sheet.ajustes?.ca, v.sheet.estado?.pg])""")[0][1]
@@ -254,14 +266,15 @@ with sync_playwright() as p:
 
     # DM reward to the convoy: gold, an SRD item and a custom item with a note
     convoy_de(f"#/dm/c/{cid}/convoy")
-    pag.click("#abrir-recompensa"); pag.fill("#form-recompensa input[name=oro]", "100")
+    pag.click("#recompensa summary"); pag.fill("#form-recompensa input[name=oro]", "100")
     pag.select_option("#form-recompensa select[name=srd]", "daga"); pag.fill("#form-recompensa input[name=cant_srd]", "2"); pag.click("#agregar-srd")
     pag.fill("#form-recompensa input[name=propio]", "Amuleto de la luna"); pag.fill("#form-recompensa input[name=desc_propio]", "Brilla de noche."); pag.click("#agregar-propio")
+    pag.fill("#form-recompensa input[name=propio]", "Poción de la abuela"); pag.check("#form-recompensa input[name=consumible_propio]"); pag.click("#agregar-propio")
     pag.fill("#form-recompensa textarea[name=nota]", "Del cofre del dragón")
     pag.screenshot(path="/tmp/ad_recompensa.png", full_page=True)
     pag.click("#form-recompensa button[type=submit]"); pag.wait_for_selector(".objetos-convoy li:has-text('Daga')"); pag.wait_for_timeout(300)
     cv = convoy()
-    if not cv or cv["contenido"]["oro"] != 100 or len(cv["contenido"]["objetos"]) != 2: errores.append(f"reward not in the convoy: {cv}")
+    if not cv or cv["contenido"]["oro"] != 100 or len(cv["contenido"]["objetos"]) != 3: errores.append(f"reward not in the convoy: {cv}")
     amuleto = next((o["id"] for o in (cv or {}).get("contenido", {}).get("objetos", []) if o.get("nombre") == "Amuleto de la luna"), None)
     if not pag.evaluate("(cid) => [...window.__db.entries()].some(([k, v]) => k.startsWith(`campaigns/${cid}/avisos/`) && v.tipo === 'recompensa')", cid): errores.append("no reward notice")
     paso("DM reward to the convoy (100 PO, 2 daggers, custom amulet)")
@@ -273,6 +286,17 @@ with sync_playwright() as p:
     pag.wait_for_selector(".objetos-convoy li:has-text('Daga') >> text=Tomar"); pag.wait_for_timeout(400)
     if cant(hoja_de(thalia), "daga") != cant(t0, "daga") + 1: errores.append("dagger not taken into Thalia's sheet")
     li = pag.locator(".objetos-convoy li", has_text="Amuleto"); li.locator("[data-destino]").select_option("brom"); li.locator("[data-enviar]").click(); pag.wait_for_timeout(600)
+    li = pag.locator(".objetos-convoy li", has_text="Poción de la abuela"); li.locator("[data-tomar]").click(); pag.wait_for_timeout(600)
+    pag.goto(URL + f"#/jugador/c/{cid}/h/{thalia}"); pag.wait_for_selector(".hoja-cabecera"); pag.click("[data-pestana=inventario]")
+    pocion = pag.locator(".inventario li", has_text="Poción de la abuela")
+    if not pocion.locator("[data-usar]").count(): errores.append("custom consumable has no Usar button")
+    pocion.locator("[data-usar]").click(); pag.wait_for_timeout(900)
+    if pag.locator(".inventario li", has_text="Poción de la abuela").count(): errores.append("used consumable not removed")
+    armadura = pag.locator(".inventario li").filter(has_not=pag.locator("[data-usar]")).first
+    armadura.locator("[data-quitar-motivo]").click(); armadura.locator("select[name=motivo]").select_option("Se perdió"); armadura.locator("button[type=submit]").click(); pag.wait_for_timeout(900)
+    if "Se perdió" not in pag.evaluate("""(sid) => [...window.__db.entries()].filter(([k]) => k.includes(`/sheets/${sid}/history/`)).map(([,v]) => v.reason).join(' | ')""", thalia): errores.append("removal reason not in history")
+    paso("campaign player: consumable Usar, Quitar with a reason")
+    convoy_de(f"#/jugador/c/{cid}/h/{thalia}/convoy")
     pag.wait_for_selector("#form-mio"); pag.fill("#form-mio input[name=oro]", "10"); pag.click("#form-mio button[type=submit]"); pag.wait_for_timeout(600)
     cv = convoy()
     if cv["contenido"]["oro"] != 110: errores.append(f"deposit: convoy gold {cv['contenido']['oro']}")
@@ -313,6 +337,13 @@ with sync_playwright() as p:
     if hoja_de(thalia)["oro"] != oro_t: errores.append(f"rejected gold did not come back: {oro_t} -> {hoja_de(thalia)['oro']}")
     paso("rejected envío goes back to the sender")
 
+    # DM: long rest for the whole party
+    pag.evaluate("""(cid) => { for (const [k, v] of window.__db) if (k.startsWith(`campaigns/${cid}/sheets/`) && k.split('/').length === 4) v.sheet.estado = { ...(v.sheet.estado || {}), pg: 1 }; }""", cid)
+    pag.goto(URL + f"#/dm/c/{cid}"); pag.wait_for_selector("[data-descanso-grupo=largo]"); pag.click("[data-descanso-grupo=largo]"); pag.wait_for_timeout(900)
+    pgs = pag.evaluate("""(cid) => [...window.__db.entries()].filter(([k, v]) => k.startsWith(`campaigns/${cid}/sheets/`) && k.split('/').length === 4 && v.status === 'activo').map(([, v]) => v.sheet.estado.pg)""", cid)
+    if any(x == 1 for x in pgs): errores.append(f"group long rest did not heal: {pgs}")
+    paso(f"DM long rest for the party (PG {pgs})")
+
     # DM: split the gold, then undo Thalia's dagger
     convoy_de(f"#/dm/c/{cid}/convoy")
     t1, b1 = hoja_de(thalia)["oro"], hoja_de("brom")["oro"]
@@ -324,6 +355,47 @@ with sync_playwright() as p:
     pag.wait_for_selector(".historial li.deshecho")
     pag.screenshot(path="/tmp/ad_convoy_dm.png", full_page=True)
     paso("DM splits gold and undoes a move")
+
+    # ---- trade: Thalia sells a dagger, the DM answers with the suggested price, Thalia accepts
+    pag.goto(URL + f"#/jugador/c/{cid}/h/{thalia}"); pag.wait_for_selector(".hoja-cabecera"); pag.click("[data-pestana=inventario]")
+    inv0 = hoja_de(thalia)
+    pag.screenshot(path="/tmp/ad_inv_campana.png", full_page=True)
+    fila = pag.locator(".inventario li", has=pag.locator("[data-vender]")).first
+    fila.locator("[data-vender]").click()
+    if fila.locator("input[name=cantidad]").count(): fila.locator("input[name=cantidad]").fill("1")
+    fila.locator("input[name=nota]").fill("En la herrería"); fila.locator("button[type=submit]").click(); pag.wait_for_timeout(900)
+    tr = pag.evaluate("(cid) => [...window.__db.entries()].filter(([k]) => k.startsWith(`campaigns/${cid}/tratos/`)).map(([, v]) => JSON.parse(JSON.stringify(v)))", cid)
+    vendido = tr[0]["objeto"]["id"] if tr else None
+    if not tr or tr[0]["estado"] != "pendiente" or tr[0]["objeto"]["cantidad"] != 1: errores.append(f"sale not created: {tr}")
+    pag.click("[data-pestana=inventario]")
+    if "En venta" not in pag.inner_text(".inventario"): errores.append("item not marked 'En venta'")
+    convoy_de(f"#/dm/c/{cid}/convoy")
+    ph = pag.get_attribute("#comercio [data-precio]", "placeholder")
+    if not ph: errores.append(f"no suggested sale price for {vendido}")
+    pag.click("#comercio [data-ofertar]"); pag.wait_for_timeout(600)
+    convoy_de(f"#/jugador/c/{cid}/h/{thalia}/convoy")
+    pag.click("#comercio [data-aceptar-trato]"); pag.wait_for_timeout(800)
+    inv1 = hoja_de(thalia)
+    if inv1["oro"] != inv0["oro"] + int(ph or 0) or cant(inv1, vendido) != cant(inv0, vendido) - 1: errores.append(f"sale not applied: {inv0['oro']}→{inv1['oro']}, {vendido} {cant(inv0, vendido)}→{cant(inv1, vendido)}")
+    paso(f"trade: player sells {vendido}, DM offers the suggested {ph} PO, player accepts")
+
+    # ---- trade: the DM offers a Potion of Healing to Brom, Bea accepts and can use it
+    pag.evaluate("(cid) => { window.__db.get(`campaigns/${cid}/sheets/brom`).sheet.inventario.oro = 60; }", cid)
+    convoy_de(f"#/dm/c/{cid}/convoy")
+    pag.click("#comercio details.ofrecer summary"); pag.select_option("#form-ofrecer select[name=destino]", "brom")
+    pag.select_option("#form-ofrecer select[name=srd]", "pocion_de_curacion")
+    if pag.get_attribute("#form-ofrecer input[name=precio]", "placeholder") != "50": errores.append("suggested price for a potion should be 50")
+    pag.fill("#form-ofrecer input[name=precio]", "45"); pag.click("#form-ofrecer button[type=submit]"); pag.wait_for_timeout(600)
+    pag.screenshot(path="/tmp/ad_comercio_dm.png", full_page=True)
+    como("u_bea", "Bea"); convoy_de(f"#/jugador/c/{cid}/h/brom/convoy")
+    if pag.inner_text('[data-pestana-campana=convoy] .cuenta-barra').strip() != "1": errores.append("offer not counted on Bea's Convoy tab")
+    pag.click("#comercio [data-aceptar-trato]"); pag.wait_for_timeout(800)
+    b = hoja_de("brom")
+    if b["oro"] != 15 or cant(b, "pocion_de_curacion") != 1: errores.append(f"purchase not applied: {b}")
+    pag.goto(URL + f"#/jugador/c/{cid}/h/brom"); pag.wait_for_selector(".hoja-cabecera"); pag.click("[data-pestana=inventario]")
+    if not pag.locator(".inventario li", has_text="Poción de curación").locator("[data-usar]").count(): errores.append("SRD potion is not a consumable")
+    paso("trade: DM offers a potion for 45 PO, player buys it")
+    como(None, "Erik")
     nav.close()
 srv.shutdown()
 print(f"\n{len(pasos)} pasos OK, {len(errores)} errores")

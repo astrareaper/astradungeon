@@ -251,6 +251,34 @@ service cloud.firestore {
           );
       }
 
+      // ---------- Trade: a player sells to the DM, or the DM offers an item for a price ----------
+      // venta: the player creates it (no price) → the DM prices it ("ofertado") or declines it ("rechazado").
+      // compra: the DM creates it already priced. The player accepts, rejects or cancels their own; the DM withdraws.
+      // The item and the gold move on the player's own sheet (with its history), when they accept.
+      match /tratos/{tid} {
+        function sinTocar() {
+          return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['sentido', 'uid', 'sheetId', 'objeto', 'creado']);
+        }
+        allow read: if signedIn() && (isDm(cid) || isMember(cid));
+        allow create: if signedIn() && (
+          (isMember(cid) && request.resource.data.sentido == 'venta' && request.resource.data.uid == me()
+            && request.resource.data.estado == 'pendiente' && request.resource.data.precio == null)
+          || (isDm(cid) && request.resource.data.sentido == 'compra' && request.resource.data.estado == 'ofertado'
+            && request.resource.data.precio is int && request.resource.data.precio >= 0)
+        );
+        allow update: if signedIn() && sinTocar() && resource.data.estado in ['pendiente', 'ofertado'] && (
+          (isDm(cid) && (
+            (resource.data.estado == 'pendiente' && request.resource.data.estado == 'ofertado'
+              && request.resource.data.precio is int && request.resource.data.precio >= 0)
+            || request.resource.data.estado in ['rechazado', 'cancelado']))
+          || (resource.data.uid == me()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'resueltoPor', 'resuelto'])
+            && (
+              (resource.data.estado == 'ofertado' && request.resource.data.estado in ['aceptado', 'rechazado'])
+              || (resource.data.sentido == 'venta' && request.resource.data.estado == 'cancelado')))
+        );
+      }
+
       // ---------- Checkpoints: only the DM ----------
       match /checkpoints/{pid} {
         allow read, write: if signedIn() && isDm(cid);

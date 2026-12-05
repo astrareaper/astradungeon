@@ -15,6 +15,12 @@ const MARCA = (ruta) => `<a href="${ruta}" class="marca" aria-label="Astra Dunge
 const vista = document.getElementById("vista");
 const barra = document.getElementById("barra");
 
+// Close the profile menu when tapping anywhere else.
+document.addEventListener("click", (ev) => {
+  const m = barra.querySelector(".menu-perfil");
+  if (m?.open && !m.contains(ev.target)) m.open = false;
+});
+
 function dibujarBarra() {
   if (!estado.user || !estado.usuario) {
     barra.innerHTML = MARCA("#/");
@@ -26,13 +32,20 @@ function dibujarBarra() {
     ? `Cambiar a ${PERFILES[otro].nombre}`
     : `Activar perfil de ${PERFILES[otro].nombre}`;
 
+  const inicio = PERFILES[actual].ruta;
   barra.innerHTML = `
-    ${MARCA(PERFILES[actual].ruta)}
+    ${MARCA(inicio)}
     <div class="barra-derecha">
-      <span class="modo modo-${actual}">Modo ${PERFILES[actual].nombre}</span>
-      <button id="cambiar" class="btn btn-chico">${esc(textoCambio)}</button>
-      <span class="usuario" title="${esc(estado.user.email || "")}">${esc(nombreEnPerfil())}</span>
-      <button id="salir" class="btn btn-chico btn-fantasma">Salir</button>
+      <a href="${inicio}" class="btn btn-chico btn-inicio" aria-label="Inicio: ${actual === "dm" ? "Mis campañas" : "Mis personajes"}">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 19 L20 7 L34 19 M10 16 V33 H17 V24 H23 V33 H30 V16"/></svg><span>Inicio</span></a>
+      <details class="menu-perfil">
+        <summary><span class="modo modo-${actual}">${PERFILES[actual].nombre}</span><span class="usuario-nombre">${esc(nombreEnPerfil())}</span></summary>
+        <div class="menu-perfil-lista">
+          <small title="${esc(estado.user.email || "")}">${esc(estado.user.email || "")}</small>
+          <button id="cambiar" class="btn btn-chico">${esc(textoCambio)}</button>
+          <button id="salir" class="btn btn-chico btn-fantasma">Salir</button>
+        </div>
+      </details>
     </div>`;
 
   barra.querySelector("#cambiar").onclick = async () => {

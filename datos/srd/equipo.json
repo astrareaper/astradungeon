@@ -15,7 +15,8 @@
    ],
    "maestria": "lentitud",
    "peso": 2,
-   "costo": "1 PP"
+   "costo": "1 PP",
+   "precio": 0.1
   },
   {
    "id": "daga",
@@ -33,7 +34,8 @@
    ],
    "maestria": "mella",
    "peso": 1,
-   "costo": "2 PO"
+   "costo": "2 PO",
+   "precio": 2.0
   },
   {
    "id": "gran_garrote",
@@ -49,7 +51,8 @@
    ],
    "maestria": "empujar",
    "peso": 10,
-   "costo": "2 PP"
+   "costo": "2 PP",
+   "precio": 0.2
   },
   {
    "id": "hacha_de_mano",
@@ -66,7 +69,8 @@
    ],
    "maestria": "hostigar",
    "peso": 2,
-   "costo": "5 PO"
+   "costo": "5 PO",
+   "precio": 5.0
   },
   {
    "id": "jabalina",
@@ -82,7 +86,8 @@
    ],
    "maestria": "lentitud",
    "peso": 2,
-   "costo": "5 PP"
+   "costo": "5 PP",
+   "precio": 0.5
   },
   {
    "id": "martillo_ligero",
@@ -99,7 +104,8 @@
    ],
    "maestria": "mella",
    "peso": 2,
-   "costo": "2 PO"
+   "costo": "2 PO",
+   "precio": 2.0
   },
   {
    "id": "maza",
@@ -113,7 +119,8 @@
    "propiedades": [],
    "maestria": "debilitar",
    "peso": 4,
-   "costo": "5 PO"
+   "costo": "5 PO",
+   "precio": 5.0
   },
   {
    "id": "baston",
@@ -129,7 +136,8 @@
    ],
    "maestria": "derribar",
    "peso": 4,
-   "costo": "2 PP"
+   "costo": "2 PP",
+   "precio": 0.2
   },
   {
    "id": "hoz",
@@ -145,7 +153,8 @@
    ],
    "maestria": "mella",
    "peso": 2,
-   "costo": "1 PO"
+   "costo": "1 PO",
+   "precio": 1.0
   },
   {
    "id": "lanza",
@@ -162,7 +171,8 @@
    ],
    "maestria": "debilitar",
    "peso": 3,
-   "costo": "1 PO"
+   "costo": "1 PO",
+   "precio": 1.0
   },
   {
    "id": "dardo",
@@ -179,7 +189,8 @@
    ],
    "maestria": "hostigar",
    "peso": 0.25,
-   "costo": "5 PC"
+   "costo": "5 PC",
+   "precio": 0.05
   },
   {
    "id": "ballesta_ligera",
@@ -197,7 +208,8 @@
    ],
    "maestria": "lentitud",
    "peso": 5,
-   "costo": "25 PO"
+   "costo": "25 PO",
+   "precio": 25.0
   },
   {
    "id": "arco_corto",
@@ -214,7 +226,8 @@
    ],
    "maestria": "hostigar",
    "peso": 2,
-   "costo": "25 PO"
+   "costo": "25 PO",
+   "precio": 25.0
   },
   {
    "id": "honda",
@@ -230,7 +243,8 @@
    ],
    "maestria": "lentitud",
    "peso": 0,
-   "costo": "1 PP"
+   "costo": "1 PP",
+   "precio": 0.1
   },
   {
    "id": "hacha_de_batalla",
@@ -246,7 +260,8 @@
    ],
    "maestria": "derribar",
    "peso": 4,
-   "costo": "10 PO"
+   "costo": "10 PO",
+   "precio": 10.0
   },
   {
    "id": "mangual",
@@ -260,7 +275,8 @@
    "propiedades": [],
    "maestria": "debilitar",
    "peso": 2,
-   "costo": "10 PO"
+   "costo": "10 PO",
+   "precio": 10.0
   },
   {
    "id": "guja",
@@ -278,7 +294,8 @@
    ],
    "maestria": "rozar",
    "peso": 6,
-   "costo": "20 PO"
+   "costo": "20 PO",
+   "precio": 20.0
   },
   {
    "id": "gran_hacha",
@@ -295,7 +312,8 @@
    ],
    "maestria": "hender",
    "peso": 7,
-   "costo": "30 PO"
+   "costo": "30 PO",
+   "precio": 30.0
   },
   {
    "id": "mandoble",
@@ -312,7 +330,8 @@
    ],
    "maestria": "rozar",
    "peso": 6,
-   "costo": "50 PO"
+   "costo": "50 PO",
+   "precio": 50.0
   },
   {
    "id": "alabarda",
@@ -330,7 +349,8 @@
    ],
    "maestria": "hender",
    "peso": 6,
-   "costo": "20 PO"
+   "costo": "20 PO",
+   "precio": 20.0
   },
   {
    "id": "lanza_de_caballeria",
@@ -348,7 +368,8 @@
    ],
    "maestria": "derribar",
    "peso": 6,
-   "costo": "10 PO"
+   "costo": "10 PO",
+   "precio": 10.0
   },
   {
    "id": "espada_larga",
@@ -364,7 +385,8 @@
    ],
    "maestria": "debilitar",
    "peso": 3,
-   "costo": "15 PO"
+   "costo": "15 PO",
+   "precio": 15.0
   },
   {
    "id": "mazo",
@@ -381,7 +403,8 @@
    ],
    "maestria": "derribar",
    "peso": 10,
-   "costo": "10 PO"
+   "costo": "10 PO",
+   "precio": 10.0
   },
   {
    "id": "lucero_del_alba",
@@ -395,7 +418,8 @@
    "propiedades": [],
    "maestria": "debilitar",
    "peso": 4,
-   "costo": "15 PO"
+   "costo": "15 PO",
+   "precio": 15.0
   },
   {
    "id": "pica",
@@ -413,7 +437,8 @@
    ],
    "maestria": "empujar",
    "peso": 18,
-   "costo": "5 PO"
+   "costo": "5 PO",
+   "precio": 5.0
   },
   {
    "id": "estoque",
@@ -429,7 +454,8 @@
    ],
    "maestria": "hostigar",
    "peso": 2,
-   "costo": "25 PO"
+   "costo": "25 PO",
+   "precio": 25.0
   },
   {
    "id": "cimitarra",
@@ -446,7 +472,8 @@
    ],
    "maestria": "mella",
    "peso": 3,
-   "costo": "25 PO"
+   "costo": "25 PO",
+   "precio": 25.0
   },
   {
    "id": "espada_corta",
@@ -463,7 +490,8 @@
    ],
    "maestria": "hostigar",
    "peso": 2,
-   "costo": "10 PO"
+   "costo": "10 PO",
+   "precio": 10.0
   },
   {
    "id": "tridente",
@@ -480,7 +508,8 @@
    ],
    "maestria": "derribar",
    "peso": 4,
-   "costo": "5 PO"
+   "costo": "5 PO",
+   "precio": 5.0
   },
   {
    "id": "martillo_de_guerra",
@@ -496,7 +525,8 @@
    ],
    "maestria": "empujar",
    "peso": 5,
-   "costo": "15 PO"
+   "costo": "15 PO",
+   "precio": 15.0
   },
   {
    "id": "pico_de_guerra",
@@ -512,7 +542,8 @@
    ],
    "maestria": "debilitar",
    "peso": 2,
-   "costo": "5 PO"
+   "costo": "5 PO",
+   "precio": 5.0
   },
   {
    "id": "latigo",
@@ -529,7 +560,8 @@
    ],
    "maestria": "lentitud",
    "peso": 3,
-   "costo": "2 PO"
+   "costo": "2 PO",
+   "precio": 2.0
   },
   {
    "id": "cerbatana",
@@ -546,7 +578,8 @@
    ],
    "maestria": "hostigar",
    "peso": 1,
-   "costo": "10 PO"
+   "costo": "10 PO",
+   "precio": 10.0
   },
   {
    "id": "ballesta_de_mano",
@@ -564,7 +597,8 @@
    ],
    "maestria": "hostigar",
    "peso": 3,
-   "costo": "75 PO"
+   "costo": "75 PO",
+   "precio": 75.0
   },
   {
    "id": "ballesta_pesada",
@@ -583,7 +617,8 @@
    ],
    "maestria": "empujar",
    "peso": 18,
-   "costo": "50 PO"
+   "costo": "50 PO",
+   "precio": 50.0
   },
   {
    "id": "arco_largo",
@@ -601,7 +636,8 @@
    ],
    "maestria": "lentitud",
    "peso": 2,
-   "costo": "50 PO"
+   "costo": "50 PO",
+   "precio": 50.0
   },
   {
    "id": "mosquete",
@@ -619,7 +655,8 @@
    ],
    "maestria": "lentitud",
    "peso": 10,
-   "costo": "500 PO"
+   "costo": "500 PO",
+   "precio": 500.0
   },
   {
    "id": "pistola",
@@ -636,7 +673,8 @@
    ],
    "maestria": "hostigar",
    "peso": 3,
-   "costo": "250 PO"
+   "costo": "250 PO",
+   "precio": 250.0
   }
  ],
  "armaduras": [
@@ -651,7 +689,8 @@
    "fuerzaMinima": null,
    "desventajaSigilo": true,
    "peso": 8,
-   "costo": "5 PO"
+   "costo": "5 PO",
+   "precio": 5.0
   },
   {
    "id": "cuero",
@@ -664,7 +703,8 @@
    "fuerzaMinima": null,
    "desventajaSigilo": false,
    "peso": 10,
-   "costo": "10 PO"
+   "costo": "10 PO",
+   "precio": 10.0
   },
   {
    "id": "cuero_tachonado",
@@ -677,7 +717,8 @@
    "fuerzaMinima": null,
    "desventajaSigilo": false,
    "peso": 13,
-   "costo": "45 PO"
+   "costo": "45 PO",
+   "precio": 45.0
   },
   {
    "id": "pieles",
@@ -690,7 +731,8 @@
    "fuerzaMinima": null,
    "desventajaSigilo": false,
    "peso": 12,
-   "costo": "10 PO"
+   "costo": "10 PO",
+   "precio": 10.0
   },
   {
    "id": "camisote_de_mallas",
@@ -703,7 +745,8 @@
    "fuerzaMinima": null,
    "desventajaSigilo": false,
    "peso": 20,
-   "costo": "50 PO"
+   "costo": "50 PO",
+   "precio": 50.0
   },
   {
    "id": "escamas",
@@ -716,7 +759,8 @@
    "fuerzaMinima": null,
    "desventajaSigilo": true,
    "peso": 45,
-   "costo": "50 PO"
+   "costo": "50 PO",
+   "precio": 50.0
   },
   {
    "id": "coraza",
@@ -729,7 +773,8 @@
    "fuerzaMinima": null,
    "desventajaSigilo": false,
    "peso": 20,
-   "costo": "400 PO"
+   "costo": "400 PO",
+   "precio": 400.0
   },
   {
    "id": "media_armadura",
@@ -742,7 +787,8 @@
    "fuerzaMinima": null,
    "desventajaSigilo": true,
    "peso": 40,
-   "costo": "750 PO"
+   "costo": "750 PO",
+   "precio": 750.0
   },
   {
    "id": "cota_de_anillas",
@@ -755,7 +801,8 @@
    "fuerzaMinima": null,
    "desventajaSigilo": true,
    "peso": 40,
-   "costo": "30 PO"
+   "costo": "30 PO",
+   "precio": 30.0
   },
   {
    "id": "cota_de_mallas",
@@ -768,7 +815,8 @@
    "fuerzaMinima": 13,
    "desventajaSigilo": true,
    "peso": 55,
-   "costo": "75 PO"
+   "costo": "75 PO",
+   "precio": 75.0
   },
   {
    "id": "bandas",
@@ -781,7 +829,8 @@
    "fuerzaMinima": 15,
    "desventajaSigilo": true,
    "peso": 60,
-   "costo": "200 PO"
+   "costo": "200 PO",
+   "precio": 200.0
   },
   {
    "id": "placas",
@@ -794,7 +843,8 @@
    "fuerzaMinima": 15,
    "desventajaSigilo": true,
    "peso": 65,
-   "costo": "1500 PO"
+   "costo": "1500 PO",
+   "precio": 1500.0
   },
   {
    "id": "escudo",
@@ -804,7 +854,8 @@
    "categoria": "escudo",
    "bonoCa": 2,
    "peso": 6,
-   "costo": "10 PO"
+   "costo": "10 PO",
+   "precio": 10.0
   }
  ],
  "paquetes": [
@@ -814,7 +865,8 @@
    "en": "Burglar’s Pack",
    "costo": "16 PO",
    "contenido": "Mochila, cojinetes de bolas, campana, 10 velas, palanca, linterna sorda, 7 frascos de aceite, raciones para 5 días, cuerda, yesquero y odre",
-   "tipo": "paquete"
+   "tipo": "paquete",
+   "precio": 16.0
   },
   {
    "id": "paquete_diplomatico",
@@ -822,7 +874,8 @@
    "en": "Diplomat’s Pack",
    "costo": "39 PO",
    "contenido": "Cofre, ropa fina, tinta, 5 plumas, lámpara, 2 estuches para mapas o pergaminos, 4 frascos de aceite, 5 hojas de papel, 5 hojas de pergamino, perfume y yesquero",
-   "tipo": "paquete"
+   "tipo": "paquete",
+   "precio": 39.0
   },
   {
    "id": "paquete_explorador_mazmorras",
@@ -830,7 +883,8 @@
    "en": "Dungeoneer’s Pack",
    "costo": "12 PO",
    "contenido": "Mochila, abrojos, palanca, 2 frascos de aceite, raciones para 10 días, cuerda, yesquero, 10 antorchas y odre",
-   "tipo": "paquete"
+   "tipo": "paquete",
+   "precio": 12.0
   },
   {
    "id": "paquete_artista",
@@ -838,7 +892,8 @@
    "en": "Entertainer’s Pack",
    "costo": "40 PO",
    "contenido": "Mochila, saco de dormir, campana, linterna de ojo de buey, 3 disfraces, espejo, 8 frascos de aceite, raciones para 9 días, yesquero y odre",
-   "tipo": "paquete"
+   "tipo": "paquete",
+   "precio": 40.0
   },
   {
    "id": "paquete_explorador",
@@ -846,7 +901,8 @@
    "en": "Explorer’s Pack",
    "costo": "10 PO",
    "contenido": "Mochila, saco de dormir, 2 frascos de aceite, raciones para 10 días, cuerda, yesquero, 10 antorchas y odre",
-   "tipo": "paquete"
+   "tipo": "paquete",
+   "precio": 10.0
   },
   {
    "id": "paquete_sacerdote",
@@ -854,7 +910,8 @@
    "en": "Priest’s Pack",
    "costo": "33 PO",
    "contenido": "Mochila, manta, agua bendita, lámpara, raciones para 7 días, túnica y yesquero",
-   "tipo": "paquete"
+   "tipo": "paquete",
+   "precio": 33.0
   },
   {
    "id": "paquete_erudito",
@@ -862,7 +919,795 @@
    "en": "Scholar’s Pack",
    "costo": "40 PO",
    "contenido": "Mochila, libro, tinta, pluma, lámpara, 10 frascos de aceite, 10 hojas de pergamino y yesquero",
-   "tipo": "paquete"
+   "tipo": "paquete",
+   "precio": 40.0
+  }
+ ],
+ "aventura": [
+  {
+   "id": "acido",
+   "nombre": "Ácido (vial)",
+   "en": "Acid",
+   "tipo": "equipo",
+   "costo": "25 PO",
+   "peso": 1,
+   "resumen": "Sustituye un ataque: lánzalo a 20 pies; salvación de Destreza o 2d6 de daño de ácido.",
+   "consumible": true,
+   "precio": 25.0
+  },
+  {
+   "id": "fuego_de_alquimista",
+   "nombre": "Fuego de alquimista (frasco)",
+   "en": "Alchemist’s Fire",
+   "tipo": "equipo",
+   "costo": "50 PO",
+   "peso": 1,
+   "resumen": "Sustituye un ataque: lánzalo a 20 pies; salvación de Destreza o 1d4 de fuego y empieza a arder.",
+   "consumible": true,
+   "precio": 50.0
+  },
+  {
+   "id": "antitoxina",
+   "nombre": "Antitoxina (vial)",
+   "en": "Antitoxin",
+   "tipo": "equipo",
+   "costo": "50 PO",
+   "peso": 0,
+   "resumen": "Acción adicional: ventaja en salvaciones contra el estado Envenenado durante 1 hora.",
+   "consumible": true,
+   "precio": 50.0
+  },
+  {
+   "id": "mochila",
+   "nombre": "Mochila",
+   "en": "Backpack",
+   "tipo": "equipo",
+   "costo": "2 PO",
+   "peso": 5,
+   "resumen": "Lleva hasta 30 libras. También sirve de alforja.",
+   "precio": 2.0
+  },
+  {
+   "id": "cojinetes_de_bolas",
+   "nombre": "Cojinetes de bolas",
+   "en": "Ball Bearings",
+   "tipo": "equipo",
+   "costo": "1 PO",
+   "peso": 2,
+   "resumen": "Cubren un cuadrado de 10 pies; quien entra hace salvación de Destreza CD 10 o cae Derribado.",
+   "precio": 1.0
+  },
+  {
+   "id": "barril",
+   "nombre": "Barril",
+   "en": "Barrel",
+   "tipo": "equipo",
+   "costo": "2 PO",
+   "peso": 70,
+   "resumen": "Contiene hasta 40 galones de líquido o 4 pies cúbicos de mercancía.",
+   "precio": 2.0
+  },
+  {
+   "id": "cesta",
+   "nombre": "Cesta",
+   "en": "Basket",
+   "tipo": "equipo",
+   "costo": "4 PP",
+   "peso": 2,
+   "resumen": "Lleva hasta 40 libras.",
+   "precio": 0.4
+  },
+  {
+   "id": "saco_de_dormir",
+   "nombre": "Saco de dormir",
+   "en": "Bedroll",
+   "tipo": "equipo",
+   "costo": "1 PO",
+   "peso": 7,
+   "resumen": "Dentro de él superas automáticamente las salvaciones contra frío extremo.",
+   "precio": 1.0
+  },
+  {
+   "id": "campana",
+   "nombre": "Campana",
+   "en": "Bell",
+   "tipo": "equipo",
+   "costo": "1 PO",
+   "peso": 0,
+   "resumen": "Se oye hasta a 60 pies.",
+   "precio": 1.0
+  },
+  {
+   "id": "manta",
+   "nombre": "Manta",
+   "en": "Blanket",
+   "tipo": "equipo",
+   "costo": "5 PP",
+   "peso": 3,
+   "resumen": "Envuelto en ella tienes ventaja en salvaciones contra frío extremo.",
+   "precio": 0.5
+  },
+  {
+   "id": "polipasto",
+   "nombre": "Polipasto",
+   "en": "Block and Tackle",
+   "tipo": "equipo",
+   "costo": "1 PO",
+   "peso": 5,
+   "resumen": "Te deja alzar hasta cuatro veces el peso que levantas normalmente.",
+   "precio": 1.0
+  },
+  {
+   "id": "libro",
+   "nombre": "Libro",
+   "en": "Book",
+   "tipo": "equipo",
+   "costo": "25 PO",
+   "peso": 5,
+   "resumen": "Si es de no ficción y exacto, +5 a pruebas de Inteligencia sobre su tema.",
+   "precio": 25.0
+  },
+  {
+   "id": "botella_de_cristal",
+   "nombre": "Botella de cristal",
+   "en": "Bottle, Glass",
+   "tipo": "equipo",
+   "costo": "2 PO",
+   "peso": 2,
+   "resumen": "Contiene hasta pinta y media.",
+   "precio": 2.0
+  },
+  {
+   "id": "cubo",
+   "nombre": "Cubo",
+   "en": "Bucket",
+   "tipo": "equipo",
+   "costo": "5 PC",
+   "peso": 2,
+   "resumen": "Contiene medio pie cúbico.",
+   "precio": 0.05
+  },
+  {
+   "id": "abrojos",
+   "nombre": "Abrojos",
+   "en": "Caltrops",
+   "tipo": "equipo",
+   "costo": "1 PO",
+   "peso": 2,
+   "resumen": "Cubren un cuadrado de 5 pies; salvación de Destreza CD 15 o 1 de daño perforante y velocidad 0.",
+   "precio": 1.0
+  },
+  {
+   "id": "vela",
+   "nombre": "Vela",
+   "en": "Candle",
+   "tipo": "equipo",
+   "costo": "1 PC",
+   "peso": 0,
+   "resumen": "Luz brillante en 5 pies y tenue 5 pies más durante 1 hora.",
+   "consumible": true,
+   "precio": 0.01
+  },
+  {
+   "id": "estuche_de_virotes",
+   "nombre": "Estuche de virotes",
+   "en": "Case, Crossbow Bolt",
+   "tipo": "equipo",
+   "costo": "1 PO",
+   "peso": 1,
+   "resumen": "Guarda hasta 20 virotes.",
+   "precio": 1.0
+  },
+  {
+   "id": "estuche_para_mapas",
+   "nombre": "Estuche para mapas o pergaminos",
+   "en": "Case, Map or Scroll",
+   "tipo": "equipo",
+   "costo": "1 PO",
+   "peso": 1,
+   "resumen": "Guarda hasta 10 hojas de papel o 5 de pergamino.",
+   "precio": 1.0
+  },
+  {
+   "id": "cadena",
+   "nombre": "Cadena",
+   "en": "Chain",
+   "tipo": "equipo",
+   "costo": "5 PO",
+   "peso": 10,
+   "resumen": "Puede atar a una criatura agarrada o incapacitada (Atletismo CD 13); romperla pide Fuerza CD 20.",
+   "precio": 5.0
+  },
+  {
+   "id": "cofre",
+   "nombre": "Cofre",
+   "en": "Chest",
+   "tipo": "equipo",
+   "costo": "5 PO",
+   "peso": 25,
+   "resumen": "Contiene hasta 12 pies cúbicos.",
+   "precio": 5.0
+  },
+  {
+   "id": "equipo_de_escalada",
+   "nombre": "Equipo de escalada",
+   "en": "Climber’s Kit",
+   "tipo": "equipo",
+   "costo": "25 PO",
+   "peso": 12,
+   "resumen": "Te anclas: no caes más de 25 pies desde el punto de anclaje.",
+   "precio": 25.0
+  },
+  {
+   "id": "ropa_fina",
+   "nombre": "Ropa fina",
+   "en": "Clothes, Fine",
+   "tipo": "equipo",
+   "costo": "15 PO",
+   "peso": 6,
+   "resumen": "Telas caras; algunos lugares solo admiten a quien la lleva.",
+   "precio": 15.0
+  },
+  {
+   "id": "ropa_de_viaje",
+   "nombre": "Ropa de viaje",
+   "en": "Clothes, Traveler’s",
+   "tipo": "equipo",
+   "costo": "2 PO",
+   "peso": 4,
+   "resumen": "Ropa resistente para viajar.",
+   "precio": 2.0
+  },
+  {
+   "id": "bolsa_de_componentes",
+   "nombre": "Bolsa de componentes",
+   "en": "Component Pouch",
+   "tipo": "equipo",
+   "costo": "25 PO",
+   "peso": 2,
+   "resumen": "Guarda los componentes materiales gratuitos de tus conjuros.",
+   "precio": 25.0
+  },
+  {
+   "id": "disfraz",
+   "nombre": "Disfraz",
+   "en": "Costume",
+   "tipo": "equipo",
+   "costo": "5 PO",
+   "peso": 4,
+   "resumen": "Ventaja en pruebas para hacerte pasar por quien representa.",
+   "precio": 5.0
+  },
+  {
+   "id": "palanca",
+   "nombre": "Palanca",
+   "en": "Crowbar",
+   "tipo": "equipo",
+   "costo": "2 PO",
+   "peso": 5,
+   "resumen": "Ventaja en pruebas de Fuerza donde sirva hacer palanca.",
+   "precio": 2.0
+  },
+  {
+   "id": "frasco",
+   "nombre": "Frasco",
+   "en": "Flask",
+   "tipo": "equipo",
+   "costo": "2 PC",
+   "peso": 1,
+   "resumen": "Contiene hasta 1 pinta.",
+   "precio": 0.02
+  },
+  {
+   "id": "garfio",
+   "nombre": "Garfio",
+   "en": "Grappling Hook",
+   "tipo": "equipo",
+   "costo": "2 PO",
+   "peso": 4,
+   "resumen": "Lánzalo hasta 50 pies (Acrobacias CD 13); con una cuerda puedes trepar.",
+   "precio": 2.0
+  },
+  {
+   "id": "botiquin",
+   "nombre": "Botiquín de sanador",
+   "en": "Healer’s Kit",
+   "tipo": "equipo",
+   "costo": "5 PO",
+   "peso": 3,
+   "resumen": "Diez usos: estabiliza a una criatura a 0 PG sin tirar Medicina.",
+   "precio": 5.0
+  },
+  {
+   "id": "agua_bendita",
+   "nombre": "Agua bendita (frasco)",
+   "en": "Holy Water",
+   "tipo": "equipo",
+   "costo": "25 PO",
+   "peso": 1,
+   "resumen": "Sustituye un ataque: a 20 pies; salvación de Destreza o 2d8 radiante a infernales y muertos vivientes.",
+   "consumible": true,
+   "precio": 25.0
+  },
+  {
+   "id": "trampa_de_caza",
+   "nombre": "Trampa de caza",
+   "en": "Hunting Trap",
+   "tipo": "equipo",
+   "costo": "5 PO",
+   "peso": 25,
+   "resumen": "Salvación de Destreza CD 13 o 1d4 perforante y queda atrapado; liberarse pide Atletismo CD 13.",
+   "precio": 5.0
+  },
+  {
+   "id": "tinta",
+   "nombre": "Tinta (frasco)",
+   "en": "Ink",
+   "tipo": "equipo",
+   "costo": "10 PO",
+   "peso": 0,
+   "resumen": "Alcanza para unas 500 páginas.",
+   "precio": 10.0
+  },
+  {
+   "id": "pluma",
+   "nombre": "Pluma",
+   "en": "Ink Pen",
+   "tipo": "equipo",
+   "costo": "2 PC",
+   "peso": 0,
+   "resumen": "Para escribir o dibujar con tinta.",
+   "precio": 0.02
+  },
+  {
+   "id": "jarra",
+   "nombre": "Jarra",
+   "en": "Jug",
+   "tipo": "equipo",
+   "costo": "2 PC",
+   "peso": 4,
+   "resumen": "Contiene hasta 1 galón.",
+   "precio": 0.02
+  },
+  {
+   "id": "escalera",
+   "nombre": "Escalera de mano",
+   "en": "Ladder",
+   "tipo": "equipo",
+   "costo": "1 PP",
+   "peso": 25,
+   "resumen": "Mide 10 pies.",
+   "precio": 0.1
+  },
+  {
+   "id": "lampara",
+   "nombre": "Lámpara",
+   "en": "Lamp",
+   "tipo": "equipo",
+   "costo": "5 PP",
+   "peso": 1,
+   "resumen": "Quema aceite: luz brillante en 15 pies y tenue 30 pies más.",
+   "precio": 0.5
+  },
+  {
+   "id": "linterna_ojo_de_buey",
+   "nombre": "Linterna de ojo de buey",
+   "en": "Lantern, Bullseye",
+   "tipo": "equipo",
+   "costo": "10 PO",
+   "peso": 2,
+   "resumen": "Quema aceite: luz brillante en un cono de 60 pies y tenue 60 pies más.",
+   "precio": 10.0
+  },
+  {
+   "id": "linterna_sorda",
+   "nombre": "Linterna sorda",
+   "en": "Lantern, Hooded",
+   "tipo": "equipo",
+   "costo": "5 PO",
+   "peso": 2,
+   "resumen": "Quema aceite: luz brillante en 30 pies y tenue 30 más; se puede tapar.",
+   "precio": 5.0
+  },
+  {
+   "id": "candado",
+   "nombre": "Candado",
+   "en": "Lock",
+   "tipo": "equipo",
+   "costo": "10 PO",
+   "peso": 1,
+   "resumen": "Con llave; sin ella, herramientas de ladrón y CD 15.",
+   "precio": 10.0
+  },
+  {
+   "id": "lupa",
+   "nombre": "Lupa",
+   "en": "Magnifying Glass",
+   "tipo": "equipo",
+   "costo": "100 PO",
+   "peso": 0,
+   "resumen": "Ventaja para tasar o examinar objetos con mucho detalle.",
+   "precio": 100.0
+  },
+  {
+   "id": "grilletes",
+   "nombre": "Grilletes",
+   "en": "Manacles",
+   "tipo": "equipo",
+   "costo": "2 PO",
+   "peso": 6,
+   "resumen": "Atan a una criatura agarrada o incapacitada; desventaja en ataques mientras los lleva.",
+   "precio": 2.0
+  },
+  {
+   "id": "mapa",
+   "nombre": "Mapa",
+   "en": "Map",
+   "tipo": "equipo",
+   "costo": "1 PO",
+   "peso": 0,
+   "resumen": "Si es exacto, +5 a Supervivencia para orientarte en ese lugar.",
+   "precio": 1.0
+  },
+  {
+   "id": "espejo",
+   "nombre": "Espejo",
+   "en": "Mirror",
+   "tipo": "equipo",
+   "costo": "5 PO",
+   "peso": 0.5,
+   "resumen": "Para mirar tras las esquinas o hacer señales con la luz.",
+   "precio": 5.0
+  },
+  {
+   "id": "red",
+   "nombre": "Red",
+   "en": "Net",
+   "tipo": "equipo",
+   "costo": "1 PO",
+   "peso": 3,
+   "resumen": "Sustituye un ataque: a 15 pies; salvación de Destreza o queda Apresado.",
+   "precio": 1.0
+  },
+  {
+   "id": "aceite",
+   "nombre": "Aceite (frasco)",
+   "en": "Oil",
+   "tipo": "equipo",
+   "costo": "1 PP",
+   "peso": 1,
+   "resumen": "Combustible para 6 horas de lámpara, o se lanza o derrama para que arda (5 de fuego).",
+   "consumible": true,
+   "precio": 0.1
+  },
+  {
+   "id": "papel",
+   "nombre": "Papel (hoja)",
+   "en": "Paper",
+   "tipo": "equipo",
+   "costo": "2 PP",
+   "peso": 0,
+   "resumen": "Unas 250 palabras escritas a mano.",
+   "consumible": true,
+   "precio": 0.2
+  },
+  {
+   "id": "pergamino",
+   "nombre": "Pergamino (hoja)",
+   "en": "Parchment",
+   "tipo": "equipo",
+   "costo": "1 PP",
+   "peso": 0,
+   "resumen": "Unas 250 palabras escritas a mano.",
+   "consumible": true,
+   "precio": 0.1
+  },
+  {
+   "id": "perfume",
+   "nombre": "Perfume (vial)",
+   "en": "Perfume",
+   "tipo": "equipo",
+   "costo": "5 PO",
+   "peso": 0,
+   "resumen": "1 hora de ventaja en Persuasión con humanoides indiferentes a 5 pies.",
+   "consumible": true,
+   "precio": 5.0
+  },
+  {
+   "id": "veneno_basico",
+   "nombre": "Veneno básico (vial)",
+   "en": "Poison, Basic",
+   "tipo": "equipo",
+   "costo": "100 PO",
+   "peso": 0,
+   "resumen": "Acción adicional: impregna un arma o 3 municiones; +1d4 de veneno durante 1 minuto.",
+   "consumible": true,
+   "precio": 100.0
+  },
+  {
+   "id": "pertiga",
+   "nombre": "Pértiga",
+   "en": "Pole",
+   "tipo": "equipo",
+   "costo": "5 PC",
+   "peso": 7,
+   "resumen": "Mide 10 pies; ventaja en Atletismo para saltar con ella.",
+   "precio": 0.05
+  },
+  {
+   "id": "olla_de_hierro",
+   "nombre": "Olla de hierro",
+   "en": "Pot, Iron",
+   "tipo": "equipo",
+   "costo": "2 PO",
+   "peso": 10,
+   "resumen": "Contiene hasta 1 galón.",
+   "precio": 2.0
+  },
+  {
+   "id": "pocion_de_curacion",
+   "nombre": "Poción de curación",
+   "en": "Potion of Healing",
+   "tipo": "equipo",
+   "costo": "50 PO",
+   "peso": 0.5,
+   "resumen": "Objeto mágico. Acción adicional para beberla o darla: recupera 2d4 + 2 PG.",
+   "consumible": true,
+   "precio": 50.0
+  },
+  {
+   "id": "bolsa",
+   "nombre": "Bolsa",
+   "en": "Pouch",
+   "tipo": "equipo",
+   "costo": "5 PP",
+   "peso": 1,
+   "resumen": "Lleva hasta 6 libras.",
+   "precio": 0.5
+  },
+  {
+   "id": "carcaj",
+   "nombre": "Carcaj",
+   "en": "Quiver",
+   "tipo": "equipo",
+   "costo": "1 PO",
+   "peso": 1,
+   "resumen": "Guarda hasta 20 flechas.",
+   "precio": 1.0
+  },
+  {
+   "id": "ariete_portatil",
+   "nombre": "Ariete portátil",
+   "en": "Ram, Portable",
+   "tipo": "equipo",
+   "costo": "4 PO",
+   "peso": 35,
+   "resumen": "+4 a la prueba de Fuerza para derribar puertas; con ayuda, ventaja.",
+   "precio": 4.0
+  },
+  {
+   "id": "raciones",
+   "nombre": "Raciones (1 día)",
+   "en": "Rations",
+   "tipo": "equipo",
+   "costo": "5 PP",
+   "peso": 2,
+   "resumen": "Comida de viaje para un día.",
+   "consumible": true,
+   "precio": 0.5
+  },
+  {
+   "id": "tunica",
+   "nombre": "Túnica",
+   "en": "Robe",
+   "tipo": "equipo",
+   "costo": "1 PO",
+   "peso": 4,
+   "resumen": "Prenda ceremonial u oficial; algunos lugares la exigen.",
+   "precio": 1.0
+  },
+  {
+   "id": "cuerda",
+   "nombre": "Cuerda",
+   "en": "Rope",
+   "tipo": "equipo",
+   "costo": "1 PO",
+   "peso": 5,
+   "resumen": "Atar nudos (Juego de manos CD 10) o a una criatura agarrada; romperla pide Fuerza CD 20.",
+   "precio": 1.0
+  },
+  {
+   "id": "saco",
+   "nombre": "Saco",
+   "en": "Sack",
+   "tipo": "equipo",
+   "costo": "1 PC",
+   "peso": 0.5,
+   "resumen": "Lleva hasta 30 libras.",
+   "precio": 0.01
+  },
+  {
+   "id": "pala",
+   "nombre": "Pala",
+   "en": "Shovel",
+   "tipo": "equipo",
+   "costo": "2 PO",
+   "peso": 5,
+   "resumen": "Cava un hoyo de 5 pies por lado en 1 hora.",
+   "precio": 2.0
+  },
+  {
+   "id": "silbato",
+   "nombre": "Silbato",
+   "en": "Signal Whistle",
+   "tipo": "equipo",
+   "costo": "5 PC",
+   "peso": 0,
+   "resumen": "Se oye hasta a 600 pies.",
+   "precio": 0.05
+  },
+  {
+   "id": "pergamino_conjuro_truco",
+   "nombre": "Pergamino de conjuro (truco)",
+   "en": "Spell Scroll (Cantrip)",
+   "tipo": "equipo",
+   "costo": "30 PO",
+   "peso": 0,
+   "resumen": "Objeto mágico: lanza el truco escrito si está en tu lista (CD 13, +5). Se deshace al usarlo.",
+   "consumible": true,
+   "precio": 30.0
+  },
+  {
+   "id": "pergamino_conjuro_1",
+   "nombre": "Pergamino de conjuro (nivel 1)",
+   "en": "Spell Scroll (Level 1)",
+   "tipo": "equipo",
+   "costo": "50 PO",
+   "peso": 0,
+   "resumen": "Objeto mágico: lanza el conjuro de nivel 1 escrito si está en tu lista (CD 13, +5). Se deshace al usarlo.",
+   "consumible": true,
+   "precio": 50.0
+  },
+  {
+   "id": "clavos_de_hierro",
+   "nombre": "Clavos de hierro (10)",
+   "en": "Spikes, Iron",
+   "tipo": "equipo",
+   "costo": "1 PO",
+   "peso": 5,
+   "resumen": "Para atrancar puertas o atar cuerdas y cadenas.",
+   "precio": 1.0
+  },
+  {
+   "id": "catalejo",
+   "nombre": "Catalejo",
+   "en": "Spyglass",
+   "tipo": "equipo",
+   "costo": "1000 PO",
+   "peso": 1,
+   "resumen": "Amplía al doble lo que miras.",
+   "precio": 1000.0
+  },
+  {
+   "id": "cordel",
+   "nombre": "Cordel",
+   "en": "String",
+   "tipo": "equipo",
+   "costo": "1 PP",
+   "peso": 0,
+   "resumen": "10 pies de cordel.",
+   "precio": 0.1
+  },
+  {
+   "id": "tienda_de_campana",
+   "nombre": "Tienda de campaña",
+   "en": "Tent",
+   "tipo": "equipo",
+   "costo": "2 PO",
+   "peso": 20,
+   "resumen": "Para dos criaturas Pequeñas o Medianas.",
+   "precio": 2.0
+  },
+  {
+   "id": "yesquero",
+   "nombre": "Yesquero",
+   "en": "Tinderbox",
+   "tipo": "equipo",
+   "costo": "5 PP",
+   "peso": 1,
+   "resumen": "Enciende velas, lámparas o antorchas con una acción adicional.",
+   "precio": 0.5
+  },
+  {
+   "id": "antorcha",
+   "nombre": "Antorcha",
+   "en": "Torch",
+   "tipo": "equipo",
+   "costo": "1 PC",
+   "peso": 1,
+   "resumen": "1 hora de luz brillante en 20 pies y tenue 20 más; como arma, 1 de fuego.",
+   "consumible": true,
+   "precio": 0.01
+  },
+  {
+   "id": "vial",
+   "nombre": "Vial",
+   "en": "Vial",
+   "tipo": "equipo",
+   "costo": "1 PO",
+   "peso": 0,
+   "resumen": "Contiene hasta 4 onzas.",
+   "precio": 1.0
+  },
+  {
+   "id": "odre",
+   "nombre": "Odre",
+   "en": "Waterskin",
+   "tipo": "equipo",
+   "costo": "2 PP",
+   "peso": 5,
+   "resumen": "Lleva agua para el viaje.",
+   "precio": 0.2
+  },
+  {
+   "id": "flechas",
+   "nombre": "Flechas",
+   "en": "Arrows",
+   "tipo": "municion",
+   "costo": "1 PO (20)",
+   "peso": 0.05,
+   "resumen": "Munición de arco. Se guardan en carcaj.",
+   "consumible": true,
+   "lote": 20,
+   "precio": 0.05
+  },
+  {
+   "id": "virotes",
+   "nombre": "Virotes",
+   "en": "Bolts",
+   "tipo": "municion",
+   "costo": "1 PO (20)",
+   "peso": 0.075,
+   "resumen": "Munición de ballesta. Se guardan en estuche.",
+   "consumible": true,
+   "lote": 20,
+   "precio": 0.05
+  },
+  {
+   "id": "balas_de_honda",
+   "nombre": "Balas de honda",
+   "en": "Bullets, Sling",
+   "tipo": "municion",
+   "costo": "4 PC (20)",
+   "peso": 0.075,
+   "resumen": "Munición de honda. Se guardan en bolsa.",
+   "consumible": true,
+   "lote": 20,
+   "precio": 0.002
+  },
+  {
+   "id": "balas_de_fuego",
+   "nombre": "Balas de arma de fuego",
+   "en": "Bullets, Firearm",
+   "tipo": "municion",
+   "costo": "3 PO (10)",
+   "peso": 0.2,
+   "resumen": "Munición de pistola o mosquete. Se guardan en bolsa.",
+   "consumible": true,
+   "lote": 10,
+   "precio": 0.3
+  },
+  {
+   "id": "agujas",
+   "nombre": "Agujas de cerbatana",
+   "en": "Needles",
+   "tipo": "municion",
+   "costo": "1 PO (50)",
+   "peso": 0.02,
+   "resumen": "Munición de cerbatana. Se guardan en bolsa.",
+   "consumible": true,
+   "lote": 50,
+   "precio": 0.02
   }
  ],
  "objetos": [
@@ -870,179 +1715,161 @@
    "id": "simbolo_sagrado",
    "nombre": "Símbolo sagrado",
    "en": "Holy Symbol",
-   "tipo": "foco"
+   "tipo": "foco",
+   "costo": "5 PO",
+   "precio": 5.0
   },
   {
    "id": "foco_druidico",
    "nombre": "Foco druídico",
    "en": "Druidic Focus",
-   "tipo": "foco"
+   "tipo": "foco",
+   "costo": "1 PO",
+   "precio": 1.0
   },
   {
    "id": "foco_arcano",
    "nombre": "Foco arcano",
    "en": "Arcane Focus",
-   "tipo": "foco"
+   "tipo": "foco",
+   "costo": "10 PO",
+   "precio": 10.0
   },
   {
    "id": "libro_de_conjuros",
    "nombre": "Libro de conjuros",
    "en": "Spellbook",
-   "tipo": "foco"
-  },
-  {
-   "id": "flechas",
-   "nombre": "Flechas",
-   "en": "Arrows",
-   "tipo": "municion"
-  },
-  {
-   "id": "carcaj",
-   "nombre": "Carcaj",
-   "en": "Quiver",
-   "tipo": "equipo"
-  },
-  {
-   "id": "tunica",
-   "nombre": "Túnica",
-   "en": "Robe",
-   "tipo": "ropa"
-  },
-  {
-   "id": "libro",
-   "nombre": "Libro",
-   "en": "Book",
-   "tipo": "equipo"
-  },
-  {
-   "id": "pergamino",
-   "nombre": "Pergamino (hoja)",
-   "en": "Parchment",
-   "tipo": "equipo"
-  },
-  {
-   "id": "palanca",
-   "nombre": "Palanca",
-   "en": "Crowbar",
-   "tipo": "equipo"
-  },
-  {
-   "id": "bolsa",
-   "nombre": "Bolsa",
-   "en": "Pouch",
-   "tipo": "equipo"
-  },
-  {
-   "id": "ropa_de_viaje",
-   "nombre": "Ropa de viaje",
-   "en": "Traveler’s Clothes",
-   "tipo": "ropa"
-  },
-  {
-   "id": "botiquin",
-   "nombre": "Botiquín de sanador",
-   "en": "Healer’s Kit",
-   "tipo": "equipo"
+   "tipo": "foco",
+   "costo": "50 PO",
+   "precio": 50.0
   }
  ],
  "herramientas": [
   {
    "id": "herramientas_de_ladron",
+   "costo": "25 PO",
    "nombre": "Herramientas de ladrón",
    "en": "Thieves’ Tools",
    "grupo": "otras",
-   "tipo": "herramienta"
+   "tipo": "herramienta",
+   "precio": 25.0
   },
   {
    "id": "utiles_de_herbolario",
+   "costo": "5 PO",
    "nombre": "Útiles de herbolario",
    "en": "Herbalism Kit",
    "grupo": "otras",
-   "tipo": "herramienta"
+   "tipo": "herramienta",
+   "precio": 5.0
   },
   {
    "id": "utiles_de_caligrafo",
+   "costo": "10 PO",
    "nombre": "Útiles de calígrafo",
    "en": "Calligrapher’s Supplies",
    "grupo": "artesano",
-   "tipo": "herramienta"
+   "tipo": "herramienta",
+   "precio": 10.0
   },
   {
    "id": "herramientas_de_herrero",
+   "costo": "20 PO",
    "nombre": "Herramientas de herrero",
    "en": "Smith’s Tools",
    "grupo": "artesano",
-   "tipo": "herramienta"
+   "tipo": "herramienta",
+   "precio": 20.0
   },
   {
    "id": "herramientas_de_carpintero",
+   "costo": "8 PO",
    "nombre": "Herramientas de carpintero",
    "en": "Carpenter’s Tools",
    "grupo": "artesano",
-   "tipo": "herramienta"
+   "tipo": "herramienta",
+   "precio": 8.0
   },
   {
    "id": "utiles_de_alquimista",
+   "costo": "50 PO",
    "nombre": "Útiles de alquimista",
    "en": "Alchemist’s Supplies",
    "grupo": "artesano",
-   "tipo": "herramienta"
+   "tipo": "herramienta",
+   "precio": 50.0
   },
   {
    "id": "utensilios_de_cocinero",
+   "costo": "1 PO",
    "nombre": "Utensilios de cocinero",
    "en": "Cook’s Utensils",
    "grupo": "artesano",
-   "tipo": "herramienta"
+   "tipo": "herramienta",
+   "precio": 1.0
   },
   {
    "id": "utiles_de_pintor",
+   "costo": "10 PO",
    "nombre": "Útiles de pintor",
    "en": "Painter’s Supplies",
    "grupo": "artesano",
-   "tipo": "herramienta"
+   "tipo": "herramienta",
+   "precio": 10.0
   },
   {
    "id": "juego_de_dados",
+   "costo": "1 PP",
    "nombre": "Juego de dados",
    "en": "Dice",
    "grupo": "juego",
-   "tipo": "herramienta"
+   "tipo": "herramienta",
+   "precio": 0.1
   },
   {
    "id": "juego_de_cartas",
+   "costo": "5 PP",
    "nombre": "Baraja de cartas",
    "en": "Playing Cards",
    "grupo": "juego",
-   "tipo": "herramienta"
+   "tipo": "herramienta",
+   "precio": 0.5
   },
   {
    "id": "laud",
+   "costo": "35 PO",
    "nombre": "Laúd",
    "en": "Lute",
    "grupo": "instrumento",
-   "tipo": "herramienta"
+   "tipo": "herramienta",
+   "precio": 35.0
   },
   {
    "id": "flauta",
+   "costo": "2 PO",
    "nombre": "Flauta",
    "en": "Flute",
    "grupo": "instrumento",
-   "tipo": "herramienta"
+   "tipo": "herramienta",
+   "precio": 2.0
   },
   {
    "id": "tambor",
+   "costo": "6 PO",
    "nombre": "Tambor",
    "en": "Drum",
    "grupo": "instrumento",
-   "tipo": "herramienta"
+   "tipo": "herramienta",
+   "precio": 6.0
   },
   {
    "id": "lira",
+   "costo": "30 PO",
    "nombre": "Lira",
    "en": "Lyre",
    "grupo": "instrumento",
-   "tipo": "herramienta"
+   "tipo": "herramienta",
+   "precio": 30.0
   }
  ],
  "maestrias": {

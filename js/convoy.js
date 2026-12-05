@@ -3,10 +3,11 @@
 //   campaigns/{cid}/convoy/estado/movimientos/{id} convoy history (create-only; the DM can only mark one as undone)
 //   campaigns/{cid}/envios/{id}                    inbox "por recibir": the receiver accepts or rejects
 //   campaigns/{cid}/solicitudes/{id}               requests in "Con aprobación" mode (another person approves)
+//   campaigns/{cid}/tratos/{id}                    trade: a player sells to the DM, or the DM offers something for a price
 // Every change runs in ONE transaction through `operar`: it re-reads the convoy and the sheets involved, applies the
 // quantities, writes the sheet history (escribirCambioHoja) and a movement whose antes/despues match the stored convoy
 // exactly (firestore.rules checks it, like the sheet history).
-// Objects travel as { id, nombre, descripcion?, cantidad }: SRD ids as they are, custom ones start with "propio_".
+// Objects travel as { id, nombre, descripcion?, consumible?, cantidad }: SRD ids as they are, custom ones start with "propio_".
 import { db, doc, collection, getDoc, getDocs, setDoc, query, where, runTransaction, serverTimestamp } from "./firebase.js";
 import { estado, nombreEnPerfil } from "./estado.js";
 import { limpiar, escribirCambioHoja } from "./personajes.js";
@@ -23,7 +24,9 @@ const ref = {
   envio: (cid, id) => doc(db, "campaigns", cid, "envios", id),
   solicitudes: (cid) => collection(db, "campaigns", cid, "solicitudes"),
   solicitud: (cid, id) => doc(db, "campaigns", cid, "solicitudes", id),
-  hoja: (cid, sid) => doc(db, "campaigns", cid, "sheets", sid)
+  hoja: (cid, sid) => doc(db, "campaigns", cid, "sheets", sid),
+  tratos: (cid) => collection(db, "campaigns", cid, "tratos"),
+  trato: (cid, id) => doc(db, "campaigns", cid, "tratos", id)
 };
 
 // Movement types the DM can undo (receiving, returning and undoing are consequences, not moves of their own).
@@ -54,12 +57,15 @@ const lista = async (col) => (await getDocs(col)).docs.map(d => ({ id: d.id, ...
 export const movimientos = async (cid) => (await lista(ref.movs(cid))).sort((a, b) => ms(b.creado) - ms(a.creado));
 export const envios = async (cid) => (await lista(ref.envios(cid))).sort((a, b) => ms(b.creado) - ms(a.creado));
 export const solicitudes = async (cid) => (await lista(ref.solicitudes(cid))).sort((a, b) => ms(b.creado) - ms(a.creado));
+export const tratos = async (cid) => (await lista(ref.tratos(cid))).sort((a, b) => ms(b.creado) - ms(a.creado));
 
-// What is waiting for me: envíos to accept (not the automatic ones) and requests I can approve.
-export function pendientesPara(listaEnvios, listaSolicitudes, soyDm) {
+// What is waiting for me: envíos to accept (not the automatic ones), requests I can approve and trades to answer
+// (the DM prices sales; a player answers offers).
+export function pendientesPara(listaEnvios, listaSolicitudes, soyDm, listaTratos = []) {
   const porRecibir = listaEnvios.filter(e => e.estado === "por_recibir" && e.paraUid === yo() && !e.autoAceptar);
   const porAprobar = listaSolicitudes.filter(s => s.estado === "pendiente" && (soyDm || s.deUid !== yo()));
-  return { porRecibir, porAprobar, total: porRecibir.length + porAprobar.length };
+  const porComerciar = listaTratos.filter(t => soyDm ? t.estado === "pendiente" : t.estado === "ofertado" && t.uid === yo());
+  return { porRecibir, porAprobar, porComerciar, total: porRecibir.length + porAprobar.length + porComerciar.length };
 }
 
 // ---------- The transaction behind everything ----------
@@ -72,8 +78,9 @@ function cambiarObjetos(actual, cambios, enHoja, donde) {
     const i = l.findIndex(o => o.id === c.id);
     if (c.cantidad > 0) {
       if (i >= 0) l[i].cantidad = (l[i].cantidad || 0) + c.cantidad;
-      else if (enHoja) l.push(limpiar({ id: c.id, ...(c.id.startsWith("propio_") ? { nombre: c.nombre, descripcion: c.descripcion || undefined } : {}), cantidad: c.cantidad, equipado: false }));
-      else l.push(limpiar({ id: c.id, nombre: c.nombre, descripcion: c.descripcion || undefined, cantidad: c.cantidad }));
+      else if (enHoja) l.push(limpiar({ id: c.id, ...(c.id.startsWith("propio_") ? { nombre: c.nombre, descripcion: c.descripcion || undefined } : {}),
+        consumible: c.consumible, cantidad: c.cantidad, equipado: false }));
+      else l.push(limpiar({ id: c.id, nombre: c.nombre, descripcion: c.descripcion || undefined, consumible: c.consumible, cantidad: c.cantidad }));
     } else {
       const hay = i >= 0 ? l[i].cantidad || 0 : 0;
       if (hay < -c.cantidad) throw new Error(`${donde} ya no tiene ${c.nombre}${-c.cantidad > 1 ? ` ×${-c.cantidad}` : ""}. Actualiza e inténtalo de nuevo.`);
@@ -373,4 +380,71 @@ export async function resolverSolicitud(cid, s, aprobar, rol = "player") {
       mov: { tipo: "repartir", texto, objetos: [], oro: s.oro, solicitudId: s.id, desde: { t: "convoy" }, aHojas: dm ? destinos.map(d => ({ ...d, objetos: [], oro: cada })) : [] } });
     aviso(cid, { tipo: "convoy", titulo: texto });
   }
+}
+
+// ---------- Trade (basic: one item, one price; shops come later) ----------
+// venta: the player marks an item to sell → the DM answers with a price (or "no lo compran") → the player accepts
+// (item out, gold in) or rejects. compra: the DM offers an item for a price → the player accepts (pays, receives) or rejects.
+// estado: pendiente (sale waiting for a price) → ofertado → aceptado | rechazado | cancelado.
+
+// Suggested price in whole PO (SRD price × quantity; selling fetches half, as the SRD says). null if unknown.
+export function precioSugerido(srd, objeto, cantidad = 1, venta = false) {
+  const base = srd.objetos[objeto.id]?.precio;
+  if (base == null) return null;
+  return Math.max(1, Math.round(base * cantidad * (venta ? 0.5 : 1)));
+}
+export function textoSugerido(srd, objeto, venta = false) {
+  const d = srd.objetos[objeto.id];
+  if (!d?.costo) return "Sin precio sugerido: no es un objeto del SRD.";
+  return `Precio sugerido: ${d.costo}${d.lote ? "" : " cada uno"}${venta ? ". Al venderlo se paga la mitad (regla del SRD)." : "."} El DM decide.`;
+}
+
+export async function pedirVenta(cid, hoja, objeto, nota = "") {
+  const r = doc(ref.tratos(cid));
+  await setDoc(r, { ...limpiar({ sentido: "venta", uid: yo(), sheetId: hoja.sid, nombrePj: hoja.nombre, objeto, precio: null, nota, estado: "pendiente" }), creado: serverTimestamp() });
+  aviso(cid, { tipo: "comercio", titulo: `${hoja.nombre} quiere vender ${textoObjetos([objeto])}`, texto: nota, para: "dm" });
+}
+
+// DM: price a sale (precio) or decline it (precio = null).
+export async function responderVenta(cid, t, precio) {
+  await runTransaction(db, async (tx) => {
+    const d = await tx.get(ref.trato(cid, t.id));
+    if (d.data()?.estado !== "pendiente") throw new Error("Esta venta ya cambió.");
+    tx.update(ref.trato(cid, t.id), precio == null
+      ? { estado: "rechazado", resueltoPor: yo(), resuelto: serverTimestamp() }
+      : { estado: "ofertado", precio, actualizado: serverTimestamp() });
+  });
+  aviso(cid, precio == null
+    ? { tipo: "comercio", titulo: `No compran ${textoObjetos([t.objeto])}`, texto: "El DM dice que nadie lo compra por ahora.", para: [t.uid] }
+    : { tipo: "comercio", titulo: `Te ofrecen ${precio} PO por ${textoObjetos([t.objeto])}`, texto: "Acéptalo o recházalo en el Convoy.", para: [t.uid] });
+}
+
+// DM: offer an item to a character for a price.
+export async function ofrecerCompra(cid, hoja, objeto, precio, nota = "") {
+  const r = doc(ref.tratos(cid));
+  await setDoc(r, { ...limpiar({ sentido: "compra", uid: hoja.uid, sheetId: hoja.sid, nombrePj: hoja.nombre, objeto, precio, nota, estado: "ofertado" }), creado: serverTimestamp() });
+  aviso(cid, { tipo: "comercio", titulo: `Te ofrecen ${textoObjetos([objeto])} por ${precio} PO`, texto: nota || "Acéptalo o recházalo en el Convoy.", para: [hoja.uid] });
+}
+
+// The player accepts: item and gold change hands in one transaction (sheet history + convoy history entry).
+export async function aceptarTrato(cid, t) {
+  const venta = t.sentido === "venta";
+  const texto = venta ? `${t.nombrePj} vendió ${textoObjetos([t.objeto])} por ${t.precio} PO` : `${t.nombrePj} compró ${textoObjetos([t.objeto])} por ${t.precio} PO`;
+  await operar(cid, {
+    hojas: { [t.sheetId]: venta ? { objetos: neg([t.objeto]), oro: t.precio } : { objetos: [t.objeto], oro: -t.precio } },
+    actualizar: [{ ref: ref.trato(cid, t.id), campos: { estado: "aceptado", resueltoPor: yo(), resuelto: serverTimestamp() },
+      si: d => d?.estado === "ofertado" && d?.precio === t.precio, error: "La oferta cambió. Actualiza e inténtalo de nuevo." }],
+    mov: { tipo: venta ? "venta" : "compra", texto, objetos: [t.objeto], oro: t.precio }
+  });
+  aviso(cid, { tipo: "comercio", titulo: texto, para: "dm" });
+}
+
+// The player rejects an offer, cancels their own sale, or the DM withdraws an offer.
+export async function cerrarTrato(cid, t, estadoNuevo) {
+  await runTransaction(db, async (tx) => {
+    const d = await tx.get(ref.trato(cid, t.id));
+    if (!["pendiente", "ofertado"].includes(d.data()?.estado)) throw new Error("Este trato ya se cerró.");
+    tx.update(ref.trato(cid, t.id), { estado: estadoNuevo, resueltoPor: yo(), resuelto: serverTimestamp() });
+  });
+  if (estadoNuevo === "rechazado") aviso(cid, { tipo: "comercio", titulo: `${t.nombrePj} rechazó ${t.precio} PO por ${textoObjetos([t.objeto])}`, para: "dm" });
 }

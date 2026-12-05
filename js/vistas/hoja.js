@@ -9,7 +9,20 @@ const PESTANAS = [
   ["rasgos", "Rasgos"], ["inventario", "Inventario"], ["historia", "Historia"]
 ];
 
-export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas", enlaceConvoy = "" } = {}) {
+// SRD equipment groups, in the order the pickers show them.
+export const GRUPOS_EQUIPO = [["armas", "Armas"], ["armaduras", "Armaduras"], ["aventura", "Equipo de aventurero"], ["paquetes", "Paquetes"],
+  ["herramientas", "Herramientas"], ["objetos", "Otros"]];
+export const opcionesEquipo = (srd, conCosto = true) => GRUPOS_EQUIPO.filter(([g]) => srd.equipo[g]?.length).map(([g, t]) =>
+  `<optgroup label="${t}">${srd.equipo[g].map(x => `<option value="${x.id}">${esc(x.nombre)}${conCosto && x.costo ? ` (${esc(x.costo)})` : ""}</option>`).join("")}</optgroup>`).join("");
+// Consumables only go down for players: SRD data (`consumible`) or the object's own flag (custom items, DM override).
+export const esConsumible = (srd, o) => o.consumible ?? srd.objetos[o.id]?.consumible ?? false;
+export const nombreDeObjeto = (srd, o) => srd.objetos[o.id]?.nombre || o.nombre || o.id;
+
+// `modo` (playable sheets only): "personal" (the player's own original, free), "jugador" (campaign copy: items and gold
+// only go down freely, gold up needs a reason, no rests, inspiration can only be spent) or "dm" (everything).
+// `enVenta`: ids of items with an open sale (campaign player), or null when selling isn't available.
+export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas", enlaceConvoy = "", modo = "personal", enVenta = null } = {}) {
+  const restringido = jugable && modo === "jugador";
   const r = calcular(srd, hoja);
   const clase = srd.clases[hoja.identidad.clase];
   const especie = srd.especies[hoja.identidad.especie];
@@ -39,7 +52,7 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
       ${jugable ? `<div class="vida-cantidad">
         <label>Cantidad <input type="number" id="cantidad-pg" min="1" max="999" value="1" inputmode="numeric"></label>
         <button class="btn btn-chico" id="pg-temp">Dar PG temporales</button>
-        <span class="inspiracion">Inspiración heroica ${pentagramas(1, est.inspiracion ? 0 : 1, true, "inspiracion")}</span>
+        <span class="inspiracion">Inspiración heroica ${pentagramas(1, est.inspiracion ? 0 : 1, !restringido || !!est.inspiracion, "inspiracion")}</span>
       </div>` : ""}
       <div class="hoja-resumen">
         ${dato("CA", r.ca, r.caDetalle)}
@@ -48,7 +61,7 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
         ${dato("Competencia", conSigno(r.competencia))}
         ${dato("Percepción pasiva", r.percepcionPasiva)}
       </div>
-      ${jugable ? `<div class="acciones descansos">
+      ${jugable && !restringido ? `<div class="acciones descansos">
         <button class="btn" id="descanso-corto">Descanso corto</button>
         <button class="btn btn-primario" id="descanso-largo">Descanso largo</button>
       </div>` : ""}
@@ -132,34 +145,47 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
     </section>
 
     <section class="panel-pestana" data-panel="inventario" ${pestana === "inventario" ? "" : "hidden"}>
-      ${jugable ? `<label class="campo oro">Oro (PO) <input type="number" id="oro" min="0" step="1" value="${hoja.inventario.oro}"></label>`
-        : `<p><strong>Oro:</strong> ${hoja.inventario.oro} PO</p>`}
+      ${htmlOro(hoja.inventario.oro || 0, jugable, restringido)}
       <ul class="lista inventario">
         ${hoja.inventario.objetos.map((o, i) => {
           const d = srd.objetos[o.id];
           const equipable = d && (d.tipo === "arma" || d.tipo === "armadura");
-          return `<li>
-            <div><strong>${esc(d?.nombre || o.nombre || o.id)}</strong>${!jugable && o.cantidad > 1 ? ` × ${o.cantidad}` : ""}
-              ${d?.contenido ? `<small>${esc(d.contenido)}</small>` : ""}${!d ? `<small>${esc(o.descripcion || "Objeto personalizado")}</small>` : ""}</div>
-            ${jugable ? `<div class="acciones">
+          const consumible = esConsumible(srd, o);
+          const nombre = nombreDeObjeto(srd, o);
+          const equipar = equipable ? `<button class="btn btn-chico ${o.equipado ? "btn-activo" : ""}" data-equipar="${i}">${o.equipado ? "Equipado" : "Equipar"}</button>` : "";
+          const acciones = !jugable ? (o.equipado ? `<span class="estado ok">Equipado</span>` : "")
+            : restringido ? `<div class="acciones">
+              ${consumible ? `<span class="cantidad">${o.cantidad}</span><button class="btn btn-chico" data-usar="${i}" ${o.cantidad ? "" : "disabled"}>Usar</button>` : ""}
+              ${equipar}
+              ${enVenta ? (enVenta.has(o.id) ? `<span class="estado pendiente">En venta</span>` : `<button class="btn btn-chico" data-vender="${i}">Vender</button>`) : ""}
+              <button class="btn btn-chico btn-peligro" data-quitar-motivo="${i}" aria-label="Quitar ${esc(nombre)}">Quitar</button>
+            </div><div class="panel-quitar" data-panel-quitar="${i}" hidden></div>`
+            : `<div class="acciones">
               <button class="btn btn-chico" data-cantidad="${i}" data-delta="-1" aria-label="Uno menos">−</button>
               <span class="cantidad">${o.cantidad}</span>
               <button class="btn btn-chico" data-cantidad="${i}" data-delta="1" aria-label="Uno más">+</button>
-              ${equipable ? `<button class="btn btn-chico ${o.equipado ? "btn-activo" : ""}" data-equipar="${i}">${o.equipado ? "Equipado" : "Equipar"}</button>` : ""}
-              <button class="btn btn-chico btn-peligro" data-quitar="${i}" aria-label="Quitar ${esc(d?.nombre || o.nombre || "")}">Quitar</button>
-            </div>` : o.equipado ? `<span class="estado ok">Equipado</span>` : ""}
+              ${equipar}
+              ${modo === "dm" ? `<button class="btn btn-chico ${consumible ? "btn-activo" : ""}" data-marcar-consumible="${i}" aria-pressed="${consumible}">Consumible</button>` : ""}
+              <button class="btn btn-chico btn-peligro" data-quitar="${i}" aria-label="Quitar ${esc(nombre)}">Quitar</button>
+            </div>`;
+          return `<li>
+            <div><span><strong>${esc(nombre)}</strong>${(!jugable || (restringido && !consumible)) && o.cantidad > 1 ? ` <span class="cantidad">×${o.cantidad}</span>` : ""}</span>
+              ${consumible ? `<small class="etiqueta-consumible">Consumible</small>` : ""}
+              ${d?.contenido || d?.resumen ? `<small>${esc(d.contenido || d.resumen)}</small>` : ""}${!d ? `<small>${esc(o.descripcion || "Objeto personalizado")}</small>` : ""}</div>
+            ${acciones}
           </li>`;
         }).join("")}
       </ul>
       ${enlaceConvoy ? `<p class="acciones"><a class="btn btn-chico" href="${esc(enlaceConvoy)}">Enviar a un compañero o dejar en el convoy</a></p>` : ""}
-      ${jugable ? `<form id="agregar-objeto" class="formulario agregar">
+      ${restringido ? `<p class="nota">Los objetos nuevos llegan por recompensas, el convoy o tu DM. Los consumibles se gastan con «Usar».</p>` : ""}
+      ${jugable && !restringido ? `<form id="agregar-objeto" class="formulario agregar">
         <label>Añadir objeto
           <select name="id">
             <option value="">— Elige del equipo del SRD —</option>
-            ${[["armas", "Armas"], ["armaduras", "Armaduras"], ["paquetes", "Paquetes"], ["herramientas", "Herramientas"], ["objetos", "Otros"]].map(([g, t]) =>
-              `<optgroup label="${t}">${srd.equipo[g].map(x => `<option value="${x.id}">${esc(x.nombre)}${x.costo ? ` (${esc(x.costo)})` : ""}</option>`).join("")}</optgroup>`).join("")}
+            ${opcionesEquipo(srd)}
           </select></label>
-        <label>…o escribe uno propio <input name="nombre" maxlength="60" placeholder="Ej. Poción de curación"></label>
+        <label>…o escribe uno propio <input name="nombre" maxlength="60" placeholder="Ej. Amuleto de la familia"></label>
+        ${modo === "dm" ? `<label class="opcion"><input type="checkbox" name="consumible"> Consumible (se gasta al usarlo)</label>` : ""}
         <div class="formulario en-linea"><input name="cantidad" type="number" min="1" value="1" aria-label="Cantidad"><button class="btn btn-primario" type="submit">Añadir</button></div>
       </form>` : ""}
     </section>
@@ -181,6 +207,27 @@ export function activarPestanas(raiz) {
       raiz.querySelectorAll("[data-panel]").forEach(p => { p.hidden = p.dataset.panel !== boton.dataset.pestana; });
     };
   });
+}
+
+// Gold: −10 −5 −1 · amount · +1 +5 +10. Free modes can also type the amount; in a campaign the player
+// adds gold with a reason (the form below), which the DM sees.
+function htmlOro(oro, jugable, restringido) {
+  const valor = jugable && !restringido
+    ? `<input type="number" id="oro" min="0" step="1" value="${oro}" inputmode="numeric" aria-label="Oro en PO">`
+    : `<strong>${oro}</strong>`;
+  const boton = (n) => `<button class="btn btn-oro" data-oro="${n}" ${n < 0 && !oro ? "disabled" : ""} aria-label="${n > 0 ? "Sumar" : "Restar"} ${Math.abs(n)} PO">${n > 0 ? "+" : "−"}${Math.abs(n)}</button>`;
+  return `<div class="oro-control ${jugable ? "" : "solo"}">
+      ${jugable ? `<div class="oro-botones">${[-10, -5, -1].map(boton).join("")}</div>` : ""}
+      <div class="oro-valor"><span>Oro</span>${valor}<small>PO</small></div>
+      ${jugable ? `<div class="oro-botones">${[1, 5, 10].map(boton).join("")}</div>` : ""}
+    </div>
+    ${restringido ? `<form id="oro-razon" class="tarjeta oro-razon" hidden>
+      <p><strong id="oro-pendiente"></strong></p>
+      <label>¿De dónde sale? <select name="motivo"><option>Venta</option><option>Recompensa</option><option>Otro</option></select></label>
+      <label>Detalle (opcional) <input name="detalle" maxlength="120" placeholder="Ej. Vendí la daga en la herrería"></label>
+      <p class="nota">Tu DM verá este cambio y su motivo.</p>
+      <div class="acciones"><button class="btn btn-primario" type="submit">Sumar</button><button class="btn" type="button" id="oro-cancelar">Cancelar</button></div>
+    </form>` : ""}`;
 }
 
 function dato(etiqueta, valor, titulo = "") {
@@ -296,8 +343,10 @@ export function descansar(srd, hoja, tipo) {
   return est;
 }
 
-// Wires up the in-play controls. `aplicar(fn, mensaje)` runs fn on the sheet, then saves and re-renders.
-export function activarJuego(raiz, srd, hoja, aplicar) {
+// Wires up the in-play controls. `aplicar(fn, mensaje, motivo)` runs fn on the sheet, then saves and re-renders
+// (`motivo` goes to the campaign history). `alSubirOro(n, motivo)`: a campaign player added gold.
+export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSubirOro = null, alVender = null } = {}) {
+  const restringido = modo === "jugador";
   const r = calcular(srd, hoja);
   const cantidad = () => Math.max(1, Number(raiz.querySelector("#cantidad-pg")?.value) || 1);
   const conEstado = (fn, mensaje) => aplicar((h) => { h.estado = h.estado || {}; fn(h.estado); }, mensaje);
@@ -346,9 +395,121 @@ export function activarJuego(raiz, srd, hoja, aplicar) {
   raiz.querySelector("#descanso-largo")?.addEventListener("click", () =>
     aplicar(h => { h.estado = descansar(srd, h, "largo"); }, "Descanso largo: PG, espacios y usos recuperados."));
 
-  // Inventory
+  // Gold
   raiz.querySelector("#oro")?.addEventListener("change", (ev) =>
     aplicar(h => { h.inventario.oro = Math.max(0, Math.floor(Number(ev.target.value) || 0)); }));
+  const formOro = raiz.querySelector("#oro-razon");
+  let pendiente = 0;
+  raiz.querySelectorAll("[data-oro]").forEach(b => {
+    b.onclick = () => {
+      const n = Number(b.dataset.oro);
+      if (n > 0 && restringido) {
+        pendiente += n;
+        formOro.hidden = false;
+        formOro.querySelector("#oro-pendiente").textContent = `Sumar ${pendiente} PO`;
+        return;
+      }
+      aplicar(h => { h.inventario.oro = Math.max(0, (h.inventario.oro || 0) + n); }, null, n < 0 ? `Gastó ${-n} PO` : "");
+    };
+  });
+  formOro?.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const d = new FormData(formOro);
+    const motivo = `Sumó ${pendiente} PO · ${d.get("motivo")}${d.get("detalle").trim() ? `: ${d.get("detalle").trim()}` : ""}`;
+    const n = pendiente;
+    pendiente = 0;
+    aplicar(h => { h.inventario.oro = (h.inventario.oro || 0) + n; }, `Sumaste ${n} PO`, motivo);
+    alSubirOro?.(n, motivo);
+  });
+  raiz.querySelector("#oro-cancelar")?.addEventListener("click", () => { pendiente = 0; formOro.hidden = true; });
+
+  // Inventory
+  raiz.querySelectorAll("[data-usar]").forEach(b => {
+    b.onclick = () => {
+      const o = hoja.inventario.objetos[Number(b.dataset.usar)];
+      const nombre = nombreDeObjeto(srd, o);
+      aplicar(h => {
+        const x = h.inventario.objetos[Number(b.dataset.usar)];
+        x.cantidad = Math.max(0, x.cantidad - 1);
+        if (!x.cantidad) h.inventario.objetos.splice(Number(b.dataset.usar), 1);
+      }, `Usaste ${nombre}`, `Usó ${nombre}`);
+    };
+  });
+  raiz.querySelectorAll("[data-marcar-consumible]").forEach(b => {
+    b.onclick = () => aplicar(h => {
+      const o = h.inventario.objetos[Number(b.dataset.marcarConsumible)];
+      o.consumible = !esConsumible(srd, o);
+    });
+  });
+  // Campaign player: selling asks the DM for an offer (the item stays until the player accepts it).
+  raiz.querySelectorAll("[data-vender]").forEach(b => {
+    b.onclick = () => {
+      const i = Number(b.dataset.vender);
+      const o = hoja.inventario.objetos[i];
+      const panel = raiz.querySelector(`[data-panel-quitar="${i}"]`);
+      if (!panel.hidden && panel.dataset.tipo === "vender") { panel.hidden = true; return; }
+      panel.hidden = false;
+      panel.dataset.tipo = "vender";
+      panel.innerHTML = `<form class="formulario">
+        ${o.cantidad > 1 ? `<label>¿Cuántos? <input name="cantidad" type="number" min="1" max="${o.cantidad}" value="${o.cantidad}" class="cantidad-corta"></label>` : ""}
+        <input name="nota" maxlength="200" placeholder="Nota para el DM (opcional), ej. en la herrería de Bryn" aria-label="Nota">
+        <div class="acciones">
+          <button class="btn btn-chico btn-primario" type="submit">Pedir oferta al DM</button>
+          <button class="btn btn-chico" type="button" data-cerrar>Cancelar</button>
+        </div>
+        <p class="nota">El DM te dirá cuánto te dan. El objeto sigue siendo tuyo hasta que aceptes.</p>
+      </form>`;
+      panel.querySelector("[data-cerrar]").onclick = () => { panel.hidden = true; };
+      panel.querySelector("form").onsubmit = async (ev) => {
+        ev.preventDefault();
+        const d = new FormData(ev.target);
+        const n = Math.max(1, Math.min(o.cantidad, Number(d.get("cantidad")) || 1));
+        const boton = ev.target.querySelector("button[type=submit]");
+        boton.disabled = true;
+        try {
+          await alVender({ id: o.id, nombre: nombreDeObjeto(srd, o), ...(o.descripcion ? { descripcion: o.descripcion } : {}),
+            ...(o.consumible !== undefined ? { consumible: o.consumible } : {}), cantidad: n }, d.get("nota").trim());
+        } finally { boton.disabled = false; }
+      };
+    };
+  });
+
+  // Campaign player: removing asks why (it goes to the history the DM sees).
+  raiz.querySelectorAll("[data-quitar-motivo]").forEach(b => {
+    b.onclick = () => {
+      const i = Number(b.dataset.quitarMotivo);
+      const o = hoja.inventario.objetos[i];
+      const panel = raiz.querySelector(`[data-panel-quitar="${i}"]`);
+      if (!panel.hidden && panel.dataset.tipo === "quitar") { panel.hidden = true; return; }
+      panel.hidden = false;
+      panel.dataset.tipo = "quitar";
+      panel.innerHTML = `<form class="formulario">
+        <div class="formulario en-linea">
+          <select name="motivo" aria-label="Motivo"><option>Se rompió</option><option>Se perdió</option><option>Otro</option></select>
+          ${o.cantidad > 1 ? `<input name="cantidad" type="number" min="1" max="${o.cantidad}" value="1" class="cantidad-corta" aria-label="Cantidad">` : ""}
+        </div>
+        <input name="detalle" maxlength="120" placeholder="Detalle (opcional)" aria-label="Detalle">
+        <div class="acciones">
+          <button class="btn btn-chico btn-peligro" type="submit">Quitar</button>
+          <button class="btn btn-chico" type="button" data-cerrar>Cancelar</button>
+        </div>
+        <p class="nota">¿Se lo das a alguien o lo dejas para el grupo? Usa el convoy, así le llega.</p>
+      </form>`;
+      panel.querySelector("[data-cerrar]").onclick = () => { panel.hidden = true; };
+      panel.querySelector("form").onsubmit = (ev) => {
+        ev.preventDefault();
+        const d = new FormData(ev.target);
+        const n = Math.max(1, Math.min(o.cantidad, Number(d.get("cantidad")) || 1));
+        const nombre = nombreDeObjeto(srd, o);
+        const motivo = `Quitó ${nombre}${n > 1 ? ` ×${n}` : ""} · ${d.get("motivo")}${d.get("detalle").trim() ? `: ${d.get("detalle").trim()}` : ""}`;
+        aplicar(h => {
+          const x = h.inventario.objetos[i];
+          x.cantidad -= n;
+          if (x.cantidad <= 0) h.inventario.objetos.splice(i, 1);
+        }, "Objeto quitado", motivo);
+      };
+    };
+  });
   raiz.querySelectorAll("[data-cantidad]").forEach(b => {
     b.onclick = () => aplicar(h => {
       const o = h.inventario.objetos[Number(b.dataset.cantidad)];
@@ -388,7 +549,7 @@ export function activarJuego(raiz, srd, hoja, aplicar) {
         const ya = h.inventario.objetos.find(o => o.id === id);
         if (ya) ya.cantidad += n; else h.inventario.objetos.push({ id, cantidad: n, equipado: false });
       } else {
-        h.inventario.objetos.push({ id: `propio_${Date.now().toString(36)}`, nombre, cantidad: n, equipado: false });
+        h.inventario.objetos.push({ id: `propio_${Date.now().toString(36)}`, nombre, cantidad: n, equipado: false, ...(d.get("consumible") ? { consumible: true } : {}) });
       }
     }, "Objeto añadido");
   });
@@ -400,7 +561,9 @@ export function pestanaActiva(raiz) {
 
 // Mounts a playable sheet in `contenedor`: re-renders on every change and saves with a short delay.
 // `guardar(hoja, antes)` receives the sheet and the last saved version (needed for the campaign history).
-export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}, { alElegirNivel = null, enlaceConvoy = "" } = {}) {
+// `guardar(hoja, antes, motivo)`: `motivo` sums up the reasons given since the last save (for the campaign history).
+export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}, { alElegirNivel = null, enlaceConvoy = "", modo = "personal", alSubirOro = null, alVender = null, enVenta = null } = {}) {
+  let motivos = [];
   let pestana = "estadisticas";
   let temporizador = null;
   let guardada = structuredClone(hoja);
@@ -424,7 +587,7 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
       });
       return;
     }
-    contenedor.innerHTML = htmlAvisoSubida(srd, hoja) + htmlHoja(srd, hoja, { jugable: true, pestana, enlaceConvoy });
+    contenedor.innerHTML = htmlAvisoSubida(srd, hoja) + htmlHoja(srd, hoja, { jugable: true, pestana, enlaceConvoy, modo, enVenta: alVender ? enVenta || new Set() : null });
     contenedor.querySelector("[data-abrir-subida]")?.addEventListener("click", (ev) => {
       subida = { n: Number(ev.currentTarget.dataset.abrirSubida), valores: {} };
       dibujar();
@@ -432,10 +595,11 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
     });
     activarPestanas(contenedor);
     contenedor.querySelectorAll("[data-pestana]").forEach(b => b.addEventListener("click", () => { pestana = b.dataset.pestana; }));
-    activarJuego(contenedor, srd, hoja, aplicar);
+    activarJuego(contenedor, srd, hoja, aplicar, { modo, alSubirOro, alVender });
   };
-  const aplicar = (fn, mensaje) => {
+  const aplicar = (fn, mensaje, motivo = "") => {
     fn(hoja);
+    if (motivo) motivos.push(motivo);
     dibujar();
     if (mensaje) avisar(mensaje);
     if (!temporizador) enCurso++;
@@ -443,9 +607,11 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
     temporizador = setTimeout(() => {
       temporizador = null;
       const copia = structuredClone(hoja);
+      const motivo = motivos.join("; ");
+      motivos = [];
       guardando = guardando.then(async () => {
         try {
-          const res = await guardar(copia, guardada);
+          const res = await guardar(copia, guardada, motivo);
           guardada = res ? structuredClone(res) : copia;
           // If the stored sheet brought in changes made elsewhere and nothing new was clicked meanwhile, show them.
           if (res && firmaDe(hoja) === firmaDe(copia) && firmaDe(res) !== firmaDe(copia)) {

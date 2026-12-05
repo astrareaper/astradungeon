@@ -7,7 +7,7 @@ import {
 import { hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl } from "../personajes.js";
 import { cargarSrd } from "../srd.js";
 import { calcular, conSigno, CARS } from "../reglas.js";
-import { montarHojaJugable } from "./hoja.js";
+import { montarHojaJugable, descansar } from "./hoja.js";
 import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js";
 import { db, doc, collection } from "../firebase.js";
 import { escuchar, refrescarVista } from "../vivo.js";
@@ -119,7 +119,11 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
           enlace: (h) => `#/dm/c/${id}/h/${h.id}`,
           acciones: (h, r) => `<div class="acciones"><button class="btn btn-chico" data-subir="${esc(h.id)}" ${r.nivel >= 20 ? "disabled" : ""}>Subir nivel</button></div>`
         })}
-        ${activas.length ? `<div class="acciones"><button id="subir-grupo" class="btn btn-primario">Subir de nivel a todo el grupo (hito)</button></div>
+        ${activas.length ? `<div class="acciones">
+          <button class="btn" data-descanso-grupo="corto">Descanso corto para todos</button>
+          <button class="btn" data-descanso-grupo="largo">Descanso largo para todos</button>
+        </div>
+        <div class="acciones"><button id="subir-grupo" class="btn btn-primario">Subir de nivel a todo el grupo (hito)</button></div>
         <p class="nota">Antes de subir de nivel se guarda un punto de control automático, y cada jugador recibe un aviso para elegir sus mejoras.</p>` : ""}
         ${hojas.some(h => h.status === "pendiente") ? `<p class="nota">Hay personajes esperando tu revisión en Jugadores.</p>` : ""}
       </section>
@@ -280,6 +284,23 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
         texto: "Abre tu hoja para elegir tus mejoras.", para: [h.ownerUid], enlace: `#/jugador/c/${id}/h/${h.id}` }).catch(e => console.warn(e));
     }
   };
+  // Rests are given by the DM to the whole party (players don't have the rest buttons in a campaign).
+  vista.querySelectorAll("[data-descanso-grupo]").forEach(b => {
+    b.onclick = () => {
+      const tipo = b.dataset.descansoGrupo;
+      const nombre = tipo === "largo" ? "Descanso largo" : "Descanso corto";
+      if (!confirm(`¿${nombre} para ${activas.length} personaje(s)?`)) return;
+      conCarga(b, async () => {
+        for (const h of activas) {
+          await guardarHojaCampana(id, h.id, { ...h.sheet, estado: descansar(srd, h.sheet, tipo) }, h.sheet, { rol: "dm", tipo: "edit", motivo: `${nombre} del grupo` });
+        }
+        await enviarAviso(id, { tipo: "descanso", titulo: `${nombre} para el grupo`,
+          texto: tipo === "largo" ? "Recuperaron PG, espacios de conjuro y usos." : "Recuperaron sus usos de descanso corto." }).catch(e => console.warn(e));
+        toast(`${nombre} para el grupo`);
+        estado.render();
+      });
+    };
+  });
   vista.querySelector("#subir-grupo")?.addEventListener("click", (ev) => {
     if (!confirm(`¿Subir de nivel a ${activas.length} personaje(s)?`)) return;
     conCarga(ev.currentTarget, async () => { await subirNivel(activas.filter(h => (h.sheet.identidad.nivel || 1) < 20)); toast("¡El grupo subió de nivel!"); estado.render(); });
@@ -415,7 +436,7 @@ export async function vistaHojaDM(vista, cid, sid) {
     ${htmlBarra(pestanasDM(cid, sinLeer(avisos).length, pendientes.length), pendiente ? "jugadores" : "grupo")}`;
   vigilarAvisos(vista, cid, true);
   vigilarConvoy(vista, cid, true);
-  const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, async (hoja) => { await guardarDM(hoja, "edit"); return guardada; }, toast);
+  const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, async (hoja, _antes, motivo) => { await guardarDM(hoja, "edit", motivo); return guardada; }, toast, { modo: "dm" });
 
   const solicitudId = `pj_${sid}`;
   vista.querySelector("#aprobar")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {

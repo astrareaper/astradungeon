@@ -470,3 +470,45 @@ input.cantidad-corta { width: 4.2rem; flex: 0 0 4.2rem !important; text-align: c
 .inventario-pj > summary { cursor: pointer; }
 .inventario-pj > summary small { color: var(--tenue); }
 .avisos-lista .acciones { margin-top: 0; }
+
+/* ---------- Top bar: home + profile menu ---------- */
+.btn-inicio { display: inline-flex; align-items: center; gap: .35rem; text-decoration: none; }
+.btn-inicio svg { width: 18px; height: 18px; }
+.btn-inicio path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.menu-perfil { position: relative; }
+.menu-perfil > summary { list-style: none; display: flex; align-items: center; gap: .45rem; cursor: pointer; padding: .25rem .5rem;
+  border: 1px solid var(--borde); border-radius: 999px; min-height: 36px; }
+.menu-perfil > summary::-webkit-details-marker { display: none; }
+.menu-perfil > summary::after { content: "▾"; color: var(--tenue); font-size: .75rem; }
+.menu-perfil[open] > summary { border-color: var(--acento-oscuro); }
+.usuario-nombre { color: var(--suave); font-size: .88rem; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-perfil-lista { position: absolute; right: 0; top: calc(100% + .4rem); z-index: 30; display: grid; gap: .5rem; min-width: 220px;
+  padding: .8rem; background: var(--panel); border: 1px solid var(--borde-fuerte); border-radius: 12px; box-shadow: var(--sombra); }
+.menu-perfil-lista small { color: var(--tenue); overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 400px) { .usuario-nombre { display: none; } .btn-inicio span { display: none; } }
+
+/* ---------- Gold ---------- */
+:root { --oro: #e8c36a; --oro-fondo: rgba(232, 195, 106, .1); --oro-borde: rgba(232, 195, 106, .4); }
+.oro-control { display: flex; align-items: center; justify-content: center; gap: .5rem; flex-wrap: wrap; margin: .4rem 0 1rem; }
+.oro-botones { display: flex; gap: .3rem; }
+.btn-oro { min-width: 44px; min-height: 40px; padding: .3rem .4rem; color: var(--oro); border-color: var(--oro-borde); background: transparent; font-weight: 700; }
+.btn-oro:hover { border-color: var(--oro); background: var(--oro-fondo); }
+.oro-valor { display: grid; justify-items: center; min-width: 6.5rem; padding: .4rem .8rem; border-radius: 12px;
+  background: var(--oro-fondo); border: 1px solid var(--oro-borde); }
+.oro-valor span, .oro-valor small { font-size: .7rem; color: var(--tenue); text-transform: uppercase; letter-spacing: .06em; }
+.oro-valor strong, .oro-valor input { font: 700 1.7rem/1.1 var(--fuente-encabezado); color: var(--oro); }
+.oro-valor input { width: 6rem; text-align: center; padding: 0; background: transparent; border: 0; border-bottom: 1px dashed var(--oro-borde); border-radius: 0; }
+.oro-valor input::-webkit-inner-spin-button { display: none; }
+.oro-control.solo { justify-content: flex-start; }
+@media (max-width: 430px) { .oro-control .oro-valor { order: -1; flex-basis: 100%; } }
+.oro-razon { margin: 0 0 1rem; }
+.convoy-oro { background: var(--oro-fondo); border-color: var(--oro-borde); }
+.convoy-oro strong { color: var(--oro); }
+.etiqueta-consumible { color: var(--ok) !important; font-size: .72rem; font-weight: 600; }
+.panel-quitar { flex-basis: 100%; }
+details.recompensa > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+details.recompensa > summary::-webkit-details-marker { display: none; }
+details.recompensa > summary h2 { margin: 0; }
+details.recompensa > summary::after { content: "Abrir ▾"; color: var(--acento); font-size: .85rem; }
+details.recompensa[open] > summary::after { content: "Cerrar ▴"; }
+details.recompensa[open] > summary { margin-bottom: .8rem; }

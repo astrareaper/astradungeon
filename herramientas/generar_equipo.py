@@ -87,32 +87,117 @@ paquetes = [
 ]
 for p in paquetes: p["tipo"] = "paquete"
 
-# Other items that appear in starting equipment
+# Spellcasting focuses (price varies with the form)
 otros = [
- ("simbolo_sagrado","Símbolo sagrado","Holy Symbol","foco"), ("foco_druidico","Foco druídico","Druidic Focus","foco"),
- ("foco_arcano","Foco arcano","Arcane Focus","foco"), ("libro_de_conjuros","Libro de conjuros","Spellbook","foco"),
- ("flechas","Flechas","Arrows","municion"), ("carcaj","Carcaj","Quiver","equipo"), ("tunica","Túnica","Robe","ropa"),
- ("libro","Libro","Book","equipo"), ("pergamino","Pergamino (hoja)","Parchment","equipo"), ("palanca","Palanca","Crowbar","equipo"),
- ("bolsa","Bolsa","Pouch","equipo"), ("ropa_de_viaje","Ropa de viaje","Traveler’s Clothes","ropa"),
- ("botiquin","Botiquín de sanador","Healer’s Kit","equipo"),
+ ("simbolo_sagrado","Símbolo sagrado","Holy Symbol","foco","5 PO"), ("foco_druidico","Foco druídico","Druidic Focus","foco","1 PO"),
+ ("foco_arcano","Foco arcano","Arcane Focus","foco","10 PO"), ("libro_de_conjuros","Libro de conjuros","Spellbook","foco","50 PO"),
 ]
-objetos = [{"id": i, "nombre": n, "en": e, "tipo": t} for i, n, e, t in otros]
+objetos = [{"id": i, "nombre": n, "en": e, "tipo": t, "costo": c} for i, n, e, t, c in otros]
+
+# Adventuring gear (SRD 5.2.1 "Adventuring Gear" and "Ammunition"), Spanish names and our own short summaries.
+# id, nombre, en, costo, peso (lb), consumible, resumen. Ammunition is counted one by one: `lote` = how many the price buys.
+G = [
+ ("acido","Ácido (vial)","Acid","25 PO",1,True,"Sustituye un ataque: lánzalo a 20 pies; salvación de Destreza o 2d6 de daño de ácido."),
+ ("fuego_de_alquimista","Fuego de alquimista (frasco)","Alchemist’s Fire","50 PO",1,True,"Sustituye un ataque: lánzalo a 20 pies; salvación de Destreza o 1d4 de fuego y empieza a arder."),
+ ("antitoxina","Antitoxina (vial)","Antitoxin","50 PO",0,True,"Acción adicional: ventaja en salvaciones contra el estado Envenenado durante 1 hora."),
+ ("mochila","Mochila","Backpack","2 PO",5,False,"Lleva hasta 30 libras. También sirve de alforja."),
+ ("cojinetes_de_bolas","Cojinetes de bolas","Ball Bearings","1 PO",2,False,"Cubren un cuadrado de 10 pies; quien entra hace salvación de Destreza CD 10 o cae Derribado."),
+ ("barril","Barril","Barrel","2 PO",70,False,"Contiene hasta 40 galones de líquido o 4 pies cúbicos de mercancía."),
+ ("cesta","Cesta","Basket","4 PP",2,False,"Lleva hasta 40 libras."),
+ ("saco_de_dormir","Saco de dormir","Bedroll","1 PO",7,False,"Dentro de él superas automáticamente las salvaciones contra frío extremo."),
+ ("campana","Campana","Bell","1 PO",0,False,"Se oye hasta a 60 pies."),
+ ("manta","Manta","Blanket","5 PP",3,False,"Envuelto en ella tienes ventaja en salvaciones contra frío extremo."),
+ ("polipasto","Polipasto","Block and Tackle","1 PO",5,False,"Te deja alzar hasta cuatro veces el peso que levantas normalmente."),
+ ("libro","Libro","Book","25 PO",5,False,"Si es de no ficción y exacto, +5 a pruebas de Inteligencia sobre su tema."),
+ ("botella_de_cristal","Botella de cristal","Bottle, Glass","2 PO",2,False,"Contiene hasta pinta y media."),
+ ("cubo","Cubo","Bucket","5 PC",2,False,"Contiene medio pie cúbico."),
+ ("abrojos","Abrojos","Caltrops","1 PO",2,False,"Cubren un cuadrado de 5 pies; salvación de Destreza CD 15 o 1 de daño perforante y velocidad 0."),
+ ("vela","Vela","Candle","1 PC",0,True,"Luz brillante en 5 pies y tenue 5 pies más durante 1 hora."),
+ ("estuche_de_virotes","Estuche de virotes","Case, Crossbow Bolt","1 PO",1,False,"Guarda hasta 20 virotes."),
+ ("estuche_para_mapas","Estuche para mapas o pergaminos","Case, Map or Scroll","1 PO",1,False,"Guarda hasta 10 hojas de papel o 5 de pergamino."),
+ ("cadena","Cadena","Chain","5 PO",10,False,"Puede atar a una criatura agarrada o incapacitada (Atletismo CD 13); romperla pide Fuerza CD 20."),
+ ("cofre","Cofre","Chest","5 PO",25,False,"Contiene hasta 12 pies cúbicos."),
+ ("equipo_de_escalada","Equipo de escalada","Climber’s Kit","25 PO",12,False,"Te anclas: no caes más de 25 pies desde el punto de anclaje."),
+ ("ropa_fina","Ropa fina","Clothes, Fine","15 PO",6,False,"Telas caras; algunos lugares solo admiten a quien la lleva."),
+ ("ropa_de_viaje","Ropa de viaje","Clothes, Traveler’s","2 PO",4,False,"Ropa resistente para viajar."),
+ ("bolsa_de_componentes","Bolsa de componentes","Component Pouch","25 PO",2,False,"Guarda los componentes materiales gratuitos de tus conjuros."),
+ ("disfraz","Disfraz","Costume","5 PO",4,False,"Ventaja en pruebas para hacerte pasar por quien representa."),
+ ("palanca","Palanca","Crowbar","2 PO",5,False,"Ventaja en pruebas de Fuerza donde sirva hacer palanca."),
+ ("frasco","Frasco","Flask","2 PC",1,False,"Contiene hasta 1 pinta."),
+ ("garfio","Garfio","Grappling Hook","2 PO",4,False,"Lánzalo hasta 50 pies (Acrobacias CD 13); con una cuerda puedes trepar."),
+ ("botiquin","Botiquín de sanador","Healer’s Kit","5 PO",3,False,"Diez usos: estabiliza a una criatura a 0 PG sin tirar Medicina."),
+ ("agua_bendita","Agua bendita (frasco)","Holy Water","25 PO",1,True,"Sustituye un ataque: a 20 pies; salvación de Destreza o 2d8 radiante a infernales y muertos vivientes."),
+ ("trampa_de_caza","Trampa de caza","Hunting Trap","5 PO",25,False,"Salvación de Destreza CD 13 o 1d4 perforante y queda atrapado; liberarse pide Atletismo CD 13."),
+ ("tinta","Tinta (frasco)","Ink","10 PO",0,False,"Alcanza para unas 500 páginas."),
+ ("pluma","Pluma","Ink Pen","2 PC",0,False,"Para escribir o dibujar con tinta."),
+ ("jarra","Jarra","Jug","2 PC",4,False,"Contiene hasta 1 galón."),
+ ("escalera","Escalera de mano","Ladder","1 PP",25,False,"Mide 10 pies."),
+ ("lampara","Lámpara","Lamp","5 PP",1,False,"Quema aceite: luz brillante en 15 pies y tenue 30 pies más."),
+ ("linterna_ojo_de_buey","Linterna de ojo de buey","Lantern, Bullseye","10 PO",2,False,"Quema aceite: luz brillante en un cono de 60 pies y tenue 60 pies más."),
+ ("linterna_sorda","Linterna sorda","Lantern, Hooded","5 PO",2,False,"Quema aceite: luz brillante en 30 pies y tenue 30 más; se puede tapar."),
+ ("candado","Candado","Lock","10 PO",1,False,"Con llave; sin ella, herramientas de ladrón y CD 15."),
+ ("lupa","Lupa","Magnifying Glass","100 PO",0,False,"Ventaja para tasar o examinar objetos con mucho detalle."),
+ ("grilletes","Grilletes","Manacles","2 PO",6,False,"Atan a una criatura agarrada o incapacitada; desventaja en ataques mientras los lleva."),
+ ("mapa","Mapa","Map","1 PO",0,False,"Si es exacto, +5 a Supervivencia para orientarte en ese lugar."),
+ ("espejo","Espejo","Mirror","5 PO",0.5,False,"Para mirar tras las esquinas o hacer señales con la luz."),
+ ("red","Red","Net","1 PO",3,False,"Sustituye un ataque: a 15 pies; salvación de Destreza o queda Apresado."),
+ ("aceite","Aceite (frasco)","Oil","1 PP",1,True,"Combustible para 6 horas de lámpara, o se lanza o derrama para que arda (5 de fuego)."),
+ ("papel","Papel (hoja)","Paper","2 PP",0,True,"Unas 250 palabras escritas a mano."),
+ ("pergamino","Pergamino (hoja)","Parchment","1 PP",0,True,"Unas 250 palabras escritas a mano."),
+ ("perfume","Perfume (vial)","Perfume","5 PO",0,True,"1 hora de ventaja en Persuasión con humanoides indiferentes a 5 pies."),
+ ("veneno_basico","Veneno básico (vial)","Poison, Basic","100 PO",0,True,"Acción adicional: impregna un arma o 3 municiones; +1d4 de veneno durante 1 minuto."),
+ ("pertiga","Pértiga","Pole","5 PC",7,False,"Mide 10 pies; ventaja en Atletismo para saltar con ella."),
+ ("olla_de_hierro","Olla de hierro","Pot, Iron","2 PO",10,False,"Contiene hasta 1 galón."),
+ ("pocion_de_curacion","Poción de curación","Potion of Healing","50 PO",0.5,True,"Objeto mágico. Acción adicional para beberla o darla: recupera 2d4 + 2 PG."),
+ ("bolsa","Bolsa","Pouch","5 PP",1,False,"Lleva hasta 6 libras."),
+ ("carcaj","Carcaj","Quiver","1 PO",1,False,"Guarda hasta 20 flechas."),
+ ("ariete_portatil","Ariete portátil","Ram, Portable","4 PO",35,False,"+4 a la prueba de Fuerza para derribar puertas; con ayuda, ventaja."),
+ ("raciones","Raciones (1 día)","Rations","5 PP",2,True,"Comida de viaje para un día."),
+ ("tunica","Túnica","Robe","1 PO",4,False,"Prenda ceremonial u oficial; algunos lugares la exigen."),
+ ("cuerda","Cuerda","Rope","1 PO",5,False,"Atar nudos (Juego de manos CD 10) o a una criatura agarrada; romperla pide Fuerza CD 20."),
+ ("saco","Saco","Sack","1 PC",0.5,False,"Lleva hasta 30 libras."),
+ ("pala","Pala","Shovel","2 PO",5,False,"Cava un hoyo de 5 pies por lado en 1 hora."),
+ ("silbato","Silbato","Signal Whistle","5 PC",0,False,"Se oye hasta a 600 pies."),
+ ("pergamino_conjuro_truco","Pergamino de conjuro (truco)","Spell Scroll (Cantrip)","30 PO",0,True,"Objeto mágico: lanza el truco escrito si está en tu lista (CD 13, +5). Se deshace al usarlo."),
+ ("pergamino_conjuro_1","Pergamino de conjuro (nivel 1)","Spell Scroll (Level 1)","50 PO",0,True,"Objeto mágico: lanza el conjuro de nivel 1 escrito si está en tu lista (CD 13, +5). Se deshace al usarlo."),
+ ("clavos_de_hierro","Clavos de hierro (10)","Spikes, Iron","1 PO",5,False,"Para atrancar puertas o atar cuerdas y cadenas."),
+ ("catalejo","Catalejo","Spyglass","1000 PO",1,False,"Amplía al doble lo que miras."),
+ ("cordel","Cordel","String","1 PP",0,False,"10 pies de cordel."),
+ ("tienda_de_campana","Tienda de campaña","Tent","2 PO",20,False,"Para dos criaturas Pequeñas o Medianas."),
+ ("yesquero","Yesquero","Tinderbox","5 PP",1,False,"Enciende velas, lámparas o antorchas con una acción adicional."),
+ ("antorcha","Antorcha","Torch","1 PC",1,True,"1 hora de luz brillante en 20 pies y tenue 20 más; como arma, 1 de fuego."),
+ ("vial","Vial","Vial","1 PO",0,False,"Contiene hasta 4 onzas."),
+ ("odre","Odre","Waterskin","2 PP",5,False,"Lleva agua para el viaje."),
+ # ammunition: one per unit, price for the bundle
+ ("flechas","Flechas","Arrows","1 PO (20)",0.05,True,"Munición de arco. Se guardan en carcaj.",20),
+ ("virotes","Virotes","Bolts","1 PO (20)",0.075,True,"Munición de ballesta. Se guardan en estuche.",20),
+ ("balas_de_honda","Balas de honda","Bullets, Sling","4 PC (20)",0.075,True,"Munición de honda. Se guardan en bolsa.",20),
+ ("balas_de_fuego","Balas de arma de fuego","Bullets, Firearm","3 PO (10)",0.2,True,"Munición de pistola o mosquete. Se guardan en bolsa.",10),
+ ("agujas","Agujas de cerbatana","Needles","1 PO (50)",0.02,True,"Munición de cerbatana. Se guardan en bolsa.",50),
+]
+aventura = []
+for x in G:
+    i, n, e, c, w, cons, res = x[:7]
+    o = {"id": i, "nombre": n, "en": e, "tipo": "municion" if len(x) > 7 else "equipo", "costo": c, "peso": w, "resumen": res}
+    if cons: o["consumible"] = True
+    if len(x) > 7: o["lote"] = x[7]
+    aventura.append(o)
 
 herramientas = [
- {"id": "herramientas_de_ladron", "nombre": "Herramientas de ladrón", "en": "Thieves’ Tools", "grupo": "otras"},
- {"id": "utiles_de_herbolario", "nombre": "Útiles de herbolario", "en": "Herbalism Kit", "grupo": "otras"},
- {"id": "utiles_de_caligrafo", "nombre": "Útiles de calígrafo", "en": "Calligrapher’s Supplies", "grupo": "artesano"},
- {"id": "herramientas_de_herrero", "nombre": "Herramientas de herrero", "en": "Smith’s Tools", "grupo": "artesano"},
- {"id": "herramientas_de_carpintero", "nombre": "Herramientas de carpintero", "en": "Carpenter’s Tools", "grupo": "artesano"},
- {"id": "utiles_de_alquimista", "nombre": "Útiles de alquimista", "en": "Alchemist’s Supplies", "grupo": "artesano"},
- {"id": "utensilios_de_cocinero", "nombre": "Utensilios de cocinero", "en": "Cook’s Utensils", "grupo": "artesano"},
- {"id": "utiles_de_pintor", "nombre": "Útiles de pintor", "en": "Painter’s Supplies", "grupo": "artesano"},
- {"id": "juego_de_dados", "nombre": "Juego de dados", "en": "Dice", "grupo": "juego"},
- {"id": "juego_de_cartas", "nombre": "Baraja de cartas", "en": "Playing Cards", "grupo": "juego"},
- {"id": "laud", "nombre": "Laúd", "en": "Lute", "grupo": "instrumento"},
- {"id": "flauta", "nombre": "Flauta", "en": "Flute", "grupo": "instrumento"},
- {"id": "tambor", "nombre": "Tambor", "en": "Drum", "grupo": "instrumento"},
- {"id": "lira", "nombre": "Lira", "en": "Lyre", "grupo": "instrumento"},
+ {"id": "herramientas_de_ladron", "costo": "25 PO", "nombre": "Herramientas de ladrón", "en": "Thieves’ Tools", "grupo": "otras"},
+ {"id": "utiles_de_herbolario", "costo": "5 PO", "nombre": "Útiles de herbolario", "en": "Herbalism Kit", "grupo": "otras"},
+ {"id": "utiles_de_caligrafo", "costo": "10 PO", "nombre": "Útiles de calígrafo", "en": "Calligrapher’s Supplies", "grupo": "artesano"},
+ {"id": "herramientas_de_herrero", "costo": "20 PO", "nombre": "Herramientas de herrero", "en": "Smith’s Tools", "grupo": "artesano"},
+ {"id": "herramientas_de_carpintero", "costo": "8 PO", "nombre": "Herramientas de carpintero", "en": "Carpenter’s Tools", "grupo": "artesano"},
+ {"id": "utiles_de_alquimista", "costo": "50 PO", "nombre": "Útiles de alquimista", "en": "Alchemist’s Supplies", "grupo": "artesano"},
+ {"id": "utensilios_de_cocinero", "costo": "1 PO", "nombre": "Utensilios de cocinero", "en": "Cook’s Utensils", "grupo": "artesano"},
+ {"id": "utiles_de_pintor", "costo": "10 PO", "nombre": "Útiles de pintor", "en": "Painter’s Supplies", "grupo": "artesano"},
+ {"id": "juego_de_dados", "costo": "1 PP", "nombre": "Juego de dados", "en": "Dice", "grupo": "juego"},
+ {"id": "juego_de_cartas", "costo": "5 PP", "nombre": "Baraja de cartas", "en": "Playing Cards", "grupo": "juego"},
+ {"id": "laud", "costo": "35 PO", "nombre": "Laúd", "en": "Lute", "grupo": "instrumento"},
+ {"id": "flauta", "costo": "2 PO", "nombre": "Flauta", "en": "Flute", "grupo": "instrumento"},
+ {"id": "tambor", "costo": "6 PO", "nombre": "Tambor", "en": "Drum", "grupo": "instrumento"},
+ {"id": "lira", "costo": "30 PO", "nombre": "Lira", "en": "Lyre", "grupo": "instrumento"},
 ]
 for h in herramientas: h["tipo"] = "herramienta"
 
@@ -127,7 +212,20 @@ maestrias = {
  "hostigar": "Vex: si golpeas y causas daño, tienes ventaja en tu siguiente ataque contra ese objetivo antes del final de tu próximo turno."
 }
 
-json.dump({"fuente": "SRD 5.2.1 (CC-BY-4.0)", "armas": armas, "armaduras": armaduras, "paquetes": paquetes,
+# Suggested price in PO as a number (PP = 1/10, PC = 1/100; ammunition per unit). Shown as "precio sugerido",
+# the DM always decides.
+VALOR = {"PO": 1, "PP": 0.1, "PC": 0.01, "PE": 0.5, "PPT": 10}
+def precio(o):
+    c = o.get("costo")
+    if not c: return None
+    n, unidad = c.split()[0], c.split()[1]
+    return round(float(n.replace(",", "")) * VALOR[unidad] / o.get("lote", 1), 4)
+for grupo in (armas, armaduras, paquetes, objetos, herramientas, aventura):
+    for o in grupo:
+        p = precio(o)
+        if p is not None: o["precio"] = p
+
+json.dump({"fuente": "SRD 5.2.1 (CC-BY-4.0)", "armas": armas, "armaduras": armaduras, "paquetes": paquetes, "aventura": aventura,
            "objetos": objetos, "herramientas": herramientas, "maestrias": maestrias},
           open("datos/srd/equipo.json", "w"), ensure_ascii=False, indent=1)
 print(len(armas), "armas,", len(armaduras), "armaduras,", len(paquetes), "paquetes")

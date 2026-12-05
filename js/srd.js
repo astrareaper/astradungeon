@@ -20,8 +20,8 @@ export function indexar({ clases, origenes, conjuros, equipo, reglas, niveles })
   const porId = (lista) => Object.fromEntries(lista.map(x => [x.id, x]));
   if (niveles) clases = { ...clases, clases: clases.clases.map(c => fusionarNiveles(c, niveles.clases[c.id])) };
   const objetos = {};
-  for (const grupo of ["armas", "armaduras", "paquetes", "objetos", "herramientas"]) {
-    for (const o of equipo[grupo]) objetos[o.id] = o;
+  for (const grupo of ["armas", "armaduras", "paquetes", "aventura", "objetos", "herramientas"]) {
+    for (const o of equipo[grupo] || []) objetos[o.id] = o;
   }
   return {
     clases: porId(clases.clases),

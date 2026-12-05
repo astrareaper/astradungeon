@@ -5,7 +5,7 @@ import { calcular } from "../reglas.js";
 import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js";
 import { db, collection } from "../firebase.js";
 import { escuchar } from "../vivo.js";
-import { envios, solicitudes, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js";
+import { envios, solicitudes, tratos, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js";
 
 const ICONOS = {
   hoja: `<path d="M11 5 H25 L31 11 V35 H11 Z M25 5 V11 H31 M16 18 H26 M16 23 H26 M16 28 H22"/>`,
@@ -56,13 +56,13 @@ export function vigilarAvisos(vista, cid, soyDm) {
   }, (l) => l.map(a => [a.id, (a.leidoPor || []).length]));
 }
 
-// Keeps the Convoy tab's counter (things to accept + requests to approve) up to date, and players
+// Keeps the Convoy tab's counter (things to accept, requests to approve, trades to answer) up to date, and players
 // receive automatically what an approved request of theirs sent them.
 export function vigilarConvoy(vista, cid, soyDm) {
   const pintar = async () => {
     try {
-      const [e, s] = await Promise.all([envios(cid), solicitudes(cid)]);
-      const n = pendientesPara(e, s, soyDm).total;
+      const [e, s, t] = await Promise.all([envios(cid), solicitudes(cid), tratos(cid)]);
+      const n = pendientesPara(e, s, soyDm, t).total;
       const el = vista.querySelector('[data-pestana-campana="convoy"] .cuenta-barra');
       if (el) { el.textContent = n || ""; el.hidden = !n; }
     } catch (err) { console.warn(err); }
@@ -72,6 +72,7 @@ export function vigilarConvoy(vista, cid, soyDm) {
   recibir();
   escuchar(collection(db, "campaigns", cid, "envios"), () => { pintar(); recibir(); }, (l) => l.map(x => [x.id, x.estado]));
   escuchar(collection(db, "campaigns", cid, "solicitudes"), pintar, (l) => l.map(x => [x.id, x.estado]));
+  escuchar(collection(db, "campaigns", cid, "tratos"), pintar, (l) => l.map(x => [x.id, x.estado]));
 }
 
 // Request ids this person can approve right now (pending and not their own).
