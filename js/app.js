@@ -1,15 +1,15 @@
 // Entry point: auth state, top bar with the profile switch, and hash routing.
-import { auth, signOut, onAuthStateChanged } from "./firebase.js?v=202612050349";
-import { estado, PERFILES, perfilActivo, tienePerfil, nombreEnPerfil } from "./estado.js?v=202612050349";
-import { leerUsuario, cambiarPerfil } from "./datos.js?v=202612050349";
-import { esc, toast, cargando, mensajeError } from "./ui.js?v=202612050349";
-import { vistaLogin, vistaBienvenida } from "./vistas/inicio.js?v=202612050349";
-import { vistaInicioDM, vistaCampanaDM } from "./vistas/dm.js?v=202612050349";
-import { vistaInicioJugador, vistaUnirse } from "./vistas/jugador.js?v=202612050349";
-import { vistaCreador } from "./vistas/creador.js?v=202612050349";
-import { vistaPersonaje, vistaHojaCampanaJugador } from "./vistas/personajes.js?v=202612050349";
-import { vistaHojaDM, vistaPersonajeDM } from "./vistas/dm.js?v=202612050349";
-import { soltarEscuchas } from "./vivo.js?v=202612050349";
+import { auth, signOut, onAuthStateChanged } from "./firebase.js?v=202612050405";
+import { estado, PERFILES, perfilActivo, tienePerfil, nombreEnPerfil } from "./estado.js?v=202612050405";
+import { leerUsuario, cambiarPerfil } from "./datos.js?v=202612050405";
+import { esc, toast, cargando, mensajeError } from "./ui.js?v=202612050405";
+import { vistaLogin, vistaBienvenida } from "./vistas/inicio.js?v=202612050405";
+import { vistaInicioDM, vistaCampanaDM } from "./vistas/dm.js?v=202612050405";
+import { vistaInicioJugador, vistaUnirse } from "./vistas/jugador.js?v=202612050405";
+import { vistaCreador } from "./vistas/creador.js?v=202612050405";
+import { vistaPersonaje, vistaHojaCampanaJugador } from "./vistas/personajes.js?v=202612050405";
+import { vistaHojaDM, vistaPersonajeDM } from "./vistas/dm.js?v=202612050405";
+import { soltarEscuchas } from "./vivo.js?v=202612050405";
 
 const MARCA = (ruta) => `<a href="${ruta}" class="marca" aria-label="Astra Dungeon, inicio"><img src="img/astra-estrella.png" alt=""><span>Dungeon</span></a>`;
 const vista = document.getElementById("vista");

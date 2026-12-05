@@ -1,4 +1,4 @@
-// Casting spells from the sheet: which slot a spell uses, casting with a higher-level slot ("Potenciar"),
+// Casting spells from the sheet: which slot a spell uses, casting with a higher-level slot ("Lanzar potenciado"),
 // cantrip upgrades by character level, concentration and consumed components. Pure functions (no DOM, no Firestore);
 // the sheet (js/vistas/hoja.js) draws the buttons and saves through `aplicar`.
 
@@ -19,7 +19,7 @@ export function nivelParaLanzar(nivel, espacios, usados, pacto = false) {
   return null;
 }
 
-// Higher slot levels with free slots (for "Potenciar"). Pact casters can't choose (always the pact level).
+// Higher slot levels with free slots (for "Lanzar potenciado"). Pact casters can't choose (always the pact level).
 export function nivelesPotenciar(nivel, espacios, usados, pacto = false) {
   if (pacto) return [];
   const libres = espaciosLibres(espacios, usados);

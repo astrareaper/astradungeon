@@ -41,7 +41,7 @@ Product decisions, user flows, data model and visual identity live in the claude
 - `js/lanzar.js` casting from the sheet (pure): slot used (`nivelParaLanzar`, pact magic), higher-level casting
   (`nivelesPotenciar`, `efectoPotenciado` from the spell's `mejora`), cantrip upgrades (`valorTruco`), consumed components,
   concentration DC. The Conjuros tab shows slots centred by level (not clickable for players; the DM can correct them),
-  and per spell: Lanzar, Potenciar (− Nv +), Como ritual, Gratis (1 per long rest: species/feat/Mystic Arcanum),
+  and per spell: Lanzar, Lanzar potenciado (− Nv +, tooltip: spends a slot of that level), Como ritual, Gratis (1 per long rest: species/feat/Mystic Arcanum),
   "Deshacer" in the notice, Recuperación arcana (wizard). Concentration lives in `estado.concentracion`
   ({id, nombre, nivel, salvacion?}): banner + "Romper" on the main card, save reminder after damage, lost at 0 HP;
   the DM breaks it from the party cards.
