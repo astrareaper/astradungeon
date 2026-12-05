@@ -114,7 +114,8 @@ service cloud.firestore {
           && request.resource.data.ownerUid == me()
           && request.resource.data.status == 'pendiente'
           && isMember(cid);
-        allow read: if signedIn() && (resource.data.ownerUid == me() || isDm(cid));
+        // The owner, the DM and the rest of the party can read the sheets (the party view shows teammates).
+        allow read: if signedIn() && (resource.data.ownerUid == me() || isDm(cid) || isMember(cid));
         // Level-up choices: inside "elecciones" the owner may only touch the per-level picks and the lists they add to
         // (cantrips, prepared spells, spellbook, weapon masteries). Creation choices stay locked.
         function soloEleccionesDeNivel() {
@@ -144,6 +145,20 @@ service cloud.firestore {
             && getAfter(/databases/$(database)/documents/campaigns/$(cid)/sheets/$(sid)).data.lastChangeId == hid
             && (isDm(cid) || get(/databases/$(database)/documents/campaigns/$(cid)/sheets/$(sid)).data.ownerUid == me());
         }
+      }
+
+      // ---------- Notices (the bell in the campaign bar) ----------
+      match /avisos/{aid} {
+        allow read: if signedIn() && (isDm(cid) || isMember(cid));
+        // The DM or a member sends a notice in their own name, already read by themselves.
+        allow create: if signedIn() && (isDm(cid) || isMember(cid))
+          && request.resource.data.deUid == me()
+          && request.resource.data.leidoPor == [me()];
+        // Anyone in the campaign can only add themselves to "leidoPor".
+        allow update: if signedIn() && (isDm(cid) || isMember(cid))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leidoPor'])
+          && request.resource.data.leidoPor.toSet().difference(resource.data.leidoPor.toSet()) == [me()].toSet();
+        allow delete: if signedIn() && isDm(cid);
       }
 
       // ---------- Checkpoints: only the DM ----------

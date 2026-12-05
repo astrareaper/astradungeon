@@ -11,6 +11,8 @@ import { montarHojaJugable } from "./hoja.js";
 import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js";
 import { db, doc, collection } from "../firebase.js";
 import { escuchar, refrescarVista } from "../vivo.js";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js";
+import { htmlBarra, pestanasDM, vigilarAvisos, htmlAvisos, htmlTarjetasGrupo } from "./campana.js";
 
 export async function vistaInicioDM(vista) {
   cargando(vista, "Cargando tus campañas…");
@@ -75,67 +77,62 @@ export async function vistaInicioDM(vista) {
   };
 }
 
-export async function vistaCampanaDM(vista, id) {
+export async function vistaCampanaDM(vista, id, seccion = "grupo") {
   cargando(vista);
-  let c, pendientes, hojas, srd, puntos;
+  let c, pendientes, hojas, srd, puntos, avisos;
   try {
     c = await leerCampana(id);
     if (!c || c.dmUid !== estado.user.uid) {
       vista.innerHTML = `<p class="error">Esta campaña no existe o no eres su DM.</p><a href="#/dm" class="btn">Volver</a>`;
       return;
     }
-    [pendientes, hojas, srd, puntos] = await Promise.all([solicitudesPendientes(id), hojasDeCampana(id), cargarSrd(), puntosDeControl(id)]);
+    [pendientes, hojas, srd, puntos, avisos] = await Promise.all([solicitudesPendientes(id), hojasDeCampana(id), cargarSrd(), puntosDeControl(id), misAvisos(id, true)]);
   } catch (e) {
     vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p><a href="#/dm" class="btn">Volver</a>`;
     return;
   }
 
-  // Live: new requests, players joining or leaving, and every sheet change (HP, AC, level) in the party table.
+  // Live: new requests, players joining or leaving, and every sheet change (HP, AC, level) in the party cards.
   escuchar(doc(db, "campaigns", id), () => refrescarVista(vista), (x) => x && { members: x.members, inviteCode: x.inviteCode, name: x.name, description: x.description });
   escuchar(collection(db, "campaigns", id, "requests"), () => refrescarVista(vista), (l) => l.map(s => [s.id, s.status]));
   escuchar(collection(db, "campaigns", id, "sheets"), () => refrescarVista(vista), (l) => l.map(s => [s.id, s.status, s.sheet]));
+  if (seccion === "avisos") escuchar(collection(db, "campaigns", id, "avisos"), () => refrescarVista(vista), (l) => l.map(a => a.id));
+  else vigilarAvisos(vista, id, true);
 
   const miembros = Object.entries(c.members || {})
     .map(([uid, m]) => ({ uid, ...m }))
     .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
   const enlace = c.inviteCode ? enlaceInvitacion(c.inviteCode) : "";
+  const activas = hojas.filter(h => h.status === "activo");
+  const solicitudesTotal = pendientes.length;
+  const barra = htmlBarra(pestanasDM(id, seccion === "avisos" ? 0 : sinLeer(avisos).length, solicitudesTotal), seccion);
+  const cabecera = `<a href="#/dm" class="migas">← Mis campañas</a>
+    <header class="cabecera-campana"><span class="etiqueta etiqueta-campana">Campaña · DM</span><h1>${esc(c.name)}</h1></header>`;
 
-  vista.innerHTML = `
-    <a href="#/dm" class="migas">← Mis campañas</a>
-    <header class="encabezado">
-      <div>
-        <h1>${esc(c.name)}</h1>
-        <p class="sub">${esc(c.description || "Sin descripción")}</p>
-      </div>
-      <button id="editar" class="btn">Editar</button>
-    </header>
-
-    <section id="form-editar" class="tarjeta" hidden>
-      <form class="formulario">
-        <label>Nombre <input name="nombre" required maxlength="60" value="${esc(c.name)}"></label>
-        <label>Descripción <textarea name="descripcion" rows="3" maxlength="500">${esc(c.description || "")}</textarea></label>
-        <div class="acciones">
-          <button type="submit" class="btn btn-primario">Guardar</button>
-          <button type="button" id="cancelar-edicion" class="btn">Cancelar</button>
-        </div>
-      </form>
-    </section>
-
-    <div class="columnas">
+  const SECCIONES = {
+    grupo: () => `
       <section class="tarjeta">
-        <h2>Invitación</h2>
-        ${c.inviteCode ? `
-          <p class="codigo">${esc(c.inviteCode)}</p>
-          <p class="nota">Comparte el código o el enlace. Cada jugador te enviará una solicitud para unirse.</p>
-          <div class="acciones">
-            <button id="copiar" class="btn btn-primario">Copiar enlace</button>
-            <button id="regenerar" class="btn">Nuevo código</button>
-            <button id="desactivar" class="btn btn-peligro">Desactivar</button>
-          </div>` : `
-          <p class="nota">No hay código activo. Nadie nuevo puede pedir unirse.</p>
-          <button id="regenerar" class="btn btn-primario">Generar código</button>`}
+        <h2>Grupo</h2>
+        ${htmlTarjetasGrupo(srd, activas, {
+          enlace: (h) => `#/dm/c/${id}/h/${h.id}`,
+          acciones: (h, r) => `<div class="acciones"><button class="btn btn-chico" data-subir="${esc(h.id)}" ${r.nivel >= 20 ? "disabled" : ""}>Subir nivel</button></div>`
+        })}
+        ${activas.length ? `<div class="acciones"><button id="subir-grupo" class="btn btn-primario">Subir de nivel a todo el grupo (hito)</button></div>
+        <p class="nota">Antes de subir de nivel se guarda un punto de control automático, y cada jugador recibe un aviso para elegir sus mejoras.</p>` : ""}
+        ${hojas.some(h => h.status === "pendiente") ? `<p class="nota">Hay personajes esperando tu revisión en Jugadores.</p>` : ""}
       </section>
-
+      <section class="tarjeta">
+        <h2>Puntos de control</h2>
+        <p class="nota">Una foto de todas las hojas del grupo. Si algo sale mal, puedes volver a ella.</p>
+        <form id="form-punto" class="formulario en-linea">
+          <input name="nombre" required maxlength="60" placeholder="Ej. Cierre de sesión 12">
+          <button class="btn btn-primario" type="submit">Guardar punto</button>
+        </form>
+        ${puntos.length ? `<ul class="lista">${puntos.slice(0, 20).map(pc => `
+          <li><div><strong>${esc(pc.name)}</strong><small>${esc(fecha(pc.at))} · ${Object.keys(pc.sheets || {}).length} hojas${pc.auto ? " · automático" : ""}</small></div>
+            <button class="btn btn-chico" data-restaurar="${esc(pc.id)}">Restaurar</button></li>`).join("")}</ul>` : ""}
+      </section>`,
+    jugadores: () => `
       <section class="tarjeta">
         <h2>Solicitudes ${pendientes.length ? `<span class="insignia">${pendientes.length}</span>` : ""}</h2>
         ${pendientes.length ? `<ul class="lista">
@@ -152,44 +149,54 @@ export async function vistaCampanaDM(vista, id) {
             </li>`).join("")}
         </ul>` : `<p class="nota">No hay solicitudes pendientes.</p>`}
       </section>
-    </div>
-
-    <section class="tarjeta">
-      <h2>Panel del grupo</h2>
-      ${panelGrupo(srd, id, hojas.filter(h => h.status === "activo"))}
-      ${hojas.some(h => h.status === "activo") ? `<div class="acciones"><button id="subir-grupo" class="btn btn-primario">Subir de nivel a todo el grupo (hito)</button></div>
-      <p class="nota">Antes de subir de nivel se guarda un punto de control automático.</p>` : ""}
-    </section>
-
-    <section class="tarjeta">
-      <h2>Puntos de control</h2>
-      <p class="nota">Una foto de todas las hojas del grupo. Si algo sale mal, puedes volver a ella.</p>
-      <form id="form-punto" class="formulario en-linea">
-        <input name="nombre" required maxlength="60" placeholder="Ej. Cierre de sesión 12">
-        <button class="btn btn-primario" type="submit">Guardar punto</button>
-      </form>
-      ${puntos.length ? `<ul class="lista">${puntos.slice(0, 20).map(pc => `
-        <li><div><strong>${esc(pc.name)}</strong><small>${esc(fecha(pc.at))} · ${Object.keys(pc.sheets || {}).length} hojas${pc.auto ? " · automático" : ""}</small></div>
-          <button class="btn btn-chico" data-restaurar="${esc(pc.id)}">Restaurar</button></li>`).join("")}</ul>` : ""}
-    </section>
-
-    <section class="tarjeta">
-      <h2>Jugadores (${miembros.length})</h2>
-      ${miembros.length ? `<ul class="lista">
-        ${miembros.map(m => `
-          <li data-uid="${esc(m.uid)}">
-            <div><strong>${esc(m.name)}</strong><small>Desde ${esc(fecha(m.joinedAt))}</small></div>
-            <button class="btn btn-peligro quitar">Quitar</button>
-          </li>`).join("")}
-      </ul>` : `<p class="nota">Todavía no hay jugadores. Comparte el código de invitación.</p>`}
-    </section>`;
+      <section class="tarjeta">
+        <h2>Invitación</h2>
+        ${c.inviteCode ? `
+          <p class="codigo">${esc(c.inviteCode)}</p>
+          <p class="nota">Comparte el código o el enlace. Cada jugador te enviará una solicitud para unirse.</p>
+          <div class="acciones">
+            <button id="copiar" class="btn btn-primario">Copiar enlace</button>
+            <button id="regenerar" class="btn">Nuevo código</button>
+            <button id="desactivar" class="btn btn-peligro">Desactivar</button>
+          </div>` : `
+          <p class="nota">No hay código activo. Nadie nuevo puede pedir unirse.</p>
+          <button id="regenerar" class="btn btn-primario">Generar código</button>`}
+      </section>
+      <section class="tarjeta">
+        <h2>Jugadores (${miembros.length})</h2>
+        ${miembros.length ? `<ul class="lista">
+          ${miembros.map(m => `
+            <li data-uid="${esc(m.uid)}">
+              <div><strong>${esc(m.name)}</strong><small>Desde ${esc(fecha(m.joinedAt))}</small></div>
+              <button class="btn btn-peligro quitar">Quitar</button>
+            </li>`).join("")}
+        </ul>` : `<p class="nota">Todavía no hay jugadores. Comparte el código de invitación.</p>`}
+      </section>`,
+    avisos: async () => `
+      <section class="tarjeta">
+        <h2>Mensaje al grupo</h2>
+        <form id="form-aviso" class="formulario">
+          <label>Título <input name="titulo" required maxlength="80" placeholder="Ej. La sesión del sábado empieza a las 6"></label>
+          <label>Detalle (opcional) <textarea name="texto" rows="2" maxlength="500"></textarea></label>
+          <button class="btn btn-primario" type="submit">Enviar a todos</button>
+        </form>
+      </section>
+      <section class="tarjeta"><h2>Avisos</h2>${await htmlAvisos(id, avisos)}</section>`,
+    campana: () => `
+      <section class="tarjeta">
+        <h2>Datos de la campaña</h2>
+        <form id="form-editar" class="formulario">
+          <label>Nombre <input name="nombre" required maxlength="60" value="${esc(c.name)}"></label>
+          <label>Descripción <textarea name="descripcion" rows="3" maxlength="500">${esc(c.description || "")}</textarea></label>
+          <button type="submit" class="btn btn-primario">Guardar</button>
+        </form>
+      </section>`
+  };
+  vista.innerHTML = `${cabecera}<div class="con-barra">${await (SECCIONES[seccion] || SECCIONES.grupo)()}</div>${barra}`;
 
   // Edit name and description
-  const panelEditar = vista.querySelector("#form-editar");
-  vista.querySelector("#editar").onclick = () => { panelEditar.hidden = !panelEditar.hidden; };
-  vista.querySelector("#cancelar-edicion").onclick = () => { panelEditar.hidden = true; };
-  const formEditar = panelEditar.querySelector("form");
-  formEditar.onsubmit = (ev) => {
+  const formEditar = vista.querySelector("#form-editar");
+  formEditar?.addEventListener("submit", (ev) => {
     ev.preventDefault();
     const d = new FormData(formEditar);
     conCarga(formEditar.querySelector("button[type=submit]"), async () => {
@@ -197,7 +204,19 @@ export async function vistaCampanaDM(vista, id) {
       toast("Campaña actualizada");
       estado.render();
     });
-  };
+  });
+
+  // Message to the party
+  const formAviso = vista.querySelector("#form-aviso");
+  formAviso?.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const d = new FormData(formAviso);
+    conCarga(formAviso.querySelector("button"), async () => {
+      await enviarAviso(id, { tipo: "dm", titulo: d.get("titulo").trim(), texto: d.get("texto").trim(), para: "todos" });
+      toast("Aviso enviado al grupo");
+      estado.render();
+    });
+  });
 
   // Invite code
   vista.querySelector("#copiar")?.addEventListener("click", async () => {
@@ -208,14 +227,14 @@ export async function vistaCampanaDM(vista, id) {
       prompt("Copia este enlace:", enlace);
     }
   });
-  vista.querySelector("#regenerar").onclick = (ev) => {
+  vista.querySelector("#regenerar")?.addEventListener("click", (ev) => {
     if (c.inviteCode && !confirm("El código actual dejará de funcionar. ¿Generar uno nuevo?")) return;
     conCarga(ev.currentTarget, async () => {
       await nuevoCodigo(id, c.name, c.inviteCode);
       toast("Nuevo código generado");
       estado.render();
     });
-  };
+  });
   vista.querySelector("#desactivar")?.addEventListener("click", (ev) => {
     if (!confirm("Nadie podrá usar el código para unirse. ¿Desactivarlo?")) return;
     conCarga(ev.currentTarget, async () => {
@@ -228,7 +247,7 @@ export async function vistaCampanaDM(vista, id) {
   // Requests
   vista.querySelectorAll("li[data-id]").forEach(li => {
     const solicitud = pendientes.find(s => s.id === li.dataset.id);
-    if (solicitud.type === "nuevo_personaje") return;
+    if (!solicitud || solicitud.type === "nuevo_personaje") return;
     li.querySelector(".aprobar").onclick = (ev) => conCarga(ev.currentTarget, async () => {
       await responderSolicitud(id, solicitud, true);
       toast(`${solicitud.fromName} se unió a la campaña`);
@@ -242,7 +261,6 @@ export async function vistaCampanaDM(vista, id) {
   });
 
   // Milestone level-up and checkpoints
-  const activas = hojas.filter(h => h.status === "activo");
   const subirNivel = async (lista) => {
     await crearPuntoControl(id, `Antes de subir de nivel (${lista.map(h => h.name).join(", ")})`, activas, true);
     for (const h of lista) {
@@ -253,6 +271,8 @@ export async function vistaCampanaDM(vista, id) {
       hoja.estado = hoja.estado || {};
       hoja.estado.pg = Math.min(despues, (hoja.estado.pg ?? antes) + (despues - antes));
       await guardarHojaCampana(id, h.id, hoja, h.sheet, { rol: "dm", tipo: "levelup", motivo: `Nivel ${hoja.identidad.nivel}` });
+      await enviarAviso(id, { tipo: "nivel", titulo: `¡${h.name} subió a nivel ${hoja.identidad.nivel}!`,
+        texto: "Abre tu hoja para elegir tus mejoras.", para: [h.ownerUid], enlace: `#/jugador/c/${id}/h/${h.id}` }).catch(e => console.warn(e));
     }
   };
   vista.querySelector("#subir-grupo")?.addEventListener("click", (ev) => {
@@ -268,14 +288,14 @@ export async function vistaCampanaDM(vista, id) {
     });
   });
   const formP = vista.querySelector("#form-punto");
-  formP.onsubmit = (ev) => {
+  formP?.addEventListener("submit", (ev) => {
     ev.preventDefault();
     conCarga(formP.querySelector("button"), async () => {
       await crearPuntoControl(id, new FormData(formP).get("nombre").trim(), activas);
       toast("Punto de control guardado");
       estado.render();
     });
-  };
+  });
   vista.querySelectorAll("[data-restaurar]").forEach(b => {
     b.onclick = () => {
       const pc = puntos.find(x => x.id === b.dataset.restaurar);
@@ -306,26 +326,12 @@ export async function vistaCampanaDM(vista, id) {
   });
 }
 
-function panelGrupo(srd, cid, hojas) {
-  if (!hojas.length) return `<p class="nota">Aún no hay personajes aprobados. Cuando un jugador te envíe su personaje, aparecerá en Solicitudes.</p>`;
-  return `<div class="tabla-desplazable"><table class="tabla">
-    <thead><tr><th>Personaje</th><th>Jugador</th><th>PG</th><th>CA</th><th>Perc. pasiva</th><th></th></tr></thead>
-    <tbody>${hojas.map(h => {
-      const r = calcular(srd, h.sheet);
-      const clase = srd.clases[h.sheet.identidad.clase];
-      return `<tr><td><strong>${esc(h.name)}</strong><br><small>${esc(clase.nombre)} ${r.nivel}</small></td>
-        <td>${esc(h.ownerName || "")}</td><td>${h.sheet.estado?.pg ?? r.pgMax} / ${r.pgMax}</td><td>${r.ca}</td><td>${r.percepcionPasiva}</td>
-        <td><div class="acciones"><a class="btn btn-chico" href="#/dm/c/${esc(cid)}/h/${esc(h.id)}">Ver hoja</a>
-          <button class="btn btn-chico" data-subir="${esc(h.id)}" ${r.nivel >= 20 ? "disabled" : ""}>Subir nivel</button></div></td></tr>`;
-    }).join("")}</tbody></table></div>`;
-}
-
 // DM: review a character sheet in their campaign, approve or reject it, and add custom traits.
 export async function vistaHojaDM(vista, cid, sid) {
   cargando(vista);
-  let srd, h, c, historial;
+  let srd, h, c, historial, avisos, pendientes;
   try {
-    [srd, h, c] = await Promise.all([cargarSrd(), leerHojaCampana(cid, sid), leerCampana(cid)]);
+    [srd, h, c, avisos, pendientes] = await Promise.all([cargarSrd(), leerHojaCampana(cid, sid), leerCampana(cid), misAvisos(cid, true), solicitudesPendientes(cid)]);
     if (!h || !c || c.dmUid !== estado.user.uid) throw new Error("No encontramos esta hoja o no eres el DM de la campaña.");
     historial = await historialHoja(cid, sid);
   } catch (e) {
@@ -355,7 +361,7 @@ export async function vistaHojaDM(vista, cid, sid) {
   }
 
   vista.innerHTML = `
-    <a href="#/dm/c/${esc(cid)}" class="migas">← ${esc(c.name)}</a>
+    <a href="#/dm/c/${esc(cid)}" class="migas">← Grupo de ${esc(c.name)}</a>
     ${pendiente ? `<section class="tarjeta destacada">
       <h2>Revisión de personaje</h2>
       <p><strong>${esc(h.ownerName || "Un jugador")}</strong> quiere jugar con este personaje en tu campaña. Revisa la hoja, añade rasgos por su historia si quieres, y apruébalo.</p>
@@ -399,12 +405,17 @@ export async function vistaHojaDM(vista, cid, sid) {
         </div>
         <button class="btn btn-primario" type="submit">Añadir rasgo</button>
       </form>
-    </section>`;
+    </section>
+    <div class="con-barra"></div>
+    ${htmlBarra(pestanasDM(cid, sinLeer(avisos).length, pendientes.length), pendiente ? "jugadores" : "grupo")}`;
+  vigilarAvisos(vista, cid, true);
   const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, async (hoja) => { await guardarDM(hoja, "edit"); return guardada; }, toast);
 
   const solicitudId = `pj_${sid}`;
   vista.querySelector("#aprobar")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {
     await responderPersonaje(cid, { id: solicitudId, sheetId: sid }, true, vista.querySelector("#nota").value);
+    await enviarAviso(cid, { tipo: "personaje", titulo: `${h.name} fue aprobado en ${c.name}`, texto: vista.querySelector("#nota").value,
+      para: [h.ownerUid], enlace: `#/jugador/c/${cid}/h/${sid}` }).catch(e => console.warn(e));
     toast(`${h.name} se unió a ${c.name}`);
     location.hash = `#/dm/c/${cid}`;
   }));
@@ -412,6 +423,8 @@ export async function vistaHojaDM(vista, cid, sid) {
     if (!confirm("¿Rechazar este personaje? El jugador podrá corregirlo y enviarlo de nuevo.")) return;
     conCarga(ev.currentTarget, async () => {
       await responderPersonaje(cid, { id: solicitudId, sheetId: sid }, false, vista.querySelector("#nota").value);
+      await enviarAviso(cid, { tipo: "personaje", titulo: `${h.name} no fue aprobado`, texto: vista.querySelector("#nota").value || "Revisa la hoja y vuelve a enviarla.",
+        para: [h.ownerUid] }).catch(e => console.warn(e));
       toast("Personaje rechazado");
       location.hash = `#/dm/c/${cid}`;
     });

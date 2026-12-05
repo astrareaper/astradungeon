@@ -1,0 +1,85 @@
+// Campaign space: the bar fixed to the bottom of the screen and the shared pieces of its sections
+// (notices list, party cards). Players: Hoja · Grupo · Avisos. DM: Grupo · Jugadores · Avisos · Campaña.
+import { esc, fecha } from "../ui.js";
+import { calcular } from "../reglas.js";
+import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js";
+import { db, collection } from "../firebase.js";
+import { escuchar } from "../vivo.js";
+
+const ICONOS = {
+  hoja: `<path d="M11 5 H25 L31 11 V35 H11 Z M25 5 V11 H31 M16 18 H26 M16 23 H26 M16 28 H22"/>`,
+  grupo: `<path d="M15 19 A5.5 5.5 0 1 1 15.01 19 Z M27.5 20 A4.5 4.5 0 1 1 27.51 20 Z M5 34 C5 27 9 23.5 15 23.5 C21 23.5 25 27 25 34 M25.5 24.5 C26.3 24.2 27 24 27.8 24 C32 24 35 27 35 32"/>`,
+  avisos: `<path d="M20 6 C14 6 11 10 11 16 V23 L8 28 H32 L29 23 V16 C29 10 26 6 20 6 Z M16 31 C16 34 18 35 20 35 C22 35 24 34 24 31"/>`,
+  jugadores: `<path d="M8 12 H32 V30 H8 Z M8 12 L20 22 L32 12"/>`,
+  campana: `<path d="M20 4.5 L29.11 32.5 L5.26 15.2 L34.74 15.2 L10.89 32.5 Z"/>`
+};
+const icono = (n) => `<svg viewBox="0 0 40 40" aria-hidden="true">${ICONOS[n]}</svg>`;
+
+// Bottom bar. `pestanas`: [{ id, texto, icono, href, cuenta }]; `activa`: the id of the current one.
+export function htmlBarra(pestanas, activa) {
+  return `<nav class="barra-campana" aria-label="Secciones de la campaña">${pestanas.map(p => `
+    <a href="${esc(p.href)}" class="${p.id === activa ? "activa" : ""}" ${p.id === activa ? 'aria-current="page"' : ""} data-pestana-campana="${esc(p.id)}">
+      <span class="icono-barra">${icono(p.icono)}<span class="cuenta-barra" ${p.cuenta ? "" : "hidden"}>${p.cuenta || ""}</span></span>
+      <span>${esc(p.texto)}</span>
+    </a>`).join("")}</nav>`;
+}
+
+export function pestanasJugador(cid, sid, noLeidos = 0) {
+  const base = `#/jugador/c/${cid}/h/${sid}`;
+  return [
+    { id: "hoja", texto: "Hoja", icono: "hoja", href: base },
+    { id: "grupo", texto: "Grupo", icono: "grupo", href: `${base}/grupo` },
+    { id: "avisos", texto: "Avisos", icono: "avisos", href: `${base}/avisos`, cuenta: noLeidos }
+  ];
+}
+
+export function pestanasDM(cid, noLeidos = 0, solicitudes = 0) {
+  const base = `#/dm/c/${cid}`;
+  return [
+    { id: "grupo", texto: "Grupo", icono: "grupo", href: base },
+    { id: "jugadores", texto: "Jugadores", icono: "jugadores", href: `${base}/jugadores`, cuenta: solicitudes },
+    { id: "avisos", texto: "Avisos", icono: "avisos", href: `${base}/avisos`, cuenta: noLeidos },
+    { id: "campana", texto: "Campaña", icono: "campana", href: `${base}/campana` }
+  ];
+}
+
+// Keeps the bell's counter up to date while the campaign is open.
+export function vigilarAvisos(vista, cid, soyDm) {
+  escuchar(collection(db, "campaigns", cid, "avisos"), async () => {
+    const n = sinLeer(await misAvisos(cid, soyDm)).length;
+    const el = vista.querySelector('[data-pestana-campana="avisos"] .cuenta-barra');
+    if (el) { el.textContent = n || ""; el.hidden = !n; }
+  }, (l) => l.map(a => [a.id, (a.leidoPor || []).length]));
+}
+
+// Notices section. Marks everything as read once shown.
+export async function htmlAvisos(cid, avisos) {
+  const nuevos = new Set(sinLeer(avisos).map(a => a.id));
+  marcarLeidos(cid, avisos).catch(e => console.warn(e));
+  if (!avisos.length) return `<p class="nota">Aún no hay avisos. Aquí aparecerán las subidas de nivel, los mensajes del DM y, pronto, las recompensas.</p>`;
+  return `<ul class="lista avisos-lista">${avisos.slice(0, 60).map(a => `
+    <li class="${nuevos.has(a.id) ? "nuevo" : ""}">
+      <div><strong>${esc(a.titulo)}</strong>${a.texto ? `<p>${esc(a.texto)}</p>` : ""}
+        <small>${esc(a.deNombre || "")} · ${esc(fecha(a.creado))}</small></div>
+      ${a.enlace ? `<a class="btn btn-chico" href="${esc(a.enlace)}">Abrir</a>` : ""}
+    </li>`).join("")}</ul>`;
+}
+
+// Party cards: one per active sheet. `enlace(h)` gives where a card leads (or null for none).
+export function htmlTarjetasGrupo(srd, hojas, { miUid = null, enlace = () => null, acciones = () => "" } = {}) {
+  if (!hojas.length) return `<p class="nota">Aún no hay personajes aprobados en esta campaña.</p>`;
+  return `<div class="rejilla-personajes">${hojas.map(h => {
+    const r = calcular(srd, h.sheet);
+    const clase = srd.clases[h.sheet.identidad.clase];
+    const pg = h.sheet.estado?.pg ?? r.pgMax;
+    const pct = Math.max(0, Math.min(100, Math.round(100 * pg / r.pgMax)));
+    const href = enlace(h);
+    const cuerpo = `
+      <div class="tarjeta-pj-cabeza"><strong>${esc(h.name)}</strong>${h.ownerUid === miUid ? `<span class="etiqueta etiqueta-tu">Tú</span>` : ""}</div>
+      <small>${esc(clase?.nombre || "")} ${r.nivel}${r.subclase ? ` · ${esc(r.subclase.nombre)}` : ""}</small>
+      <small>${esc(h.ownerName || "")}</small>
+      <progress class="barra-pg ${pct <= 25 ? "critica" : pct <= 50 ? "herida" : ""}" max="${r.pgMax}" value="${Math.max(0, pg)}" aria-label="Puntos de golpe ${pg} de ${r.pgMax}"></progress>
+      <div class="datos-pj"><span>PG <strong>${pg}/${r.pgMax}</strong></span><span>CA <strong>${r.ca}</strong></span><span>Perc. <strong>${r.percepcionPasiva}</strong></span></div>`;
+    return `<div class="tarjeta-pj">${href ? `<a href="${esc(href)}" class="tarjeta-pj-enlace">${cuerpo}</a>` : cuerpo}${acciones(h, r)}</div>`;
+  }).join("")}</div>`;
+}

@@ -399,7 +399,7 @@ export function pestanaActiva(raiz) {
 
 // Mounts a playable sheet in `contenedor`: re-renders on every change and saves with a short delay.
 // `guardar(hoja, antes)` receives the sheet and the last saved version (needed for the campaign history).
-export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}) {
+export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}, { alElegirNivel = null } = {}) {
   let pestana = "estadisticas";
   let temporizador = null;
   let guardada = structuredClone(hoja);
@@ -417,6 +417,7 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
           const n = subida.n;
           subida = null;
           aplicar(h => { h.elecciones = nueva.elecciones; }, `Nivel ${n}: elecciones guardadas.`);
+          alElegirNivel?.(n);
           window.scrollTo(0, 0);
         }
       });

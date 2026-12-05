@@ -22,8 +22,14 @@ Product decisions, user flows, data model and visual identity live in the claude
 ## Files
 - `index.html` shell (`#barra`, `#vista`, `#avisos`, footer with "hecho por astra" + SRD attribution).
 - `css/estilos.css` all styles, Astra palette as CSS variables (no inline styles).
-- `js/app.js` router (`#/jugador`, `#/jugador/crear`, `#/jugador/p/{id}`, `#/jugador/c/{cid}/h/{sid}`, `#/dm`,
-  `#/dm/c/{id}`, `#/dm/c/{cid}/h/{sid}`, `#/unirse/{code}`); calls `soltarEscuchas()` before each render.
+- `js/app.js` router (`#/jugador`, `#/jugador/crear`, `#/jugador/p/{id}`, `#/jugador/c/{cid}/h/{sid}[/grupo|/avisos]`,
+  `#/dm`, `#/dm/c/{id}[/jugadores|/avisos|/campana]`, `#/dm/c/{cid}/h/{sid}`, `#/unirse/{code}`); calls `soltarEscuchas()`
+  before each render.
+- Campaign space: every campaign screen has a bottom bar (`js/vistas/campana.js`: `htmlBarra`, `pestanasJugador`
+  Hoja · Grupo · Avisos, `pestanasDM` Grupo · Jugadores · Avisos · Campaña, party cards, notices list). Player home
+  "Mis personajes" is a card grid with one card per copy (Personal original, Campaña, Esperando al DM, Rechazado) and filters.
+- `js/avisos.js` campaign notices (the bell): `enviarAviso`, `misAvisos`, `sinLeer`, `marcarLeidos`. Sent on DM level-up
+  (to the owner), character approved/rejected, player level-up picks (to "dm"), and DM messages to the party.
 - `js/estado.js` signed-in user, `users/{uid}` doc, profiles (Jugador / DM).
 - `js/ui.js` `esc`, `toast`, `conCarga`, `mensajeError`, `cargando`.
 - `js/datos.js` users, campaigns, invites, join requests. `js/personajes.js` characters, campaign sheets,
@@ -49,7 +55,8 @@ Product decisions, user flows, data model and visual identity live in the claude
 - `characters/{id}`: owner's personal copy `{ownerUid, name, sheet, campaigns:[{campaignId, campaignName, sheetId, mode}]}`.
 - `campaigns/{cid}` `{dmUid, members, memberUids, inviteCode…}`; subcollections `requests` (`join_{uid}`,
   `pj_{sheetId}`), `sheets/{sid}` (campaign copy, `status` pendiente/activo/rechazado), `sheets/{sid}/history`,
-  `checkpoints`. `invites/{code}`. `users/{uid}/myRequests`.
+  `checkpoints`, `avisos` (`{tipo, titulo, texto, para: ["todos"|"dm"|uid…], deUid, deNombre, enlace, creado, leidoPor}`).
+  `invites/{code}`. `users/{uid}/myRequests`. Party members can read every sheet of their campaign (party view).
 - A sheet (`hoja`) stores only choices and state: `identidad`, `caracteristicas`, `elecciones`, `ajustes`
   (DM-forced values), `estado` (HP, slots, uses, inspiration), `inventario`, `rasgosPropios`, `historia`.
   Never store derived values.

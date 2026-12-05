@@ -1,12 +1,14 @@
 // Player: character detail page (sheet + actions: send to campaign, copy, delete).
 import { cargarSrd } from "../srd.js";
-import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana } from "../personajes.js";
-import { misCampanasJugador } from "../datos.js";
+import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana } from "../personajes.js";
+import { misCampanasJugador, leerCampana } from "../datos.js";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js";
+import { htmlBarra, pestanasJugador, vigilarAvisos, htmlAvisos, htmlTarjetasGrupo } from "./campana.js";
 import { montarHojaJugable } from "./hoja.js";
 import { nivelesPendientes } from "../subida.js";
 import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js";
 import { estado } from "../estado.js";
-import { db, doc } from "../firebase.js";
+import { db, doc, collection } from "../firebase.js";
 import { escuchar, refrescarVista } from "../vivo.js";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
@@ -33,11 +35,11 @@ export async function vistaPersonaje(vista, id) {
   const conSubida = enCampanas.filter(c => c.status === "activo" && c.sheet).map(c => ({ ...c, pend: nivelesPendientes(srd, c.sheet) })).filter(c => c.pend.length);
   vista.innerHTML = `
     <a href="#/jugador" class="migas">← Mis personajes</a>
+    <header class="cabecera-campana"><span class="etiqueta etiqueta-personal">Personal</span><span class="sub">Tu original. Envíalo a una campaña, cópialo o edítalo con libertad.</span></header>
     ${conSubida.map(c => `<section class="tarjeta aviso-subida">
       <p><strong>¡Subiste de nivel en ${esc(c.campaignName)}!</strong> Tienes elecciones pendientes del nivel ${c.pend.join(", ")}.</p>
       <a class="btn btn-primario" href="#/jugador/c/${esc(c.campaignId)}/h/${esc(c.sheetId)}">Elegir mejoras</a>
     </section>`).join("")}
-    ${enCampanas.some(c => c.status === "activo") ? `<p class="nota">En una campaña juega con la hoja de esa campaña: ${enCampanas.filter(c => c.status === "activo").map(c => `<a href="#/jugador/c/${esc(c.campaignId)}/h/${esc(c.sheetId)}">${esc(c.campaignName)}</a>`).join(", ")}. Esta es tu copia personal.</p>` : ""}
     <div id="hoja"></div>
     <section class="tarjeta">
       <h2>Campañas</h2>
@@ -85,25 +87,45 @@ export async function vistaPersonaje(vista, id) {
   };
 }
 
-// Player: the official sheet of a character inside a campaign.
-export async function vistaHojaCampanaJugador(vista, cid, sid) {
+// Player: campaign space for one character (bottom bar: Hoja · Grupo · Avisos).
+export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja") {
   cargando(vista);
-  let srd, h;
+  let srd, h, c, avisos;
   try {
-    [srd, h] = await Promise.all([cargarSrd(), leerHojaCampana(cid, sid)]);
-    if (!h) throw new Error("No encontramos esta hoja.");
+    [srd, h, c, avisos] = await Promise.all([cargarSrd(), leerHojaCampana(cid, sid), leerCampana(cid), misAvisos(cid, false)]);
+    if (!h || !c) throw new Error("No encontramos esta hoja.");
   } catch (e) {
     vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p><a href="#/jugador" class="btn">Volver</a>`;
     return;
   }
-  vista.innerHTML = `
-    <a href="#/jugador/p/${esc(h.characterId)}" class="migas">← Copia personal</a>
+  const barra = htmlBarra(pestanasJugador(cid, sid, seccion === "avisos" ? 0 : sinLeer(avisos).length), seccion);
+  const cabecera = `<a href="#/jugador" class="migas">← Mis personajes</a>
+    <header class="cabecera-campana"><span class="etiqueta etiqueta-campana">Campaña</span><h1>${esc(c.name)}</h1></header>`;
+
+  if (seccion === "grupo") {
+    const hojas = (await hojasDeCampana(cid)).filter(x => x.status === "activo");
+    vista.innerHTML = `${cabecera}<section class="con-barra"><h2>Grupo</h2>
+      ${htmlTarjetasGrupo(srd, hojas, { miUid: estado.user.uid, enlace: (x) => x.id === sid ? `#/jugador/c/${cid}/h/${sid}` : null })}</section>${barra}`;
+    escuchar(collection(db, "campaigns", cid, "sheets"), () => refrescarVista(vista), (l) => l.map(x => [x.id, x.status, x.sheet?.estado, x.sheet?.identidad]));
+    vigilarAvisos(vista, cid, false);
+    return;
+  }
+  if (seccion === "avisos") {
+    vista.innerHTML = `${cabecera}<section class="con-barra"><h2>Avisos</h2>${await htmlAvisos(cid, avisos)}</section>${barra}`;
+    escuchar(collection(db, "campaigns", cid, "avisos"), () => refrescarVista(vista), (l) => l.map(a => a.id));
+    return;
+  }
+
+  vista.innerHTML = `${cabecera}
     <p class="nota">Hoja oficial en la campaña. Puedes cambiar tu estado en juego, tu inventario, tu historia y tus elecciones al subir de nivel; tu DM ve cada cambio. Para cambiar otra cosa, pídeselo a tu DM.</p>
-    <div id="hoja"></div>`;
-  const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, (hoja, antes) => guardarHojaCampana(cid, sid, hoja, antes, { rol: "player" }), toast);
+    <div id="hoja" class="con-barra"></div>${barra}`;
+  const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, (hoja, antes) => guardarHojaCampana(cid, sid, hoja, antes, { rol: "player" }), toast, {
+    alElegirNivel: (n) => enviarAviso(cid, { tipo: "nivel", titulo: `${h.name} eligió sus mejoras de nivel ${n}`, para: "dm", enlace: `#/dm/c/${cid}/h/${sid}` }).catch(e => console.warn(e))
+  });
   // Live: changes made by the DM show up right away.
   escuchar(doc(db, "campaigns", cid, "sheets", sid), (nueva) => {
     if (!nueva) return refrescarVista(vista);
     if (jugable.recibir(nueva.sheet)) toast("Tu DM actualizó la hoja");
   }, (x) => x && { sheet: x.sheet, status: x.status });
+  vigilarAvisos(vista, cid, false);
 }

@@ -82,14 +82,14 @@ async function render() {
     if (partes[0] === "dm") {
       if (!(await asegurarPerfil("dm"))) return;
       if (partes[1] === "c" && partes[2] && partes[3] === "h" && partes[4]) return await vistaHojaDM(vista, partes[2], partes[4]);
-      if (partes[1] === "c" && partes[2]) return await vistaCampanaDM(vista, partes[2]);
+      if (partes[1] === "c" && partes[2]) return await vistaCampanaDM(vista, partes[2], partes[3] || "grupo");
       return await vistaInicioDM(vista);
     }
     if (partes[0] === "jugador") {
       if (!(await asegurarPerfil("player"))) return;
       if (partes[1] === "crear") return await vistaCreador(vista);
       if (partes[1] === "p" && partes[2]) return await vistaPersonaje(vista, partes[2]);
-      if (partes[1] === "c" && partes[2] && partes[3] === "h" && partes[4]) return await vistaHojaCampanaJugador(vista, partes[2], partes[4]);
+      if (partes[1] === "c" && partes[2] && partes[3] === "h" && partes[4]) return await vistaHojaCampanaJugador(vista, partes[2], partes[4], partes[5] || "hoja");
       return await vistaInicioJugador(vista);
     }
     // Any other route: go to the active profile's home.

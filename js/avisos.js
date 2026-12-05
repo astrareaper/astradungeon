@@ -1,0 +1,39 @@
+// Campaign notices (the bell in the campaign bar): campaigns/{cid}/avisos/{id}.
+// { tipo, titulo, texto, para: ["todos"] | [uid…] | ["dm"], deUid, deNombre, enlace, creado, leidoPor: [uid…] }
+// Anyone in the campaign can read them; each person only marks their own as read.
+import { db, doc, collection, getDocs, setDoc, updateDoc, serverTimestamp, arrayUnion } from "./firebase.js";
+import { estado, nombreEnPerfil } from "./estado.js";
+import { ms } from "./ui.js";
+
+const yo = () => estado.user.uid;
+
+// Sends a notice. `para`: "todos", "dm" or a list of player uids.
+export async function enviarAviso(cid, { tipo = "general", titulo, texto = "", para = "todos", enlace = "" }) {
+  const ref = doc(collection(db, "campaigns", cid, "avisos"));
+  await setDoc(ref, {
+    tipo, titulo, texto, enlace,
+    para: Array.isArray(para) ? para : [para],
+    deUid: yo(), deNombre: nombreEnPerfil(),
+    creado: serverTimestamp(), leidoPor: [yo()]
+  });
+  return ref.id;
+}
+
+// Notices meant for me in this campaign, newest first. `soyDm` decides whether "dm" notices count.
+export async function misAvisos(cid, soyDm) {
+  const snap = await getDocs(collection(db, "campaigns", cid, "avisos"));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    .filter(a => paraMi(a, soyDm))
+    .sort((a, b) => ms(b.creado) - ms(a.creado));
+}
+
+export function paraMi(a, soyDm) {
+  const para = a.para || ["todos"];
+  return para.includes("todos") || para.includes(yo()) || (soyDm && para.includes("dm"));
+}
+
+export const sinLeer = (avisos) => avisos.filter(a => !(a.leidoPor || []).includes(yo()));
+
+export async function marcarLeidos(cid, avisos) {
+  await Promise.all(sinLeer(avisos).map(a => updateDoc(doc(db, "campaigns", cid, "avisos", a.id), { leidoPor: arrayUnion(yo()) })));
+}
