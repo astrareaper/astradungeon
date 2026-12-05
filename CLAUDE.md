@@ -42,7 +42,11 @@ Product decisions, user flows, data model and visual identity live in the claude
   (`nivelesPotenciar`, `efectoPotenciado` from the spell's `mejora`), cantrip upgrades (`valorTruco`), consumed components,
   concentration DC. The Conjuros tab shows slots centred by level (not clickable for players; the DM can correct them),
   and per spell: Lanzar, Lanzar potenciado (− Nv +, with small static text "Consume un espacio de nivel N" — no hover on mobile), Como ritual, Gratis (1 per long rest: species/feat/Mystic Arcanum),
-  "Deshacer" in the notice, Recuperación arcana (wizard). Concentration lives in `estado.concentracion`
+  "Deshacer" in the notice. Under the slots (`htmlRecursosEspacios`): slot recovery from `RECUPERACIONES` in `js/lanzar.js`
+  (Recuperación arcana — wizard, Recuperación natural — Land druid, own key `recuperacion:<rasgo>`; Astucia mágica — warlock
+  pact slots, all at level 20), and slot trades (bard's Fuente de inspiración, druid's Resurgimiento salvaje and Archidruida;
+  gained slots refill a spent one or go to `estado.espaciosExtra`). Wizard 18/20: "Sin espacio (Maestría)" and
+  "Gratis (distintivo)" on the chosen spells. Concentration lives in `estado.concentracion`
   ({id, nombre, nivel, salvacion?}): banner + "Romper" on the main card, save reminder after damage, lost at 0 HP;
   the DM breaks it from the party cards.
 - `js/equipo.js` equipment slots (pure): `RANURAS` (hands, armor, head, cloak, neck, gloves, bracers, belt, boots, 2 rings,

@@ -154,6 +154,14 @@ with sync_playwright() as p:
     pag.click("[data-pestana=conjuros]"); pag.wait_for_selector("text=Pacto")
     assert "Arcano" in pag.inner_text("#vista"), "Mystic Arcanum missing"
     assert "personaje del dm" in pag.inner_text("#vista").lower()
+    brujo_id = pag.url.split("/")[-1]
+    usados_de = lambda pid: pag.evaluate("(id) => JSON.parse(JSON.stringify(window.__db.get('characters/' + id).sheet.estado?.espaciosUsados || []))", pid)
+    pag.locator("[data-lanzar]:not([disabled])").first.click(); pag.wait_for_timeout(900)
+    antes_pacto = sum(x or 0 for x in usados_de(brujo_id))
+    pag.click("[data-pestana=conjuros]"); pag.click("[data-recuperar-espacios='Astucia mágica']"); pag.wait_for_timeout(900)
+    if antes_pacto != 1 or sum(x or 0 for x in usados_de(brujo_id)) != 0: errores.append(f"Magical Cunning: {antes_pacto} -> {usados_de(brujo_id)}")
+    if not pag.locator("[data-recuperar-espacios='Astucia mágica'][disabled]").count(): errores.append("Magical Cunning still available after using it")
+    paso("warlock: Astucia mágica recovers a spent pact slot, once per long rest")
     paso(f"DM pregenerated Brujo 11 (DM's own character): {cab.splitlines()[0]}")
     pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Mis campañas")
     pag.click("#pregenerar"); pag.wait_for_selector("#form-pregenerado select[name=clase] option[value=mago]", state="attached")
@@ -165,6 +173,28 @@ with sync_playwright() as p:
     if gasto0 == gasto1 or "espacio de nivel" not in gasto1: errores.append(f"upcast cost text: {gasto0} / {gasto1}")
     caja.locator("xpath=../..").screenshot(path="/tmp/ad_potenciado.png")
     paso(f"Lanzar potenciado shows its slot cost: {gasto0} → {gasto1}")
+    mago_id = pag.url.split("/")[-1]
+    pag.locator("[data-lanzar]:not([disabled])").first.click(); pag.wait_for_timeout(900)
+    pag.click("[data-pestana=conjuros]"); pag.click("[data-recuperar-espacios='Recuperación arcana']"); pag.wait_for_selector("#panel-recuperacion input[name=nv]")
+    pag.locator("#panel-recuperacion input[name=nv]").first.check(); pag.click("#panel-recuperacion button[type=submit]"); pag.wait_for_timeout(900)
+    if sum(x or 0 for x in usados_de(mago_id)) != 0: errores.append(f"Arcane Recovery didn't give the slot back: {usados_de(mago_id)}")
+    paso("wizard: Recuperación arcana gives a spent slot back")
+    for clase_, nivel_, botones in [("druida", "20", ["[data-recuperar-espacios='Recuperación natural']", "[data-espacio-a=forma]", "[data-forma-a-espacio]", "[data-archidruida-btn]"]),
+                                    ("bardo", "5", ["[data-espacio-a=inspiracion]"])]:
+        pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Mis campañas")
+        pag.click("#pregenerar"); pag.wait_for_selector(f"#form-pregenerado select[name=clase] option[value={clase_}]", state="attached")
+        pag.select_option("#form-pregenerado select[name=clase]", clase_); pag.select_option("#form-pregenerado select[name=nivel]", nivel_)
+        pag.click("#form-pregenerado button[type=submit]"); pag.wait_for_selector(".hoja-cabecera"); pag.click("[data-pestana=conjuros]")
+        faltan = [b for b in botones if not pag.locator(b).count()]
+        if faltan: errores.append(f"{clase_} {nivel_}: missing {faltan}")
+        if clase_ == "druida":
+            pid = pag.url.split("/")[-1]
+            pag.click("[data-forma-a-espacio]"); pag.wait_for_timeout(900)
+            e = pag.evaluate("(id) => JSON.parse(JSON.stringify(window.__db.get('characters/' + id).sheet.estado))", pid)
+            if (e.get("espaciosExtra") or [0])[0] != 1 or not e.get("usos", {}).get("resurgimiento:espacio"): errores.append(f"Wild Resurgence: {e}")
+            pag.click("[data-pestana=conjuros]"); pag.locator(".recursos-espacios").screenshot(path="/tmp/ad_druida.png")
+    paso("druid 20 and bard 5: slot trades on the Conjuros tab (Wild Resurgence gives a level 1 slot)")
+    pag.goto(URL + f"#/dm/p/{mago_id}"); pag.wait_for_selector(".hoja-cabecera")
     pag.click("[data-pestana=equipo]"); pag.wait_for_selector(".ranura-comp")
     comp_eq = pag.locator(".ranura-comp").all_inner_texts()
     if not any("Sin competencia con armaduras" in t for t in comp_eq): errores.append(f"wizard armor proficiency line: {comp_eq}")

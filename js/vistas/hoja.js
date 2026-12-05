@@ -1,11 +1,11 @@
 // Character sheet rendering (read-only view used by players and DMs).
-import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual } from "../lanzar.js?v=202612051255";
-import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612051255";
-import { calcular, pesoObjeto, conSigno, CARS } from "../reglas.js?v=202612051255";
-import { esc, mensajeError } from "../ui.js?v=202612051255";
-import { firmaDe } from "../vivo.js?v=202612051255";
-import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612051255";
-import { nivelesPendientes } from "../subida.js?v=202612051255";
+import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612051303";
+import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612051303";
+import { calcular, pesoObjeto, conSigno, CARS } from "../reglas.js?v=202612051303";
+import { esc, mensajeError } from "../ui.js?v=202612051303";
+import { firmaDe } from "../vivo.js?v=202612051303";
+import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612051303";
+import { nivelesPendientes } from "../subida.js?v=202612051303";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],
@@ -396,6 +396,12 @@ function htmlConjuros(srd, hoja, r, est, jugable, modo) {
       }
       if (ritual && puedeRitual(c, { preparado: preparados.has(id), enLibro: (cl?.libro || []).includes(id), esMago }))
         partes.push(`<button class="btn btn-chico" data-ritual="${id}" title="Sin gastar espacio; tarda 10 minutos más">Como ritual</button>`);
+      if (maestria.has(id)) partes.push(`<button class="btn btn-chico" data-sin-espacio="${id}" title="Maestría en conjuros: a su nivel más bajo, sin gastar espacio">Sin espacio (Maestría)</button>`);
+      if (distintivo && distintivos.has(id)) {
+        const k = claveRasgo(distintivo);
+        const quedan = (distintivo.usos || 0) - (usos[k] || 0);
+        partes.push(`<button class="btn btn-chico" data-distintivo="${id}" ${quedan > 0 ? "" : "disabled"} title="Conjuros distintivos: a nivel 3 sin gastar espacio; vuelven con un descanso corto">${quedan > 0 ? `Gratis (distintivo · ${quedan})` : "Distintivo: usado"}</button>`);
+      }
       if (gratis) {
         const usado = (usos[gratis] || 0) >= 1;
         partes.push(`<button class="btn btn-chico" data-gratis="${esc(gratis)}" data-conjuro="${id}" ${usado ? "disabled" : ""}>${usado ? "Gratis: usado" : "Gratis (1 por descanso largo)"}</button>`);
@@ -404,10 +410,13 @@ function htmlConjuros(srd, hoja, r, est, jugable, modo) {
     return `<div class="conjuro-item">${tarjetaConjuro(srd, id)}${partes.length ? `<div class="acciones-conjuro">${partes.join("")}</div>` : ""}</div>`;
   };
   const lista = (titulo, ids, ctx) => ids?.length ? `<h3>${esc(titulo)}</h3>${ids.map(id => fila(id, ctx)).join("")}` : "";
-  const recuperacion = cl && esMago ? r.rasgos.find(x => x.nombre === "Recuperación arcana") : null;
-  const claveRec = recuperacion ? claveRasgo(recuperacion) : null;
   const gastados = usados.some((u, i) => u && i < 5);
   const fuente = cl && hoja.identidad.clase === "hechicero" ? r.rasgos.find(x => x.nombre === "Fuente de magia" && x.usos) : null;
+  // wizard 18 (Spell Mastery: always free at its lowest level) and 20 (Signature Spells: 2 free casts per short rest)
+  const porNivel = hoja.elecciones?.porNivel || {};
+  const maestria = new Set(esMago && r.nivel >= 18 ? porNivel[18]?.maestria_conjuros || [] : []);
+  const distintivos = new Set(esMago && r.nivel >= 20 ? porNivel[20]?.conjuros_distintivos || [] : []);
+  const distintivo = distintivos.size ? r.rasgos.find(x => x.nombre === "Conjuros distintivos" && x.usos) : null;
   return `${cl ? `
       <div class="hoja-resumen">
         ${dato("CD de salvación", cl.cd)}
@@ -418,8 +427,7 @@ function htmlConjuros(srd, hoja, r, est, jugable, modo) {
           <small>${cl.pacto ? "Pacto · " : ""}Nivel ${i + 1} · ${espaciosLibres(cl.espacios, usados)[i]} libre${espaciosLibres(cl.espacios, usados)[i] === 1 ? "" : "s"}</small></div>` : "").join("")}
         </div>
         <p class="nota centro">${cl.pacto ? "Magia de pacto: siempre lanzas al nivel de tus espacios; vuelven con un descanso corto." : "Los espacios se gastan al lanzar. Los trucos no gastan espacios."}${modo === "dm" && jugable ? " Como DM puedes tocar un espacio para corregirlo." : ""}</p>` : ""}
-      ${jugable && recuperacion && (usos[claveRec] || 0) < 1 && gastados ? `<div class="acciones centro"><button class="btn" id="recuperacion-arcana">Recuperación arcana</button></div>
-        <div id="panel-recuperacion" class="tarjeta" hidden></div>` : ""}
+      ${jugable ? htmlRecursosEspacios(hoja, r, cl, usados, usos) : ""}
       ${jugable && fuente ? htmlFuenteMagia(cl, r, fuente, usos[claveRasgo(fuente)] || 0, usados, est) : ""}
       ${lista("Trucos", cl.trucos)}
       ${lista("Siempre preparados", cl.siempre, { lanzar: true, ritual: true })}
@@ -432,6 +440,62 @@ function htmlConjuros(srd, hoja, r, est, jugable, modo) {
       <p class="nota">CD ${o.cd} · ataque ${conSigno(o.ataque)} · ${esc(o.nota)}</p>
       ${lista("Trucos", o.trucos)}
       ${o.conjuros.length ? `<h3>Conjuros</h3>${o.conjuros.map(id => fila(id, { lanzar: true, gratis: `gratis:${o.fuente}:${id}` })).join("")}` : ""}`).join("")}`;
+}
+
+// Under the slots: slot recovery (Arcane Recovery, Natural Recovery, Magical Cunning) and slots traded for other resources
+// (bard's Font of Inspiration, druid's Wild Resurgence and Archdruid). Wired in activarJuego.
+export const claveRecuperacion = (def, rasgo) => def.propia ? `recuperacion:${def.rasgo}` : claveRasgo(rasgo);
+function htmlRecursosEspacios(hoja, r, cl, usados, usos) {
+  const partes = [];
+  for (const def of RECUPERACIONES.filter(d => d.clase === hoja.identidad.clase)) {
+    const rasgo = r.rasgos.find(x => x.nombre === def.rasgo);
+    if (!rasgo) continue;
+    const usada = (usos[claveRecuperacion(def, rasgo)] || 0) >= 1;
+    let gastados = 0, detalle = "";
+    if (def.tipo === "pacto") {
+      const i = cl.espacios.findIndex(n => n);
+      gastados = usados[i] || 0;
+      const n = recuperaPacto(cl.espacios[i] || 0, gastados, r.nivel);
+      detalle = n ? `recupera ${n} espacio${n === 1 ? "" : "s"} de pacto` : "";
+    } else {
+      gastados = usados.reduce((t, u, i) => t + (i < def.maxNivel ? u || 0 : 0), 0);
+      detalle = `hasta ${Math.ceil(r.nivel / 2)} niveles de espacios gastados`;
+    }
+    partes.push(`<div class="recurso-espacios">
+      <button class="btn" data-recuperar-espacios="${esc(def.rasgo)}" ${!usada && gastados ? "" : "disabled"}>${esc(def.rasgo)}</button>
+      <small>${usada ? "Ya la usaste: vuelve con un descanso largo." : gastados ? `${esc(def.cuando.charAt(0).toUpperCase() + def.cuando.slice(1))}: ${detalle}. Una vez por descanso largo.` : "No tienes espacios gastados que recuperar."}</small>
+    </div>`);
+  }
+  const libresNv = espaciosLibres(cl.espacios, usados).map((n, i) => n ? i + 1 : 0).filter(Boolean);
+  const selEspacio = (id) => `<select data-espacio-de="${id}" aria-label="Espacio a gastar">${libresNv.map(n => `<option value="${n}">Nivel ${n}</option>`).join("")}</select>`;
+  const rasgo = (nombre) => r.rasgos.find(x => x.nombre === nombre);
+  const gastadosDe = (x) => x ? usos[claveRasgo(x)] || 0 : 0;
+  // Bard 5: a slot → one Bardic Inspiration
+  const insp = rasgo("Inspiración de bardo");
+  if (rasgo("Fuente de inspiración") && insp) partes.push(`<div class="recurso-espacios">
+      <span class="fila-recurso">${libresNv.length ? selEspacio("inspiracion") : ""}<button class="btn btn-chico" data-espacio-a="inspiracion" ${libresNv.length && gastadosDe(insp) ? "" : "disabled"}>Gastar espacio: +1 Inspiración de bardo</button></span>
+      <small>Fuente de inspiración. ${gastadosDe(insp) ? "" : "Tienes todos tus usos de Inspiración. "}</small></div>`);
+  // Druid 5: a slot → one Wild Shape (when none are left); once per long rest a Wild Shape → a level 1 slot
+  const forma = rasgo("Forma salvaje");
+  if (rasgo("Resurgimiento salvaje") && forma) {
+    const sinFormas = gastadosDe(forma) >= forma.usos;
+    const usado1 = (usos["resurgimiento:espacio"] || 0) >= 1;
+    partes.push(`<div class="recurso-espacios">
+      <span class="fila-recurso">${libresNv.length ? selEspacio("forma") : ""}<button class="btn btn-chico" data-espacio-a="forma" ${libresNv.length && gastadosDe(forma) ? "" : "disabled"}>Gastar espacio: +1 Forma salvaje</button></span>
+      <span class="fila-recurso"><button class="btn btn-chico" data-forma-a-espacio="1" ${!usado1 && gastadosDe(forma) < forma.usos ? "" : "disabled"}>Gastar Forma salvaje: +1 espacio de nivel 1</button></span>
+      <small>Resurgimiento salvaje. ${sinFormas ? "" : "Lo de gastar un espacio es para cuando no te quedan usos de Forma salvaje. "}${usado1 ? "El espacio de nivel 1 ya lo tomaste: vuelve con un descanso largo." : "El espacio de nivel 1: una vez por descanso largo."}</small></div>`);
+  }
+  // Druid 20: Nature Magician — Wild Shape uses → one slot (2 levels per use), once per long rest
+  if (rasgo("Archidruida") && forma) {
+    const quedan = forma.usos - gastadosDe(forma);
+    const usado = (usos["archidruida:espacio"] || 0) >= 1;
+    const niveles = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(n => usosParaEspacio(n) <= quedan && (cl.espacios[n - 1] || 0) > 0);
+    partes.push(`<div class="recurso-espacios">
+      <span class="fila-recurso"><select data-archidruida aria-label="Espacio a ganar">${niveles.map(n => `<option value="${n}">Nivel ${n} (${usosParaEspacio(n)} uso${usosParaEspacio(n) === 1 ? "" : "s"})</option>`).join("")}</select>
+      <button class="btn btn-chico" data-archidruida-btn ${!usado && niveles.length ? "" : "disabled"}>Mago de la naturaleza</button></span>
+      <small>Convierte usos de Forma salvaje en un espacio (2 niveles por uso). ${usado ? "Ya lo usaste: vuelve con un descanso largo." : "Una vez por descanso largo."}</small></div>`);
+  }
+  return partes.length ? `<div class="recursos-espacios">${partes.join("")}<div id="panel-recuperacion" class="tarjeta" hidden></div></div>` : "";
 }
 
 // Sorcerer's Font of Magic: a slot becomes as many sorcery points as its level; points become a slot (2/3/5/6/7 points
@@ -605,15 +669,16 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
   const cl = r.magia.clase;
   const conjuro = (id) => srd.conjuros[id];
   // Casts `c`: spends a slot of `nivel` (0 = none: cantrip, ritual or free cast), sets concentration and offers "Deshacer".
-  const lanzar = (c, nivel, { ritual = false, gratis = null } = {}) => {
+  const lanzar = (c, nivel, { ritual = false, gratis = null, usoRasgo = null } = {}) => {
     const consume = componenteConsumido(c);
     if (consume && !confirm(`${c.nombre} consume: ${consume}. ¿Lo tienes y lo gastas?`)) return;
     const previa = hoja.estado?.concentracion || null;
     if (c.concentracion && previa && !confirm(`Te concentras en ${previa.nombre}. Si lanzas ${c.nombre}, esa concentración termina. ¿Seguir?`)) return;
-    const como = ritual ? " como ritual" : gratis ? " sin gastar espacio" : nivel ? ` con un espacio de nivel ${nivel}` : "";
+    const como = ritual ? " como ritual" : gratis || usoRasgo || (!nivel && c.nivel) ? " sin gastar espacio" : nivel ? ` con un espacio de nivel ${nivel}` : "";
     conEstado(e => {
       if (nivel) { e.espaciosUsados = e.espaciosUsados || []; e.espaciosUsados[nivel - 1] = (e.espaciosUsados[nivel - 1] || 0) + 1; }
       if (gratis) { e.usos = e.usos || {}; e.usos[gratis] = 1; }
+      if (usoRasgo) { e.usos = e.usos || {}; e.usos[usoRasgo] = (e.usos[usoRasgo] || 0) + 1; }
       if (c.concentracion) e.concentracion = { id: c.id, nombre: c.nombre, nivel: nivel || c.nivel, desde: Date.now() };
     }, null, `Lanzó ${c.nombre}${como}`);
     avisar(`Lanzaste ${c.nombre}${como}${ritual ? " (10 minutos más)" : ""}.`, "ok", {
@@ -621,6 +686,7 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
       alHacer: () => conEstado(e => {
         if (nivel && e.espaciosUsados?.[nivel - 1]) e.espaciosUsados[nivel - 1]--;
         if (gratis && e.usos) e.usos[gratis] = 0;
+        if (usoRasgo && e.usos?.[usoRasgo]) e.usos[usoRasgo]--;
         if (c.concentracion) e.concentracion = previa;
       }, "Lanzamiento deshecho", `Deshizo el lanzamiento de ${c.nombre}`)
     });
@@ -666,38 +732,109 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
     conEstado(e => { e.concentracion = null; }, "Perdiste la concentración", `Falló la salvación y perdió la concentración en ${k.nombre}`);
   });
 
-  // Wizard's Arcane Recovery: recover spent slots up to half the wizard level (rounded up), none of level 6+.
-  raiz.querySelector("#recuperacion-arcana")?.addEventListener("click", () => {
-    const panel = raiz.querySelector("#panel-recuperacion");
-    if (!panel.hidden) { panel.hidden = true; return; }
-    const tope = Math.ceil(r.nivel / 2);
-    const usados = hoja.estado?.espaciosUsados || [];
-    const casillas = [];
-    usados.forEach((u, i) => { for (let k = 0; k < (i < 5 ? u : 0); k++) casillas.push(i + 1); });
-    panel.hidden = false;
-    panel.innerHTML = `<form class="formulario">
-      <p>Elige espacios gastados para recuperar (suma de niveles hasta <strong>${tope}</strong>, ninguno de nivel 6 o más).</p>
-      <div class="casillas">${casillas.map((nv, j) => `<label class="opcion"><input type="checkbox" name="nv" value="${nv}" data-j="${j}"> Nivel ${nv}</label>`).join("")}</div>
-      <p class="nota" id="suma-recuperacion">Suma: 0 / ${tope}</p>
-      <button class="btn btn-primario" type="submit">Recuperar</button>
-    </form>`;
-    const form = panel.querySelector("form");
-    const suma = () => [...form.querySelectorAll("input:checked")].reduce((t, x) => t + Number(x.value), 0);
-    form.addEventListener("change", () => {
-      const t = suma();
-      panel.querySelector("#suma-recuperacion").textContent = `Suma: ${t} / ${tope}`;
-      form.querySelectorAll("input:not(:checked)").forEach(x => { x.disabled = t + Number(x.value) > tope; });
-    });
-    form.onsubmit = (ev) => {
-      ev.preventDefault();
-      const elegidos = [...form.querySelectorAll("input:checked")].map(x => Number(x.value));
-      if (!elegidos.length) return;
-      const rasgo = r.rasgos.find(x => x.nombre === "Recuperación arcana");
+  // Slot recovery: Arcane Recovery (wizard), Natural Recovery (Land druid) — spent slots adding up to half the level,
+  // none of level 6+ — and Magical Cunning (warlock) — pact slots, half the maximum (all at level 20).
+  raiz.querySelectorAll("[data-recuperar-espacios]").forEach(b => {
+    b.onclick = () => {
+      const def = RECUPERACIONES.find(d => d.rasgo === b.dataset.recuperarEspacios);
+      const rasgo = r.rasgos.find(x => x.nombre === def.rasgo);
+      const clave = claveRecuperacion(def, rasgo);
+      const usados = hoja.estado?.espaciosUsados || [];
+      if (def.tipo === "pacto") {
+        const i = cl.espacios.findIndex(n => n);
+        const n = recuperaPacto(cl.espacios[i], usados[i] || 0, r.nivel);
+        if (!n) return;
+        conEstado(e => {
+          e.espaciosUsados[i] = Math.max(0, (e.espaciosUsados[i] || 0) - n);
+          e.usos = e.usos || {};
+          e.usos[clave] = 1;
+        }, `Recuperaste ${n} espacio${n === 1 ? "" : "s"} de pacto`, `${def.rasgo}: ${n} espacio${n === 1 ? "" : "s"} de pacto`);
+        return;
+      }
+      const panel = raiz.querySelector("#panel-recuperacion");
+      if (!panel.hidden && panel.dataset.de === def.rasgo) { panel.hidden = true; return; }
+      const tope = Math.ceil(r.nivel / 2);
+      const casillas = [];
+      usados.forEach((u, i) => { for (let k = 0; k < (i < def.maxNivel ? u : 0); k++) casillas.push(i + 1); });
+      panel.hidden = false;
+      panel.dataset.de = def.rasgo;
+      panel.innerHTML = `<form class="formulario">
+        <p><strong>${esc(def.rasgo)}</strong> (${esc(def.cuando)}): elige espacios gastados para recuperar (suma de niveles hasta <strong>${tope}</strong>, ninguno de nivel ${def.maxNivel + 1} o más).</p>
+        <div class="casillas">${casillas.map((nv, j) => `<label class="opcion"><input type="checkbox" name="nv" value="${nv}" data-j="${j}"> Nivel ${nv}</label>`).join("")}</div>
+        <p class="nota" id="suma-recuperacion">Suma: 0 / ${tope}</p>
+        <button class="btn btn-primario" type="submit">Recuperar</button>
+      </form>`;
+      const form = panel.querySelector("form");
+      const suma = () => [...form.querySelectorAll("input:checked")].reduce((t, x) => t + Number(x.value), 0);
+      const limitar = () => {
+        const t = suma();
+        panel.querySelector("#suma-recuperacion").textContent = `Suma: ${t} / ${tope}`;
+        form.querySelectorAll("input:not(:checked)").forEach(x => { x.disabled = t + Number(x.value) > tope; });
+      };
+      form.addEventListener("change", limitar);
+      limitar();
+      form.onsubmit = (ev) => {
+        ev.preventDefault();
+        const elegidos = [...form.querySelectorAll("input:checked")].map(x => Number(x.value));
+        if (!elegidos.length) return;
+        conEstado(e => {
+          for (const nv of elegidos) e.espaciosUsados[nv - 1] = Math.max(0, (e.espaciosUsados[nv - 1] || 0) - 1);
+          e.usos = e.usos || {};
+          e.usos[clave] = 1;
+        }, "Espacios recuperados", `${def.rasgo}: ${elegidos.map(n => `nivel ${n}`).join(", ")}`);
+      };
+    };
+  });
+  // A slot traded for one use of another feature (bard's Font of Inspiration, druid's Wild Resurgence).
+  const rasgoDe = (nombre) => r.rasgos.find(x => x.nombre === nombre);
+  const DESTINO = { inspiracion: "Inspiración de bardo", forma: "Forma salvaje" };
+  raiz.querySelectorAll("[data-espacio-a]").forEach(b => {
+    b.onclick = () => {
+      const destino = rasgoDe(DESTINO[b.dataset.espacioA]);
+      const nv = Number(raiz.querySelector(`[data-espacio-de="${b.dataset.espacioA}"]`)?.value);
+      if (!destino || !nv) return;
+      const k = claveRasgo(destino);
       conEstado(e => {
-        for (const nv of elegidos) e.espaciosUsados[nv - 1] = Math.max(0, (e.espaciosUsados[nv - 1] || 0) - 1);
+        e.espaciosUsados = e.espaciosUsados || [];
+        e.espaciosUsados[nv - 1] = (e.espaciosUsados[nv - 1] || 0) + 1;
         e.usos = e.usos || {};
-        e.usos[claveRasgo(rasgo)] = 1;
-      }, "Espacios recuperados", `Recuperación arcana: ${elegidos.map(n => `nivel ${n}`).join(", ")}`);
+        e.usos[k] = Math.max(0, (e.usos[k] || 0) - 1);
+      }, `+1 ${destino.nombre}`, `Gastó un espacio de nivel ${nv}: +1 ${destino.nombre}`);
+    };
+  });
+  // gaining a slot: a spent one comes back, or an extra one until the next long rest
+  const ganarEspacio = (e, nv) => {
+    e.espaciosUsados = e.espaciosUsados || [];
+    if ((e.espaciosUsados[nv - 1] || 0) > 0) e.espaciosUsados[nv - 1]--;
+    else { e.espaciosExtra = e.espaciosExtra || []; e.espaciosExtra[nv - 1] = (e.espaciosExtra[nv - 1] || 0) + 1; }
+  };
+  raiz.querySelector("[data-forma-a-espacio]")?.addEventListener("click", () => {
+    const k = claveRasgo(rasgoDe("Forma salvaje"));
+    conEstado(e => {
+      e.usos = e.usos || {};
+      e.usos[k] = (e.usos[k] || 0) + 1;
+      e.usos["resurgimiento:espacio"] = 1;
+      ganarEspacio(e, 1);
+    }, "+1 espacio de nivel 1", "Resurgimiento salvaje: un uso de Forma salvaje → espacio de nivel 1");
+  });
+  raiz.querySelector("[data-archidruida-btn]")?.addEventListener("click", () => {
+    const nv = Number(raiz.querySelector("[data-archidruida]")?.value);
+    if (!nv) return;
+    const k = claveRasgo(rasgoDe("Forma salvaje"));
+    const coste = usosParaEspacio(nv);
+    conEstado(e => {
+      e.usos = e.usos || {};
+      e.usos[k] = (e.usos[k] || 0) + coste;
+      e.usos["archidruida:espacio"] = 1;
+      ganarEspacio(e, nv);
+    }, `+1 espacio de nivel ${nv}`, `Mago de la naturaleza: ${coste} usos de Forma salvaje → espacio de nivel ${nv}`);
+  });
+  // Wizard 18 / 20: Spell Mastery (no slot, any time) and Signature Spells (no slot, 2 per short rest)
+  raiz.querySelectorAll("[data-sin-espacio]").forEach(b => { b.onclick = () => lanzar(conjuro(b.dataset.sinEspacio), 0, {}); });
+  raiz.querySelectorAll("[data-distintivo]").forEach(b => {
+    b.onclick = () => {
+      const rasgo = rasgoDe("Conjuros distintivos");
+      lanzar(conjuro(b.dataset.distintivo), 0, { gratis: null, usoRasgo: claveRasgo(rasgo) });
     };
   });
   raiz.querySelector("#reacomodar")?.addEventListener("click", () => {

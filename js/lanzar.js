@@ -74,3 +74,21 @@ export const cdConcentracion = (dano) => Math.min(30, Math.max(10, Math.floor(da
 export function puedeRitual(c, { preparado, enLibro = false, esMago = false }) {
   return !!c?.ritual && (preparado || (esMago && enLibro));
 }
+
+// ---------- Getting slots back and trading them for other resources (what players do from the Conjuros tab) ----------
+// Slot recovery features: "suma" = choose spent slots whose levels add up to half the class level (rounded up), none above
+// `maxNivel`; "pacto" = spent pact slots, up to half the maximum (rounded up), all of them from level 20 (Eldritch Master).
+// `propia`: tracked on its own key, because the feature's use counter belongs to something else (Natural Recovery's free cast).
+export const RECUPERACIONES = [
+  { clase: "mago", rasgo: "Recuperación arcana", tipo: "suma", maxNivel: 5, cuando: "al terminar un descanso corto" },
+  { clase: "druida", rasgo: "Recuperación natural", tipo: "suma", maxNivel: 5, propia: true, cuando: "al terminar un descanso corto" },
+  { clase: "brujo", rasgo: "Astucia mágica", tipo: "pacto", cuando: "con un rito de 1 minuto" }
+];
+
+// How many pact slots Magical Cunning gives back now.
+export function recuperaPacto(total, gastados, nivel) {
+  return Math.min(gastados, nivel >= 20 ? total : Math.ceil(total / 2));
+}
+
+// Archdruid's Nature Magician: Wild Shape uses → one slot, 2 levels per use (max level 9).
+export const usosParaEspacio = (nivel) => Math.ceil(nivel / 2);
