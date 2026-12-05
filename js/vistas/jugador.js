@@ -1,16 +1,16 @@
 // Player profile: home (characters placeholder, my campaigns, join with code, my requests) and the join page.
-import { estado, tienePerfil } from "../estado.js?v=202612050407";
+import { estado, tienePerfil } from "../estado.js?v=202612050425";
 import {
   misCampanasJugador, misSolicitudes, leerInvitacion, enviarSolicitud, salirDeCampana, cambiarPerfil
-} from "../datos.js?v=202612050407";
-import { misPersonajes, estadoEnCampanas } from "../personajes.js?v=202612050407";
-import { nivelesPendientes } from "../subida.js?v=202612050407";
-import { calcular } from "../reglas.js?v=202612050407";
-import { misAvisos, sinLeer } from "../avisos.js?v=202612050407";
-import { db, doc, collection, query, where } from "../firebase.js?v=202612050407";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612050407";
-import { cargarSrd } from "../srd.js?v=202612050407";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612050407";
+} from "../datos.js?v=202612050425";
+import { misPersonajes, estadoEnCampanas } from "../personajes.js?v=202612050425";
+import { nivelesPendientes } from "../subida.js?v=202612050425";
+import { calcular } from "../reglas.js?v=202612050425";
+import { misAvisos, sinLeer } from "../avisos.js?v=202612050425";
+import { db, doc, collection, query, where } from "../firebase.js?v=202612050425";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612050425";
+import { cargarSrd } from "../srd.js?v=202612050425";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612050425";
 
 const ESTADOS = {
   pendiente: { texto: "Pendiente", clase: "pendiente" },

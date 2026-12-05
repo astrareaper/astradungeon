@@ -1,10 +1,10 @@
 // Character sheet rendering (read-only view used by players and DMs).
-import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual } from "../lanzar.js?v=202612050407";
-import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612050407";
-import { calcular, pesoObjeto, conSigno, CARS } from "../reglas.js?v=202612050407";
-import { esc, mensajeError } from "../ui.js?v=202612050407";
-import { firmaDe } from "../vivo.js?v=202612050407";
-import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612050407";
+import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual } from "../lanzar.js?v=202612050425";
+import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612050425";
+import { calcular, pesoObjeto, conSigno, CARS } from "../reglas.js?v=202612050425";
+import { esc, mensajeError } from "../ui.js?v=202612050425";
+import { firmaDe } from "../vivo.js?v=202612050425";
+import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612050425";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],
@@ -109,10 +109,13 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
       ${htmlAtaques(srd, hoja, r, jugable)}
       ${r.resistencias.length ? `<p><strong>Resistencias:</strong> ${esc(r.resistencias.join(", "))}</p>` : ""}
       <h3>Competencias</h3>
-      <p><strong>Armas:</strong> ${esc(nombresArmas(r.competencias.armas))}</p>
-      <p><strong>Armaduras:</strong> ${esc(r.competencias.armaduras.join(", ") || "ninguna")}</p>
-      <p><strong>Herramientas:</strong> ${esc(r.competencias.herramientas.map(h => srd.objetos[h]?.nombre || h).join(", ") || "ninguna")}</p>
-      <p><strong>Idiomas:</strong> ${esc(r.competencias.idiomas.join(", "))}</p>
+      <dl class="competencias">
+        ${[["Armas", r.competencias.armas.map(x => NOMBRE_ARMAS[x] || x)],
+          ["Armaduras", ["ligera", "media", "pesada", "escudo"].filter(x => r.competencias.armaduras.includes(x)).map(x => NOMBRE_ARMADURAS[x])],
+          ["Herramientas", r.competencias.herramientas.map(h => srd.objetos[h]?.nombre || h)],
+          ["Idiomas", r.competencias.idiomas]].map(([t, l]) => `<div class="fila-competencia"><dt>${t}</dt>
+          <dd>${l.length ? l.map(x => `<span class="chip">${esc(x.charAt(0).toUpperCase() + x.slice(1))}</span>`).join("") : `<span class="tenue">Ninguna</span>`}</dd></div>`).join("")}
+      </dl>
     </section>
 
     <section class="panel-pestana" data-panel="equipo" ${pestana === "equipo" ? "" : "hidden"}>
@@ -238,9 +241,28 @@ function bloque(titulo, texto) {
   return texto ? `<h3>${esc(titulo)}</h3><p class="texto-largo">${esc(texto)}</p>` : "";
 }
 
+const NOMBRE_ARMAS = { sencillas: "sencillas", marciales: "marciales", marciales_ligeras: "marciales ligeras", marciales_sutiles_o_ligeras: "marciales sutiles o ligeras" };
+const NOMBRE_ARMADURAS = { ligera: "ligeras", media: "medias", pesada: "pesadas", escudo: "escudos" };
+const listaY = (l) => (l.length <= 1 ? l.join("") : `${l.slice(0, -1).join(", ")} y ${l[l.length - 1]}`);
 function nombresArmas(lista) {
-  const n = { sencillas: "sencillas", marciales: "marciales", marciales_ligeras: "marciales ligeras", marciales_sutiles_o_ligeras: "marciales sutiles o ligeras" };
-  return lista.map(x => n[x] || x).join(", ");
+  return lista.map(x => NOMBRE_ARMAS[x] || x).join(", ");
+}
+// Proficiency line under the hand and armor slots of the Equipo tab; warns when the item there isn't covered.
+function competenciaRanura(srd, r, k, d, i) {
+  const arm = r.competencias.armaduras;
+  const armas = `armas ${listaY(r.competencias.armas.map(x => NOMBRE_ARMAS[x] || x))}`;
+  let texto, falta = false;
+  if (k === "cuerpo") {
+    const t = ["ligera", "media", "pesada"].filter(x => arm.includes(x)).map(x => NOMBRE_ARMADURAS[x]);
+    texto = t.length ? `Competente con armaduras ${listaY(t)}` : "Sin competencia con armaduras";
+    falta = d?.tipo === "armadura" && d.categoria !== "escudo" && !arm.includes(d.categoria);
+  } else if (k === "mano_principal" || k === "mano_secundaria") {
+    texto = `Competente con ${armas}`;
+    if (k === "mano_secundaria") texto += arm.includes("escudo") ? " y escudos" : " · sin escudos";
+    falta = d?.categoria === "escudo" ? !arm.includes("escudo")
+      : d?.tipo === "arma" && r.ataques.find(a => a.indice === i)?.competente === false;
+  } else return "";
+  return `<small class="ranura-comp ${falta ? "aviso-texto" : ""}">${falta ? "⚠ No eres competente con lo equipado. " : ""}${esc(texto)}</small>`;
 }
 
 // Combat: equipped weapons (versatile ones show both damages, lit as they are held), the off-hand attack,
@@ -284,7 +306,7 @@ function htmlEquipo(srd, hoja, r, jugable) {
     const versatil = jugable && k === "mano_principal" && d?.tipo === "arma" && dadoVersatil(d) && !esDosManos(d)
       ? `<button class="btn btn-chico ${objetos[i].dosManos ? "btn-activo" : ""}" data-dos-manos="${i}">${objetos[i].dosManos ? "A dos manos" : "Usar a dos manos"}</button>` : "";
     return `<div class="ranura ${i == null ? "libre" : ""}"><span class="ranura-nombre">${esc(etiqueta)}</span>
-      <div class="ranura-objeto">${selector || contenido}${versatil}</div></div>`;
+      <div class="ranura-objeto">${selector || contenido}${versatil}</div>${competenciaRanura(srd, r, k, d, i)}</div>`;
   }).join("");
   const sinBase = objetos.map((o, i) => ({ o, i })).filter(x => necesitaBase(srd, x.o));
   const sintonia = objetos.map((o, i) => ({ o, i, d: srd.objetos[o.id] })).filter(x => x.d?.sintonizacion);

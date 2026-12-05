@@ -1,17 +1,17 @@
 // Player: character detail page (sheet + actions: send to campaign, copy, delete).
-import { cargarSrd } from "../srd.js?v=202612050407";
-import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana } from "../personajes.js?v=202612050407";
-import { misCampanasJugador, leerCampana } from "../datos.js?v=202612050407";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612050407";
-import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar } from "./campana.js?v=202612050407";
-import { montarConvoy } from "./convoy.js?v=202612050407";
-import { tratos, pedirVenta } from "../convoy.js?v=202612050407";
-import { montarHojaJugable } from "./hoja.js?v=202612050407";
-import { nivelesPendientes } from "../subida.js?v=202612050407";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612050407";
-import { estado } from "../estado.js?v=202612050407";
-import { db, doc, collection } from "../firebase.js?v=202612050407";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612050407";
+import { cargarSrd } from "../srd.js?v=202612050425";
+import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana } from "../personajes.js?v=202612050425";
+import { misCampanasJugador, leerCampana } from "../datos.js?v=202612050425";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612050425";
+import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar } from "./campana.js?v=202612050425";
+import { montarConvoy } from "./convoy.js?v=202612050425";
+import { tratos, pedirVenta } from "../convoy.js?v=202612050425";
+import { montarHojaJugable } from "./hoja.js?v=202612050425";
+import { nivelesPendientes } from "../subida.js?v=202612050425";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612050425";
+import { estado } from "../estado.js?v=202612050425";
+import { db, doc, collection } from "../firebase.js?v=202612050425";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612050425";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
 
