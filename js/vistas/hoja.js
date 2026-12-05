@@ -1,11 +1,11 @@
 // Character sheet rendering (read-only view used by players and DMs).
-import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual } from "../lanzar.js?v=202612051205";
-import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612051205";
-import { calcular, pesoObjeto, conSigno, CARS } from "../reglas.js?v=202612051205";
-import { esc, mensajeError } from "../ui.js?v=202612051205";
-import { firmaDe } from "../vivo.js?v=202612051205";
-import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612051205";
-import { nivelesPendientes } from "../subida.js?v=202612051205";
+import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual } from "../lanzar.js?v=202612051245";
+import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612051245";
+import { calcular, pesoObjeto, conSigno, CARS } from "../reglas.js?v=202612051245";
+import { esc, mensajeError } from "../ui.js?v=202612051245";
+import { firmaDe } from "../vivo.js?v=202612051245";
+import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612051245";
+import { nivelesPendientes } from "../subida.js?v=202612051245";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],

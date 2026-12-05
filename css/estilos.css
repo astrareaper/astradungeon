@@ -613,3 +613,9 @@ details.recompensa[open] > summary { margin-bottom: .8rem; }
 .tarjeta-pj.reciente { border-color: var(--acento-oscuro); }
 .rejilla-personajes[hidden] { display: none; }
 .ofertas-pj { margin-bottom: .6rem; }
+/* "Quién lo lleva": the companion picker sits under its option; [hidden] must win over .formulario label */
+.formulario [hidden] { display: none !important; }
+.como-quien { display: grid; gap: .5rem; border: none; padding: 0; margin: 0; }
+.como-quien legend { font-weight: 600; font-size: .92rem; margin-bottom: .4rem; padding: 0; }
+.como-quien .sub-opcion { margin: -.2rem 0 .2rem 2rem; }
+.opcion:has(input:disabled) { opacity: .55; cursor: not-allowed; }

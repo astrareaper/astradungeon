@@ -1,23 +1,23 @@
 // DM profile: campaign list, create campaign, campaign detail (invite code, requests, players).
-import { estado } from "../estado.js?v=202612051205";
+import { estado } from "../estado.js?v=202612051245";
 import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, editarReglas, nuevoCodigo, desactivarCodigo,
   enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana
-} from "../datos.js?v=202612051205";
+} from "../datos.js?v=202612051245";
 import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl,
-  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612051205";
-import { cargarSrd } from "../srd.js?v=202612051205";
-import { calcular, conSigno, CARS } from "../reglas.js?v=202612051205";
-import { montarHojaJugable, descansar } from "./hoja.js?v=202612051205";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612051205";
-import { db, doc, collection } from "../firebase.js?v=202612051205";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612051205";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612051205";
-import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj } from "./campana.js?v=202612051205";
-import { montarConvoy } from "./convoy.js?v=202612051205";
-import { configurarAlmacen, leerConvoy } from "../convoy.js?v=202612051205";
-import { generarPregenerado } from "../pregenerado.js?v=202612051205";
-import { sugerir, aplicarNivel } from "../subida.js?v=202612051205";
+  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612051245";
+import { cargarSrd } from "../srd.js?v=202612051245";
+import { calcular, conSigno, CARS } from "../reglas.js?v=202612051245";
+import { montarHojaJugable, descansar } from "./hoja.js?v=202612051245";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612051245";
+import { db, doc, collection } from "../firebase.js?v=202612051245";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612051245";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612051245";
+import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj } from "./campana.js?v=202612051245";
+import { montarConvoy } from "./convoy.js?v=202612051245";
+import { configurarAlmacen, leerConvoy } from "../convoy.js?v=202612051245";
+import { generarPregenerado } from "../pregenerado.js?v=202612051245";
+import { sugerir, aplicarNivel } from "../subida.js?v=202612051245";
 
 // Campaign rules form fields (creation and the Campaña tab): carrying weight, coin weight, convoy capacities.
 const CARGA = [["libre", "Sin límite (casual): no se cuenta el peso"], ["srd", "Reglas del SRD: capacidad FUE × 15; si te pasas, velocidad 5 pies"],
@@ -487,9 +487,10 @@ async function recuperar(cid, h) {
 // "Quién lo lleva" on the DM's sheet page: lend a PNJ, give it as a companion or for good, or lend a player's
 // character whose owner asked for cover. Returns the HTML; `activarQuien` wires it.
 function htmlQuien(h, c, activas, entrega) {
-  const miembros = Object.entries(c.members || {}).map(([uid, m]) => ({ uid, nombre: m.name || "Jugador" }))
-    .filter(m => m.uid !== h.ownerUid).sort((a, b) => a.nombre.localeCompare(b.nombre));
   const pnj = h.mode === "pnj";
+  // a PNJ can go to any member (the DM too, if they also play); a player's character to anyone but its owner
+  const miembros = Object.entries(c.members || {}).map(([uid, m]) => ({ uid, nombre: m.name || "Jugador" }))
+    .filter(m => pnj || m.uid !== h.ownerUid).sort((a, b) => a.nombre.localeCompare(b.nombre));
   let cuerpo;
   if (h.jugadorUid) {
     cuerpo = `<p><strong>${esc(textoAsignacion(h, activas))}</strong> · lo lleva ${esc(h.jugadorNombre || "un jugador")}.</p>
@@ -503,20 +504,19 @@ function htmlQuien(h, c, activas, entrega) {
     cuerpo = `<p class="nota">${h.disponibilidad === "bloqueado" ? `${esc(h.ownerName || "Su dueño")} falta y lo bloqueó: nadie lo usa.`
       : `Lo lleva ${esc(h.ownerName || "su dueño")}. Si va a faltar y marca "Cúbranme", podrás prestárselo a otro jugador.`}</p>`;
   } else {
-    const opcionesAcompana = activas.filter(x => x.id !== h.id && x.mode !== "pnj" && !x.jugadorUid)
-      .map(x => `<option value="${esc(x.id)}" data-uid="${esc(x.ownerUid)}">${esc(x.name)} (${esc(x.ownerName || "")})</option>`).join("");
+    const opcion = (valor, titulo, texto, marcado = false) => `<label class="opcion"><input type="radio" name="como" value="${valor}" ${marcado ? "checked" : ""}>
+      <span class="opcion-cuerpo"><strong>${titulo}</strong><small>${texto}</small></span></label>`;
     cuerpo = `${!pnj ? `<p class="nota">${esc(h.ownerName || "Su dueño")} va a faltar y pidió que alguien lo cubra.</p>` : ""}
       <form id="form-quien" class="formulario">
-        ${pnj ? `<label>Cómo <select name="como">
-          <option value="prestamo">Préstamo: lo lleva por un tiempo y vuelve contigo</option>
-          <option value="acompanante">Acompañante de un personaje</option>
-          <option value="principal">Para siempre: pasa a ser su personaje</option></select></label>` : `<input type="hidden" name="como" value="prestamo">`}
-        <label data-campo="jugador">Jugador <select name="jugador">${miembros.map(m => `<option value="${esc(m.uid)}">${esc(m.nombre)}</option>`).join("")}</select></label>
-        ${pnj ? `<label data-campo="acompana" hidden>Acompaña a <select name="acompana">${opcionesAcompana || `<option value="">No hay personajes</option>`}</select>
-          <small>Lo llevará el jugador de ese personaje.</small></label>` : ""}
+        <label>1. ¿Quién lo va a llevar? <select name="jugador">${miembros.map(m => `<option value="${esc(m.uid)}">${esc(m.nombre)}</option>`).join("")}</select></label>
+        ${pnj ? `<fieldset class="como-quien"><legend>2. ¿Cómo?</legend>
+          ${opcion("prestamo", "Préstamo", "Lo juega por un tiempo (una sesión, un arco). Lo recuperas cuando quieras.", true)}
+          ${opcion("acompanante", "Acompañante", "Viaja junto a uno de sus personajes (una mascota, un escudero…). Sale a su lado en Grupo.")}
+          <label data-campo="acompana" class="sub-opcion" hidden>¿De cuál de sus personajes? <select name="acompana"></select></label>
+          ${opcion("principal", "Para siempre", "Se lo regalas: pasa a ser su personaje. Tiene que aceptarlo. Tu original sigue siendo tuyo.")}
+        </fieldset>` : `<input type="hidden" name="como" value="prestamo">`}
         <button class="btn btn-primario" type="submit">${pnj ? "Dar" : "Prestar"}</button>
-      </form>
-      ${pnj ? `<p class="nota">Préstamo y acompañante: los cambios quedan en esta copia y puedes recuperarlo cuando quieras. Para siempre: el jugador lo acepta y se vuelve su personaje (tu original sigue siendo tuyo).</p>` : ""}`;
+      </form>`;
   }
   return `<section class="tarjeta" id="quien"><h2>Quién lo lleva</h2>${cuerpo}</section>`;
 }
@@ -534,28 +534,37 @@ function activarQuien(vista, cid, h, c, activas) {
   }));
   const form = vista.querySelector("#form-quien");
   if (!form) return;
-  const como = form.querySelector('[name="como"]');
+  const jugador = form.querySelector('[name="jugador"]');
+  const campo = form.querySelector('[data-campo="acompana"]');
+  const radioAcomp = form.querySelector('input[name="como"][value="acompanante"]');
+  // the companion goes with one of the chosen player's own characters
+  const susPj = () => activas.filter(x => x.id !== h.id && x.mode !== "pnj" && x.ownerUid === jugador.value);
   const ver = () => {
-    const acompana = como.value === "acompanante";
-    form.querySelector('[data-campo="jugador"]').hidden = acompana;
-    const campo = form.querySelector('[data-campo="acompana"]');
-    if (campo) campo.hidden = !acompana;
+    if (!campo) return;
+    const lista = susPj();
+    const nombre = jugador.selectedOptions[0]?.textContent || "";
+    campo.querySelector("select").innerHTML = lista.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+    radioAcomp.disabled = !lista.length;
+    radioAcomp.closest(".opcion").querySelector("small").textContent = lista.length
+      ? "Viaja junto a uno de sus personajes (una mascota, un escudero…). Sale a su lado en Grupo."
+      : `${nombre} no tiene personajes en esta campaña.`;
+    if (!lista.length && radioAcomp.checked) form.querySelector('input[name="como"][value="prestamo"]').checked = true;
+    campo.hidden = !radioAcomp.checked || !lista.length;
   };
-  como.addEventListener("change", ver);
+  jugador.addEventListener("change", ver);
+  form.querySelectorAll('input[name="como"]').forEach(r => r.addEventListener("change", ver));
   ver();
   form.addEventListener("submit", (ev) => {
     ev.preventDefault();
     const d = new FormData(form);
     const tipo = d.get("como");
-    let uid = d.get("jugador"), acompanaA = null;
-    if (tipo === "acompanante") {
-      acompanaA = d.get("acompana");
-      uid = activas.find(x => x.id === acompanaA)?.ownerUid;
-      if (!uid) return toast("Elige a qué personaje acompaña.", "error");
-    }
+    const uid = d.get("jugador");
+    const acompanaA = tipo === "acompanante" ? d.get("acompana") : null;
+    if (tipo === "acompanante" && !acompanaA) return toast("Elige a qué personaje acompaña.", "error");
     const nombre = c.members?.[uid]?.name || "Jugador";
     conCarga(form.querySelector("button"), async () => {
       if (tipo === "principal") {
+        if (!confirm(`¿Regalarle ${h.name} a ${nombre}? Si acepta, será su personaje.`)) return;
         await ofrecerEntrega(cid, h, { uid, nombre });
         await enviarAviso(cid, { tipo: "personaje", titulo: `El DM te ofrece a ${h.name}`, texto: "Acéptalo en Mis personajes para que sea tuyo.",
           para: [uid], enlace: "#/jugador" }).catch(e => console.warn(e));

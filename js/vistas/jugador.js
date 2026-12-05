@@ -1,17 +1,17 @@
 // Player profile: home (characters placeholder, my campaigns, join with code, my requests) and the join page.
-import { estado, tienePerfil } from "../estado.js?v=202612051205";
+import { estado, tienePerfil } from "../estado.js?v=202612051245";
 import {
   misCampanasJugador, misSolicitudes, leerInvitacion, enviarSolicitud, salirDeCampana, cambiarPerfil
-} from "../datos.js?v=202612051205";
-import { misPersonajes, estadoEnCampanas, hojasAsignadasA, misEntregas, aceptarEntrega, rechazarEntrega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612051205";
-import { ultimosPj } from "./campana.js?v=202612051205";
-import { nivelesPendientes } from "../subida.js?v=202612051205";
-import { calcular } from "../reglas.js?v=202612051205";
-import { misAvisos, sinLeer } from "../avisos.js?v=202612051205";
-import { db, doc, collection, query, where } from "../firebase.js?v=202612051205";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612051205";
-import { cargarSrd } from "../srd.js?v=202612051205";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612051205";
+} from "../datos.js?v=202612051245";
+import { misPersonajes, estadoEnCampanas, hojasAsignadasA, misEntregas, aceptarEntrega, rechazarEntrega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612051245";
+import { ultimosPj } from "./campana.js?v=202612051245";
+import { nivelesPendientes } from "../subida.js?v=202612051245";
+import { calcular } from "../reglas.js?v=202612051245";
+import { misAvisos, sinLeer } from "../avisos.js?v=202612051245";
+import { db, doc, collection, query, where } from "../firebase.js?v=202612051245";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612051245";
+import { cargarSrd } from "../srd.js?v=202612051245";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612051245";
 
 const ESTADOS = {
   pendiente: { texto: "Pendiente", clase: "pendiente" },
