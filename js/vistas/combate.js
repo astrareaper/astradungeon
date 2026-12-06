@@ -1,14 +1,15 @@
-// Combat tab (phase 3b). DM: list of encounters, prepare (party, bestiary monsters, quick creatures), initiative,
-// run (turn, monster HP, conditions) and finish (XP, reward). Players: the public order in real time and "¡Te toca!".
+// Combat tab (phase 3b). The game is played at the table: players declare and roll there, the DM notes the result here
+// (monster HP, conditions) and everyone sees it at once. DM: list of encounters, prepare (party, bestiary monsters, quick
+// creatures), initiative, run (optional turn tracker, HP, conditions) and finish (XP, reward). Players: the public order.
 // Updates redraw only the encounter panel, never the whole page.
-import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612060343";
-import { db, doc, collection, query, where } from "../firebase.js?v=202612060343";
-import { escuchar } from "../vivo.js?v=202612060343";
-import { cargarMonstruos } from "../srd.js?v=202612060343";
-import { calcular } from "../reglas.js?v=202612060343";
+import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612060359";
+import { db, doc, collection, query, where } from "../firebase.js?v=202612060359";
+import { escuchar } from "../vivo.js?v=202612060359";
+import { cargarMonstruos } from "../srd.js?v=202612060359";
+import { calcular } from "../reglas.js?v=202612060359";
 import { CONDICIONES, VIDA, estadoVida, ordenar, moverTurno, tirarD20, nuevoId, pxTotal,
-  encuentros, leerEncuentro, guardarEncuentro, crearEncuentro, borrarEncuentro } from "../combate.js?v=202612060343";
-import { htmlFichaMonstruo, VD_NUM } from "./bestiario.js?v=202612060343";
+  encuentros, leerEncuentro, guardarEncuentro, crearEncuentro, borrarEncuentro } from "../combate.js?v=202612060359";
+import { htmlFichaMonstruo, VD_NUM } from "./bestiario.js?v=202612060359";
 
 const ESTADOS = { preparando: "Preparando", en_curso: "En curso", terminado: "Terminado" };
 const signo = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
@@ -148,7 +149,7 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
         <div class="acciones">
           ${e.estado !== "terminado" && e.participantes.some(p => p.tipo === "monstruo") ? `<button class="btn" id="tirar-ini">Tirar iniciativa de monstruos</button>` : ""}
           ${e.estado === "preparando" ? `<button class="btn btn-primario" id="empezar" ${e.participantes.length ? "" : "disabled"}>Empezar combate</button>` : ""}
-          ${e.estado === "en_curso" ? `<button class="btn" id="turno-anterior">◀ Anterior</button><button class="btn btn-primario" id="turno-siguiente">Siguiente ▶</button>` : ""}
+          ${e.estado === "en_curso" ? `<button class="btn" id="turno-anterior">◀ Anterior</button><button class="btn" id="turno-siguiente">Siguiente ▶</button>` : ""}
         </div>
         ${orden.length ? `<ol class="lista-participantes">${orden.map(filaParticipante).join("")}</ol>` : `<p class="nota">Añade al grupo y a los monstruos.</p>`}
         ${e.estado === "terminado" ? `<div class="resumen-combate"><h3>Resultado</h3>
@@ -161,7 +162,7 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
           <button class="btn btn-peligro" id="borrar-encuentro">Borrar encuentro</button>
         </div>
         ${pxTodos && e.estado !== "terminado" ? `<p class="nota">Monstruos: ${pxTodos.toLocaleString("es-MX")} PX en total.</p>` : ""}
-        <p class="nota">Los jugadores ven el orden, los nombres, el estado de cada monstruo (Sano, Tocado, Debilitado, Moribundo, Derrotado) y las condiciones. Los números son solo tuyos.</p>
+        <p class="nota">Las acciones se juegan en la mesa; aquí solo anotas el resultado y todos lo ven al instante. Los jugadores ven el orden, los nombres, el estado de cada monstruo (Sano, Tocado, Debilitado, Moribundo, Derrotado) y las condiciones; los números son solo tuyos. "Siguiente" es opcional: marca de quién es el turno y lleva la cuenta de las rondas.</p>
       </section>`;
   };
 
@@ -279,12 +280,12 @@ export function htmlCombateJugador() {
   return `<section class="tarjeta" id="combate-jugador"><h2>Combate</h2><p class="nota">Buscando combates…</p></section>`;
 }
 
+// The order as the table plays it: no prompts and nothing to answer here; the DM notes what happened and it shows live.
+// The ▶ marker only follows the DM's turn tracker (optional for the DM); the player's own characters are outlined.
 function htmlOrdenPublico(e, mias) {
   const turno = e.orden.find(p => p.id === e.turnoId);
-  const meToca = turno?.sheetId && mias.has(turno.sheetId);
   return `<h2>${esc(e.nombre)}</h2>
     <p class="nota">Ronda ${e.ronda || 1}${turno ? ` · turno de <strong>${esc(turno.nombre)}</strong>` : ""}</p>
-    ${meToca ? `<p class="te-toca" role="status">¡Te toca!</p>` : ""}
     <ol class="lista-participantes publica">${e.orden.map(p => `<li class="participante ${p.id === e.turnoId ? "actual" : ""} ${p.vida === "derrotado" ? "derrotado" : ""} ${p.sheetId && mias.has(p.sheetId) ? "mio" : ""}">
       <div class="participante-cabeza"><div class="participante-nombre"><strong>${p.id === e.turnoId ? "▶ " : ""}${esc(p.nombre)}</strong></div>${chipVida(p.vida)}</div>
       ${p.condiciones?.length ? `<div class="condiciones">${chipsCondicion(p.condiciones)}</div>` : ""}
@@ -303,25 +304,21 @@ export function montarCombateJugador(vista, cid, mias) {
   escuchar(q, (l) => pintar(l || []), (l) => l);
 }
 
-// A banner on every campaign screen of a player while a fight is on ("¡Te toca!" when it's one of their characters).
+// A quiet banner on every other campaign screen of a player while a fight is on (a link to the order, no turn prompts).
 export function vigilarCombate(vista, cid, mias, enlace) {
   const q = query(collection(db, "campaigns", cid, "encuentros"), where("estado", "==", "en_curso"));
   const pintar = (lista) => {
     let banda = vista.querySelector(".banda-combate");
     if (!lista.length) { banda?.remove(); return; }
     const e = lista[0];
-    const turno = (e.orden || []).find(p => p.id === e.turnoId);
-    const meToca = turno?.sheetId && mias.has(turno.sheetId);
     if (!banda) {
       banda = document.createElement("a");
       banda.className = "banda-combate";
       vista.prepend(banda);
     }
     banda.href = enlace;
-    banda.classList.toggle("te-toca", !!meToca);
-    banda.innerHTML = meToca ? `<strong>¡Te toca!</strong> <span>${esc(turno.nombre)} · ${esc(e.nombre)}</span>`
-      : `<strong>Combate en curso</strong> <span>${esc(e.nombre)} · ronda ${e.ronda || 1}${turno ? ` · turno de ${esc(turno.nombre)}` : ""}</span>`;
+    banda.innerHTML = `<strong>Combate en curso</strong> <span>${esc(e.nombre)} · ronda ${e.ronda || 1}</span>`;
   };
   encuentros(cid).then(l => pintar(l.filter(e => e.estado === "en_curso"))).catch(() => {});
-  escuchar(q, (l) => pintar(l || []), (l) => l);
+  escuchar(q, (l) => pintar(l || []), (l) => (l || []).map(e => [e.id, e.nombre, e.ronda]));
 }

@@ -710,15 +710,9 @@ details.recompensa[open] > summary { margin-bottom: .8rem; }
 .vida-debilitado { color: var(--aviso); background: rgba(242, 200, 121, .14); }
 .vida-moribundo { color: #f28b82; background: rgba(242, 139, 130, .14); }
 .vida-derrotado { color: var(--tenue); background: rgba(255, 255, 255, .06); }
-.te-toca { font-family: var(--fuente-encabezado); font-size: 1.6rem; color: var(--acento); text-align: center; margin: .4rem 0;
-  text-shadow: 0 0 12px var(--brillo); animation: latido 1.6s ease-in-out infinite; }
-@keyframes latido { 50% { transform: scale(1.06); } }
-@media (prefers-reduced-motion: reduce) { .te-toca, .banda-combate.te-toca { animation: none; } }
 .banda-combate { display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: baseline; justify-content: center; margin: 0 0 .8rem;
   padding: .5rem .8rem; border-radius: 12px; border: 1px solid var(--acento-oscuro); background: var(--acento-fondo); color: var(--suave); text-decoration: none; }
 .banda-combate strong { color: var(--acento); }
-.banda-combate.te-toca { border: 2px solid var(--acento); box-shadow: 0 0 14px var(--brillo); animation: latido 1.6s ease-in-out infinite; }
-.banda-combate.te-toca strong { font-family: var(--fuente-encabezado); font-size: 1.2rem; }
 .resumen-combate { border-top: 1px solid var(--borde); padding-top: .5rem; }
 .pie-encuentro { margin-top: .6rem; }
 .encuentro-publico + .encuentro-publico { border-top: 1px solid var(--borde); margin-top: .8rem; padding-top: .6rem; }

@@ -1,9 +1,9 @@
 // Campaign notices (the bell in the campaign bar): campaigns/{cid}/avisos/{id}.
 // { tipo, titulo, texto, para: ["todos"] | [uid…] | ["dm"], deUid, deNombre, enlace, creado, leidoPor: [uid…] }
 // Anyone in the campaign can read them; each person only marks their own as read.
-import { db, doc, collection, getDocs, setDoc, updateDoc, serverTimestamp, arrayUnion } from "./firebase.js?v=202612060343";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612060343";
-import { ms } from "./ui.js?v=202612060343";
+import { db, doc, collection, getDocs, setDoc, updateDoc, serverTimestamp, arrayUnion } from "./firebase.js?v=202612060359";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612060359";
+import { ms } from "./ui.js?v=202612060359";
 
 const yo = () => estado.user.uid;
 
