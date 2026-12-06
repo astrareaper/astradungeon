@@ -1,8 +1,8 @@
 // Character import / export as JSON (pure: no DOM, no Firebase).
 // File format: { formato: "astradungeon", version: 1, nombre, hoja, notas?: [string], origen?: string }.
 // `hoja` is the app's own sheet (choices + state). Older versions are migrated in `migrar` when the format changes.
-import { calcular, CARS } from "./reglas.js?v=202612060317";
-import { nivelesPendientes } from "./subida.js?v=202612060317";
+import { calcular, CARS } from "./reglas.js?v=202612060343";
+import { nivelesPendientes } from "./subida.js?v=202612060343";
 
 export const FORMATO = "astradungeon";
 export const VERSION = 1;

@@ -668,3 +668,59 @@ details.recompensa[open] > summary { margin-bottom: .8rem; }
 .ataque-linea { display: inline-block; color: var(--acento-claro); font-size: .88rem; }
 .texto-original { color: var(--suave); font-size: .85rem; font-style: italic; margin: .15rem 0 0; }
 .fuente-srd { margin-top: .4rem; }
+
+/* Combat (encounters) */
+.barra-campana a { min-width: 0; }
+.barra-campana a > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.lista-encuentros { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; gap: .35rem; }
+.fila-encuentro { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .6rem .75rem; border-radius: 10px;
+  border: 1px solid var(--borde); background: var(--panel-2); color: inherit; text-decoration: none; }
+.fila-encuentro:hover { border-color: var(--acento-oscuro); }
+.fila-encuentro > span:first-child { display: grid; }
+.fila-encuentro small { color: var(--tenue); }
+.estado-encuentro { font-size: .75rem; border-radius: 999px; padding: .1rem .55rem; border: 1px solid var(--borde-fuerte); color: var(--suave); white-space: nowrap; }
+.estado-en_curso { color: var(--acento); border-color: var(--acento-oscuro); background: var(--acento-fondo); }
+.estado-terminado { color: var(--tenue); }
+.preparar { display: grid; gap: .6rem; margin-bottom: .6rem; }
+.resultados-monstruo { list-style: none; padding: 0; margin: .3rem 0 0; display: grid; gap: .3rem; }
+.resultados-monstruo li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem;
+  border: 1px solid var(--borde); border-radius: 8px; padding: .35rem .5rem; }
+.resultados-monstruo small { color: var(--tenue); }
+.resultados-monstruo input, .ini-campo input, .cantidad-pg { width: 4.2rem; }
+.lista-participantes { list-style: none; padding: 0; margin: .6rem 0; display: grid; gap: .45rem; }
+.participante { border: 1px solid var(--borde); border-radius: 12px; padding: .55rem .65rem; background: var(--panel-2); display: grid; gap: .4rem; }
+.participante.actual { border: 2px solid var(--acento); box-shadow: 0 0 12px var(--brillo); }
+.participante.derrotado { opacity: .55; }
+.participante.mio { border-color: var(--acento-oscuro); }
+.participante-cabeza { display: flex; align-items: center; gap: .55rem; }
+.participante-nombre { flex: 1; display: grid; min-width: 0; }
+.participante-nombre small { color: var(--tenue); }
+.participante-botones { display: flex; gap: .3rem; }
+.ini-campo input { text-align: center; font-weight: 700; }
+.vida-control { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; }
+.pg-monstruo b { font-size: 1.1rem; color: var(--acento-claro); }
+.condiciones { display: flex; flex-wrap: wrap; gap: .25rem; }
+.chip-condicion { font-size: .72rem; border-radius: 999px; padding: .12rem .5rem; border: 1px solid var(--borde-fuerte); background: transparent;
+  color: var(--tenue); cursor: pointer; font-family: inherit; }
+.chip-condicion.activa, .publica .chip-condicion { color: var(--aviso); border-color: rgba(242, 200, 121, .5); background: rgba(242, 200, 121, .12); }
+.publica .chip-condicion { cursor: default; }
+.vida { font-size: .75rem; font-weight: 700; border-radius: 999px; padding: .12rem .55rem; white-space: nowrap; }
+.vida-sano { color: #8fe3b0; background: rgba(143, 227, 176, .12); }
+.vida-tocado { color: #d7e38f; background: rgba(215, 227, 143, .12); }
+.vida-debilitado { color: var(--aviso); background: rgba(242, 200, 121, .14); }
+.vida-moribundo { color: #f28b82; background: rgba(242, 139, 130, .14); }
+.vida-derrotado { color: var(--tenue); background: rgba(255, 255, 255, .06); }
+.te-toca { font-family: var(--fuente-encabezado); font-size: 1.6rem; color: var(--acento); text-align: center; margin: .4rem 0;
+  text-shadow: 0 0 12px var(--brillo); animation: latido 1.6s ease-in-out infinite; }
+@keyframes latido { 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .te-toca, .banda-combate.te-toca { animation: none; } }
+.banda-combate { display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: baseline; justify-content: center; margin: 0 0 .8rem;
+  padding: .5rem .8rem; border-radius: 12px; border: 1px solid var(--acento-oscuro); background: var(--acento-fondo); color: var(--suave); text-decoration: none; }
+.banda-combate strong { color: var(--acento); }
+.banda-combate.te-toca { border: 2px solid var(--acento); box-shadow: 0 0 14px var(--brillo); animation: latido 1.6s ease-in-out infinite; }
+.banda-combate.te-toca strong { font-family: var(--fuente-encabezado); font-size: 1.2rem; }
+.resumen-combate { border-top: 1px solid var(--borde); padding-top: .5rem; }
+.pie-encuentro { margin-top: .6rem; }
+.encuentro-publico + .encuentro-publico { border-top: 1px solid var(--borde); margin-top: .8rem; padding-top: .6rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mas-estados { border-style: dashed; color: var(--acento-claro); }

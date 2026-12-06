@@ -1,8 +1,8 @@
 // Live updates: listens to Firestore documents and lists while a screen is open, so changes made by
 // someone else (the DM, a player, another tab) show up without reloading.
 // Every listener is stopped when the route changes (app.js calls soltarEscuchas before each render).
-import { onSnapshot } from "./firebase.js?v=202612060317";
-import { estado } from "./estado.js?v=202612060317";
+import { onSnapshot } from "./firebase.js?v=202612060343";
+import { estado } from "./estado.js?v=202612060343";
 
 let escuchas = [];
 

@@ -1,16 +1,16 @@
 // Entry point: auth state, top bar with the profile switch, and hash routing.
-import { auth, signOut, onAuthStateChanged } from "./firebase.js?v=202612060317";
-import { estado, PERFILES, perfilActivo, tienePerfil, nombreEnPerfil } from "./estado.js?v=202612060317";
-import { leerUsuario, cambiarPerfil } from "./datos.js?v=202612060317";
-import { esc, toast, cargando, mensajeError } from "./ui.js?v=202612060317";
-import { vistaLogin, vistaBienvenida } from "./vistas/inicio.js?v=202612060317";
-import { vistaInicioDM, vistaCampanaDM } from "./vistas/dm.js?v=202612060317";
-import { vistaInicioJugador, vistaUnirse } from "./vistas/jugador.js?v=202612060317";
-import { vistaCreador } from "./vistas/creador.js?v=202612060317";
-import { vistaPersonaje, vistaHojaCampanaJugador } from "./vistas/personajes.js?v=202612060317";
-import { vistaHojaDM, vistaPersonajeDM } from "./vistas/dm.js?v=202612060317";
-import { soltarEscuchas } from "./vivo.js?v=202612060317";
-import { vistaBestiario } from "./vistas/bestiario.js?v=202612060317";
+import { auth, signOut, onAuthStateChanged } from "./firebase.js?v=202612060343";
+import { estado, PERFILES, perfilActivo, tienePerfil, nombreEnPerfil } from "./estado.js?v=202612060343";
+import { leerUsuario, cambiarPerfil } from "./datos.js?v=202612060343";
+import { esc, toast, cargando, mensajeError } from "./ui.js?v=202612060343";
+import { vistaLogin, vistaBienvenida } from "./vistas/inicio.js?v=202612060343";
+import { vistaInicioDM, vistaCampanaDM } from "./vistas/dm.js?v=202612060343";
+import { vistaInicioJugador, vistaUnirse } from "./vistas/jugador.js?v=202612060343";
+import { vistaCreador } from "./vistas/creador.js?v=202612060343";
+import { vistaPersonaje, vistaHojaCampanaJugador } from "./vistas/personajes.js?v=202612060343";
+import { vistaHojaDM, vistaPersonajeDM } from "./vistas/dm.js?v=202612060343";
+import { soltarEscuchas } from "./vivo.js?v=202612060343";
+import { vistaBestiario } from "./vistas/bestiario.js?v=202612060343";
 
 const MARCA = (ruta) => `<a href="${ruta}" class="marca" aria-label="Astra Dungeon, inicio"><img src="img/astra-estrella.png" alt=""><span>Dungeon</span></a>`;
 const vista = document.getElementById("vista");
@@ -100,7 +100,7 @@ async function render() {
       if (partes[1] === "crear") return await vistaCreador(vista, { perfil: "dm" });
       if (partes[1] === "bestiario") return await vistaBestiario(vista);
       if (partes[1] === "p" && partes[2]) return await vistaPersonajeDM(vista, partes[2]);
-      if (partes[1] === "c" && partes[2]) return await vistaCampanaDM(vista, partes[2], partes[3] || "grupo");
+      if (partes[1] === "c" && partes[2]) return await vistaCampanaDM(vista, partes[2], partes[3] || "grupo", partes[4]);
       return await vistaInicioDM(vista);
     }
     if (partes[0] === "jugador") {

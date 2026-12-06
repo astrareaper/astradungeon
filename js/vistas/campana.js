@@ -1,12 +1,12 @@
 // Campaign space: the bar fixed to the bottom of the screen and the shared pieces of its sections
-// (notices list, party cards). Players: Hoja · Grupo · Convoy · Avisos. DM: Grupo · Jugadores · Convoy · Avisos · Campaña.
-import { esc, fecha, toast, conCarga } from "../ui.js?v=202612060317";
-import { calcular } from "../reglas.js?v=202612060317";
-import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js?v=202612060317";
-import { db, collection } from "../firebase.js?v=202612060317";
-import { escuchar } from "../vivo.js?v=202612060317";
-import { envios, solicitudes, tratos, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js?v=202612060317";
-import { loJuega, textoAsignacion } from "../personajes.js?v=202612060317";
+// (notices list, party cards). Players: Hoja · Grupo · Convoy · Combate · Avisos. DM: Grupo · Jugadores · Convoy · Combate · Avisos · Campaña.
+import { esc, fecha, toast, conCarga } from "../ui.js?v=202612060343";
+import { calcular } from "../reglas.js?v=202612060343";
+import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js?v=202612060343";
+import { db, collection } from "../firebase.js?v=202612060343";
+import { escuchar } from "../vivo.js?v=202612060343";
+import { envios, solicitudes, tratos, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js?v=202612060343";
+import { loJuega, textoAsignacion } from "../personajes.js?v=202612060343";
 
 const ICONOS = {
   hoja: `<path d="M11 5 H25 L31 11 V35 H11 Z M25 5 V11 H31 M16 18 H26 M16 23 H26 M16 28 H22"/>`,
@@ -14,7 +14,8 @@ const ICONOS = {
   avisos: `<path d="M20 6 C14 6 11 10 11 16 V23 L8 28 H32 L29 23 V16 C29 10 26 6 20 6 Z M16 31 C16 34 18 35 20 35 C22 35 24 34 24 31"/>`,
   convoy: `<path d="M7 17 H33 V33 H7 Z M7 17 C7 10.5 11 7.5 20 7.5 C29 7.5 33 10.5 33 17 M7 23 H33 M17.5 20.5 H22.5 V26 H17.5 Z"/>`,
   jugadores: `<path d="M8 12 H32 V30 H8 Z M8 12 L20 22 L32 12"/>`,
-  campana: `<path d="M20 4.5 L29.11 32.5 L5.26 15.2 L34.74 15.2 L10.89 32.5 Z"/>`
+  campana: `<path d="M20 4.5 L29.11 32.5 L5.26 15.2 L34.74 15.2 L10.89 32.5 Z"/>`,
+  combate: `<path d="M8 8 L26 26 M8 8 H13 M8 8 V13 M23 29 L29 23 M26 26 L32 32 M32 8 L14 26 M32 8 H27 M32 8 V13 M11 23 L17 29 M14 26 L8 32"/>`
 };
 const icono = (n) => `<svg viewBox="0 0 40 40" aria-hidden="true">${ICONOS[n]}</svg>`;
 
@@ -33,6 +34,7 @@ export function pestanasJugador(cid, sid, noLeidos = 0) {
     { id: "hoja", texto: "Hoja", icono: "hoja", href: base },
     { id: "grupo", texto: "Grupo", icono: "grupo", href: `${base}/grupo` },
     { id: "convoy", texto: "Convoy", icono: "convoy", href: `${base}/convoy` },
+    { id: "combate", texto: "Combate", icono: "combate", href: `${base}/combate` },
     { id: "avisos", texto: "Avisos", icono: "avisos", href: `${base}/avisos`, cuenta: noLeidos }
   ];
 }
@@ -43,6 +45,7 @@ export function pestanasDM(cid, noLeidos = 0, solicitudes = 0) {
     { id: "grupo", texto: "Grupo", icono: "grupo", href: base },
     { id: "jugadores", texto: "Jugadores", icono: "jugadores", href: `${base}/jugadores`, cuenta: solicitudes },
     { id: "convoy", texto: "Convoy", icono: "convoy", href: `${base}/convoy` },
+    { id: "combate", texto: "Combate", icono: "combate", href: `${base}/combate` },
     { id: "avisos", texto: "Avisos", icono: "avisos", href: `${base}/avisos`, cuenta: noLeidos },
     { id: "campana", texto: "Campaña", icono: "campana", href: `${base}/campana` }
   ];

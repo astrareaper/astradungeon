@@ -218,6 +218,16 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'resuelta'])));
       }
 
+      // ---------- Encounters: the DM runs them; the party reads the public part (names, health state, conditions, order) ----------
+      match /encuentros/{eid} {
+        allow read: if signedIn() && (isDm(cid) || isMember(cid));
+        allow write: if signedIn() && isDm(cid);
+        // Monster stats and hit points: DM only.
+        match /dm/{privado} {
+          allow read, write: if signedIn() && isDm(cid);
+        }
+      }
+
       // ---------- Notices (the bell in the campaign bar) ----------
       match /avisos/{aid} {
         allow read: if signedIn() && (isDm(cid) || isMember(cid));

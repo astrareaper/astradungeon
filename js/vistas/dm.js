@@ -1,24 +1,25 @@
 // DM profile: campaign list, create campaign, campaign detail (invite code, requests, players).
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612060317";
-import { estado } from "../estado.js?v=202612060317";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612060343";
+import { htmlCombateDM, activarCombateDM } from "./combate.js?v=202612060343";
+import { estado } from "../estado.js?v=202612060343";
 import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, editarReglas, nuevoCodigo, desactivarCodigo,
   enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana
-} from "../datos.js?v=202612060317";
+} from "../datos.js?v=202612060343";
 import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl,
-  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612060317";
-import { cargarSrd } from "../srd.js?v=202612060317";
-import { calcular, conSigno, CARS, especieDe } from "../reglas.js?v=202612060317";
-import { montarHojaJugable, descansar } from "./hoja.js?v=202612060317";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612060317";
-import { db, doc, collection } from "../firebase.js?v=202612060317";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612060317";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612060317";
-import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj } from "./campana.js?v=202612060317";
-import { montarConvoy } from "./convoy.js?v=202612060317";
-import { configurarAlmacen, leerConvoy } from "../convoy.js?v=202612060317";
-import { generarPregenerado } from "../pregenerado.js?v=202612060317";
-import { sugerir, aplicarNivel } from "../subida.js?v=202612060317";
+  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612060343";
+import { cargarSrd } from "../srd.js?v=202612060343";
+import { calcular, conSigno, CARS, especieDe } from "../reglas.js?v=202612060343";
+import { montarHojaJugable, descansar } from "./hoja.js?v=202612060343";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612060343";
+import { db, doc, collection } from "../firebase.js?v=202612060343";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612060343";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612060343";
+import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj } from "./campana.js?v=202612060343";
+import { montarConvoy } from "./convoy.js?v=202612060343";
+import { configurarAlmacen, leerConvoy } from "../convoy.js?v=202612060343";
+import { generarPregenerado } from "../pregenerado.js?v=202612060343";
+import { sugerir, aplicarNivel } from "../subida.js?v=202612060343";
 
 // Campaign rules form fields (creation and the Campaña tab): carrying weight, coin weight, convoy capacities.
 const CARGA = [["libre", "Sin límite (casual): no se cuenta el peso"], ["srd", "Reglas del SRD: capacidad FUE × 15; si te pasas, velocidad 5 pies"],
@@ -159,7 +160,7 @@ export async function vistaInicioDM(vista) {
   };
 }
 
-export async function vistaCampanaDM(vista, id, seccion = "grupo") {
+export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null) {
   cargando(vista);
   let c, pendientes, hojas, srd, puntos, avisos;
   try {
@@ -177,7 +178,8 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
   // Live: new requests, players joining or leaving, and every sheet change (HP, AC, level) in the party cards.
   escuchar(doc(db, "campaigns", id), () => refrescarVista(vista), (x) => x && { members: x.members, inviteCode: x.inviteCode, name: x.name, description: x.description });
   escuchar(collection(db, "campaigns", id, "requests"), () => refrescarVista(vista), (l) => l.map(s => [s.id, s.status]));
-  escuchar(collection(db, "campaigns", id, "sheets"), () => refrescarVista(vista), (l) => l.map(s => [s.id, s.status, s.sheet]));
+  // (not on the combat screen: it keeps its own state and redraws only its panel)
+  if (seccion !== "combate") escuchar(collection(db, "campaigns", id, "sheets"), () => refrescarVista(vista), (l) => l.map(s => [s.id, s.status, s.sheet]));
   if (seccion === "avisos") escuchar(collection(db, "campaigns", id, "avisos"), () => refrescarVista(vista), (l) => l.map(a => a.id));
   else vigilarAvisos(vista, id, true);
   vigilarConvoy(vista, id, true);
@@ -193,6 +195,7 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
     <header class="cabecera-campana"><span class="etiqueta etiqueta-campana">Campaña · DM</span><h1>${esc(c.name)}</h1></header>`;
 
   const SECCIONES = {
+    combate: () => htmlCombateDM(id, extra),
     grupo: () => `
       <section class="tarjeta">
         <h2>Grupo</h2>
@@ -292,6 +295,7 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo") {
   vista.innerHTML = `${cabecera}<div class="con-barra">${await (SECCIONES[seccion] || SECCIONES.grupo)()}</div>${barra}`;
   if (seccion === "convoy") await montarConvoy(vista, vista.querySelector("#convoy"), { cid: id, c, srd, soyDm: true, hojas: activas });
   if (seccion === "avisos") activarAprobar(vista, id, true);
+  if (seccion === "combate") activarCombateDM(vista, id, { srd, hojas });
 
   // Edit name and description
   const formEditar = vista.querySelector("#form-editar");

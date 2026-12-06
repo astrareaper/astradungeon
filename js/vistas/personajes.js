@@ -1,20 +1,21 @@
 // Player: character detail page (sheet + actions: send to campaign, copy, delete).
-import { cargarSrd } from "../srd.js?v=202612060317";
+import { cargarSrd } from "../srd.js?v=202612060343";
 import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana,
-  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad } from "../personajes.js?v=202612060317";
-import { misCampanasJugador, leerCampana } from "../datos.js?v=202612060317";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612060317";
-import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj } from "./campana.js?v=202612060317";
-import { montarConvoy } from "./convoy.js?v=202612060317";
-import { tratos, pedirVenta } from "../convoy.js?v=202612060317";
-import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612060317";
-import { nivelesPendientes } from "../subida.js?v=202612060317";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612060317";
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612060317";
-import { estado, nombreEnPerfil } from "../estado.js?v=202612060317";
+  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad } from "../personajes.js?v=202612060343";
+import { misCampanasJugador, leerCampana } from "../datos.js?v=202612060343";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612060343";
+import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj } from "./campana.js?v=202612060343";
+import { montarConvoy } from "./convoy.js?v=202612060343";
+import { tratos, pedirVenta } from "../convoy.js?v=202612060343";
+import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612060343";
+import { nivelesPendientes } from "../subida.js?v=202612060343";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612060343";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612060343";
+import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612060343";
+import { estado, nombreEnPerfil } from "../estado.js?v=202612060343";
 const nombreYo = () => nombreEnPerfil("player");
-import { db, doc, collection } from "../firebase.js?v=202612060317";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612060317";
+import { db, doc, collection } from "../firebase.js?v=202612060343";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612060343";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
 
@@ -132,12 +133,23 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
   escuchar(collection(db, "campaigns", cid, "sheets"), () => refrescarVista(vista),
     (l) => l.filter(x => x.status === "activo" && (loJuega(x, yo) || cubierta(x))).map(x => [x.id, x.asignacion || "", x.name]).sort().join("|"));
 
+  // A fight going on shows a banner on every tab ("¡Te toca!" when it's one of my characters' turn).
+  const misIds = new Set(mias.map(x => x.id));
+  const banda = () => vigilarCombate(vista, cid, misIds, `#/jugador/c/${cid}/h/${sid}/combate`);
+  if (seccion === "combate") {
+    vista.innerHTML = `${cabecera}<div class="con-barra">${htmlCombateJugador()}</div>${barra}`;
+    montarCombateJugador(vista, cid, misIds);
+    vigilarAvisos(vista, cid, false);
+    vigilarConvoy(vista, cid, false);
+    return;
+  }
   if (seccion === "grupo") {
     vista.innerHTML = `${cabecera}<section class="con-barra"><h2>Grupo</h2>
       ${htmlTarjetasGrupo(srd, activas, { miUid: yo, enlace: (x) => loJuega(x, yo) ? `#/jugador/c/${cid}/h/${x.id}/grupo` : null })}</section>${barra}`;
     escuchar(collection(db, "campaigns", cid, "sheets"), () => refrescarVista(vista), (l) => l.map(x => [x.id, x.status, x.sheet?.estado, x.sheet?.identidad]));
     vigilarAvisos(vista, cid, false);
     vigilarConvoy(vista, cid, false);
+    banda();
     return;
   }
   if (seccion === "convoy" && cubierta(h)) {
@@ -150,6 +162,7 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
     await montarConvoy(vista, vista.querySelector("#convoy"), { cid, c, srd, soyDm: false, miHoja: h, hojas: activas });
     vigilarAvisos(vista, cid, false);
     vigilarConvoy(vista, cid, false);
+    banda();
     return;
   }
   if (seccion === "avisos") {
@@ -158,6 +171,7 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
     activarAprobar(vista, cid, false);
     escuchar(collection(db, "campaigns", cid, "avisos"), () => refrescarVista(vista), (l) => l.map(a => a.id));
     vigilarConvoy(vista, cid, false);
+    banda();
     return;
   }
 
@@ -169,6 +183,7 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
     escuchar(doc(db, "campaigns", cid, "sheets", sid), () => refrescarVista(vista), (x) => x && { sheet: x.sheet, j: x.jugadorUid || null, d: x.disponibilidad || null });
     vigilarAvisos(vista, cid, false);
     vigilarConvoy(vista, cid, false);
+    banda();
     return;
   }
   const ventasAbiertas = (await tratos(cid).catch(() => [])).filter(t => t.sentido === "venta" && t.sheetId === sid && ["pendiente", "ofertado"].includes(t.estado));
@@ -225,6 +240,7 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
     (l) => l.filter(t => t.sheetId === sid && t.sentido === "venta").map(t => [t.id, t.estado]));
   vigilarAvisos(vista, cid, false);
   vigilarConvoy(vista, cid, false);
+    banda();
 }
 
 // "¿Vas a faltar?" on the owner's campaign sheet: Juego yo / Falto · bloqueado / Falto · cúbranme.
