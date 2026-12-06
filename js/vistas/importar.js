@@ -1,8 +1,8 @@
 // "Importar personaje" (paste or upload a JSON → preview with what was recognised → save as a personal original)
 // and "Exportar JSON" (download a character's sheet).
-import { esc, toast, conCarga } from "../ui.js?v=202612060359";
-import { crearPersonaje } from "../personajes.js?v=202612060359";
-import { leerImportacion, exportarPersonaje, nombreArchivo } from "../importar.js?v=202612060359";
+import { esc, toast, conCarga } from "../ui.js?v=202612060441";
+import { crearPersonaje } from "../personajes.js?v=202612060441";
+import { leerImportacion, exportarPersonaje, nombreArchivo } from "../importar.js?v=202612060441";
 
 export function descargarPersonaje(hoja, extra = {}) {
   const datos = exportarPersonaje(hoja, extra);

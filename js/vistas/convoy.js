@@ -1,19 +1,21 @@
 // Convoy section of the campaign space (players and DM): the party's storages (the convoy, always open, and the ones the
 // DM creates: bank, house…, opened and closed by the DM), inbox "Por recibir", requests waiting for approval,
 // trade, DM rewards and undo, and each storage's history.
-import { esc, toast, conCarga } from "../ui.js?v=202612060359";
-import { controlDe } from "../personajes.js?v=202612060359";
-import { estado } from "../estado.js?v=202612060359";
-import { db, doc, collection } from "../firebase.js?v=202612060359";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612060359";
-import { opcionesEquipo, nombreDeObjeto, esConsumible } from "./hoja.js?v=202612060359";
-import { pesoObjeto } from "../reglas.js?v=202612060359";
+import { esc, toast, conCarga } from "../ui.js?v=202612060441";
+import { controlDe } from "../personajes.js?v=202612060441";
+import { estado } from "../estado.js?v=202612060441";
+import { db, doc, collection } from "../firebase.js?v=202612060441";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612060441";
+import { nombreDeObjeto, esConsumible } from "./hoja.js?v=202612060441";
+import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612060441";
+import { fichaObjeto } from "../objetos.js?v=202612060441";
+import { pesoObjeto } from "../reglas.js?v=202612060441";
 import {
-  almacenes as listaAlmacenes, crearAlmacen, configurarAlmacen, moverEntreAlmacenes, envios, solicitudes, movimientos, pendientesPara, textoObjetos, textoSolicitud, partes, nuevoIdPropio, DESHACIBLES,
+  almacenes as listaAlmacenes, crearAlmacen, configurarAlmacen, moverEntreAlmacenes, envios, solicitudes, movimientos, pendientesPara, textoObjetos, textoSolicitud, partes, DESHACIBLES,
   cambiarModo, darRecompensa, moverAlConvoy, deshacer, tomar, depositar, enviar, repartir,
   aceptarEnvio, rechazarEnvio, pedir, cancelarSolicitud, resolverSolicitud,
   tratos, precioSugerido, textoSugerido, responderVenta, ofrecerCompra, aceptarTrato, cerrarTrato
-} from "../convoy.js?v=202612060359";
+} from "../convoy.js?v=202612060441";
 
 const MODOS = {
   libre: ["Libre", "Cualquiera puede tomar, enviar o repartir sin pedir permiso. Todos reciben un aviso de quién tomó qué."],
@@ -116,33 +118,11 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
     </section>`;
 
   const htmlRecompensa = soyDm ? `
-    <details class="tarjeta recompensa" id="recompensa">
-      <summary><h2>Dar recompensa</h2></summary>
-      <form id="form-recompensa" class="formulario">
-        <label>Para <select name="destino">${todos.map(a => `<option value="almacen:${a.aid}" ${a.aid === aid ? "selected" : ""}>${esc(a.nombre)}${a.capacidadObjetos === 0 ? " (solo oro)" : ""}</option>`).join("")}
-          <optgroup label="Un personaje">${opciones(grupo)}</optgroup></select></label>
-        <label>Oro (PO) <input name="oro" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
-        <fieldset class="recompensa-objetos">
-          <legend>Objetos</legend>
-          <div class="formulario en-linea">
-            <select name="srd" aria-label="Objeto del SRD"><option value="">— Equipo del SRD —</option>${opcionesEquipo(srd, false)}</select>
-            <input name="cant_srd" type="number" min="1" value="1" aria-label="Cantidad" class="cantidad-corta">
-            <button type="button" id="agregar-srd" class="btn btn-chico">Añadir</button>
-          </div>
-          <div class="formulario en-linea">
-            <input name="propio" maxlength="60" placeholder="Objeto propio, ej. Amuleto de la luna" aria-label="Objeto propio">
-            <input name="cant_propio" type="number" min="1" value="1" aria-label="Cantidad" class="cantidad-corta">
-            <button type="button" id="agregar-propio" class="btn btn-chico">Añadir</button>
-          </div>
-          <input name="desc_propio" maxlength="300" placeholder="Descripción del objeto propio (opcional)" aria-label="Descripción del objeto propio">
-          <label class="opcion"><input type="checkbox" name="consumible_propio"> El objeto propio es consumible (se gasta al usarlo)</label>
-          <label>Peso del objeto propio (lb) <input name="peso_propio" type="number" min="0" step="0.1" value="0"></label>
-          <ul class="lista" id="lista-recompensa"></ul>
-        </fieldset>
-        <label>Nota (opcional) <textarea name="nota" rows="2" maxlength="300" placeholder="Ej. Del cofre del dragón"></textarea></label>
-        <button class="btn btn-primario" type="submit">Entregar</button>
-      </form>
-    </details>` : "";
+    <section class="tarjeta recompensa" id="recompensa">
+      <h2>Dar recompensa</h2>
+      <p class="nota">Elige en el catálogo (cada objeto dice qué es y qué hace), con cantidades, oro y objetos propios, y entrégalo de una vez.</p>
+      <button class="btn btn-primario" id="abrir-recompensa">Preparar recompensa</button>
+    </section>` : "";
 
   const htmlPorRecibir = porRecibir.length ? `
     <section class="tarjeta destacada">
@@ -200,35 +180,19 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
         return `<li data-trato="${esc(t.id)}"><div><strong>${esc(detalle)}</strong>${t.nota ? `<small>«${esc(t.nota)}»</small>` : ""}
           ${soyDm && !venta ? `<small>Tiene ${oroDe(t.sheetId)} PO</small>` : ""}</div><div class="acciones">${botones}</div></li>`;
       }).join("")}</ul>` : `<p class="nota">${soyDm ? "No hay ventas ni ofertas abiertas." : "Para vender algo, toca «Vender» en tu inventario."}</p>`}
-      ${soyDm && grupo.length ? `<details class="ofrecer">
-        <summary>Ofrecer un objeto a un jugador</summary>
-        <form id="form-ofrecer" class="formulario">
-          <label>Para <select name="destino">${opciones(grupo)}</select></label>
-          <label>Objeto del SRD <select name="srd"><option value="">— Equipo del SRD —</option>${opcionesEquipo(srd, false)}</select></label>
-          <label>…o uno propio <input name="propio" maxlength="60" placeholder="Ej. Espada de la reina"></label>
-          <input name="desc" maxlength="300" placeholder="Descripción del objeto propio (opcional)" aria-label="Descripción">
-          <label class="opcion"><input type="checkbox" name="consumible"> Consumible</label>
-          <label>Peso del objeto propio (lb) <input name="peso" type="number" min="0" step="0.1" value="0"></label>
-          <div class="formulario en-linea">
-            <label>Cantidad <input name="cantidad" type="number" min="1" value="1" class="cantidad-corta"></label>
-            <label>Precio (PO) <input name="precio" type="number" min="0" step="1" class="cantidad-corta" title="Elige un objeto del SRD para ver el precio sugerido"></label>
-          </div>
-          <label>Nota (opcional) <input name="nota" maxlength="200" placeholder="Ej. En la tienda de Mirabel"></label>
-          <button class="btn btn-primario" type="submit">Enviar oferta</button>
-        </form>
-      </details>` : ""}
+      ${soyDm && grupo.length ? `<div class="acciones"><button class="btn" id="abrir-oferta">Ofrecer un objeto a un jugador</button></div>` : ""}
     </section>`;
 
   const htmlObjetos = `
     <section class="tarjeta">
       <h2>Objetos</h2>
+      ${conv.contenido.objetos.some(o => libre(o)) && !cerrado && (yo || destinos.length || soyDm) ? `<div class="acciones"><button class="btn btn-primario" id="varios-convoy">Elegir varios</button>
+        <small class="nota">${yo ? "Toma o envía" : "Da o mueve"} varios objetos a la vez.</small></div>` : ""}
       ${conv.contenido.objetos.length ? `<ul class="lista objetos-convoy">${conv.contenido.objetos.map(o => {
         const n = libre(o);
-        return `<li data-id="${esc(o.id)}">
-          <div><span><strong>${esc(nombreObjeto(srd, o))}</strong>${o.cantidad > 1 ? ` <span class="cantidad">×${o.cantidad}</span>` : ""}</span>
-            ${esConsumible(srd, o) ? `<small class="etiqueta-consumible">Consumible</small>` : ""}
-            ${o.descripcion ? `<small>${esc(o.descripcion)}</small>` : ""}
-            ${reservado.objetos[o.id] ? `<small class="reservado">${reservado.objetos[o.id]} reservado${reservado.objetos[o.id] > 1 ? "s" : ""} (esperando aprobación)</small>` : ""}</div>
+        return `<li data-id="${esc(o.id)}" class="objeto-inv">
+          ${htmlFichaObjeto(fichaObjeto(srd, o), { cantidad: o.cantidad, clave: `convoy:${o.id}`,
+            cuerpo: reservado.objetos[o.id] ? `<small class="reservado">${reservado.objetos[o.id]} reservado${reservado.objetos[o.id] > 1 ? "s" : ""} (esperando aprobación)</small>` : "" })}
           ${n && !cerrado ? `<div class="acciones">
             ${n > 1 ? `<input type="number" class="cantidad-corta" data-cant min="1" max="${n}" value="1" aria-label="Cantidad">` : ""}
             ${yo ? `<button class="btn btn-chico" data-tomar>${conAprobacion ? "Pedir" : "Tomar"}</button>` : ""}
@@ -263,17 +227,14 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
     <section class="tarjeta">
       <h2>Desde tu inventario</h2>
       <p class="nota">Déjalo en un almacén abierto o envíaselo a un compañero (tendrá que aceptarlo).</p>
+      ${misObjetos.length ? `<div class="acciones"><button class="btn btn-primario" id="objetos-mios">Elegir objetos de tu inventario</button></div>` : ""}
       <form id="form-mio" class="formulario">
-        <div class="formulario en-linea">
-          <select name="objeto" aria-label="Objeto"><option value="">— Objeto —</option>
-            ${misObjetos.map(o => `<option value="${o.i}">${esc(nombreObjeto(srd, o))}${o.cantidad > 1 ? ` (tienes ${o.cantidad})` : ""}</option>`).join("")}</select>
-          <input name="cantidad" type="number" min="1" value="1" aria-label="Cantidad" class="cantidad-corta">
-        </div>
+        <h3>Oro</h3>
         <label>Oro (PO) <input name="oro" type="number" min="0" max="${miHoja.sheet.inventario?.oro || 0}" value="0"> <small>Tienes ${miHoja.sheet.inventario?.oro || 0} PO</small></label>
         <label>Para <select name="destino">${todos.filter(a => a.abierto).map(a => `<option value="almacen:${a.aid}" ${a.aid === aid ? "selected" : ""}>${esc(a.nombre)}</option>`).join("")}
           ${companeros.length ? `<optgroup label="Un compañero">${opciones(companeros)}</optgroup>` : ""}</select></label>
         <label>Nota (opcional) <input name="nota" maxlength="200"></label>
-        <button class="btn btn-primario" type="submit">Enviar</button>
+        <button class="btn btn-primario" type="submit">Enviar oro</button>
       </form>
     </section>` : "";
 
@@ -448,22 +409,65 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
     b.onclick = () => conCarga(b, async () => { await cancelarSolicitud(cid, misPendientes.find(s => s.id === b.dataset.cancelar)); hecho("Solicitud cancelada"); });
   });
 
-  // from my inventory
+  // from my inventory: gold (form) and objects (catalog with my inventory, several at once)
   const formMio = contenedor.querySelector("#form-mio");
   formMio?.addEventListener("submit", (ev) => {
     ev.preventDefault();
     const d = new FormData(formMio);
+    const oro = Math.max(0, Math.min(miHoja.sheet.inventario.oro || 0, Math.floor(Number(d.get("oro")) || 0)));
+    if (!oro) return toast("Escribe cuánto oro", "error");
+    mandarMio(formMio.querySelector("button[type=submit]"), { objetos: [], oro, destino: d.get("destino"), nota: d.get("nota").trim() });
+  });
+  const mandarMio = (boton, { objetos, oro, destino, nota }) => conCarga(boton, async () => mandarMioAhora({ objetos, oro, destino, nota }));
+  const mandarMioAhora = async ({ objetos, oro, destino, nota }) => {
+    if (destino.startsWith("almacen:")) { await depositar(cid, yo, { objetos, oro }, destino.slice(8)); return hecho("Lo dejaste guardado"); }
+    const para = porSid(destino);
+    await enviar(cid, { desde: yo, para, objetos, oro, nota });
+    hecho(`Enviado a ${para.nombre}. Le falta aceptarlo.`);
+  };
+  const destinosMios = () => `${todos.filter(a => a.abierto).map(a => `<option value="almacen:${a.aid}" ${a.aid === aid ? "selected" : ""}>${esc(a.nombre)}</option>`).join("")}
+    ${companeros.length ? `<optgroup label="Un compañero">${opciones(companeros)}</optgroup>` : ""}`;
+  contenedor.querySelector("#objetos-mios")?.addEventListener("click", () => {
     const inv = miHoja.sheet.inventario;
-    const o = d.get("objeto") === "" ? null : inv.objetos[Number(d.get("objeto"))];
-    const objetos = o ? [viaje(srd, o, Math.max(1, Math.min(o.cantidad, Math.floor(Number(d.get("cantidad")) || 1))))] : [];
-    const oro = Math.max(0, Math.min(inv.oro || 0, Math.floor(Number(d.get("oro")) || 0)));
-    if (!objetos.length && !oro) return toast("Elige un objeto u oro", "error");
-    const destino = d.get("destino");
-    conCarga(formMio.querySelector("button[type=submit]"), async () => {
-      if (destino.startsWith("almacen:")) { await depositar(cid, yo, { objetos, oro }, destino.slice(8)); return hecho("Lo dejaste guardado"); }
-      const para = porSid(destino);
-      await enviar(cid, { desde: yo, para, objetos, oro, nota: d.get("nota").trim() });
-      hecho(`Enviado a ${para.nombre}. Le falta aceptarlo.`);
+    abrirCatalogoObjetos(srd, {
+      titulo: "Desde tu inventario", fuente: misObjetos.map(o => ({ ...o, clave: `i${o.i}` })),
+      revisar: { boton: "Enviar", ir: "Revisar y enviar",
+        html: () => `<label>Para <select name="destino">${destinosMios()}</select></label>
+          <label>Oro también (PO) <input name="oro" type="number" min="0" max="${inv.oro || 0}" value="0"> <small>Tienes ${inv.oro || 0} PO</small></label>
+          <label>Nota (opcional) <input name="nota" maxlength="200"></label>` },
+      alConfirmar: async (cesta, d) => {
+        const objetos = cesta.map(x => viaje(srd, inv.objetos[x.el.i], x.cantidad));
+        const oro = Math.max(0, Math.min(inv.oro || 0, Math.floor(Number(d.get("oro")) || 0)));
+        await mandarMioAhora({ objetos, oro, destino: d.get("destino"), nota: String(d.get("nota") || "").trim() });
+      }
+    });
+  });
+
+  // several objects from the storage at once: take (or ask), send to someone, give (DM) or move to another storage
+  contenedor.querySelector("#varios-convoy")?.addEventListener("click", () => {
+    abrirCatalogoObjetos(srd, {
+      titulo: `Objetos de ${conv.nombre}`, fuente: conv.contenido.objetos.map(o => ({ ...o, cantidad: libre(o) })),
+      revisar: { boton: soyDm ? "Dar" : conAprobacion ? "Pedir" : "Hacerlo", ir: "Revisar",
+        html: () => `<label>¿Qué hago? <select name="destino">
+          ${yo ? `<option value="yo">${conAprobacion ? "Pedirlo para mí" : "Tomarlo yo"}</option>` : ""}
+          ${destinos.length ? `<optgroup label="${soyDm ? "Dar a" : "Enviar a"}">${opciones(destinos)}</optgroup>` : ""}
+          ${soyDm && otros.length ? `<optgroup label="Mover a otro almacén">${otros.map(a => `<option value="almacen:${a.aid}">${esc(a.nombre)}</option>`).join("")}</optgroup>` : ""}
+        </select></label>` },
+      alConfirmar: async (cesta, d) => {
+        const objetos = cesta.map(x => objetoConvoy(x.el.id, x.cantidad));
+        const valor = d.get("destino");
+        if (valor === "yo") {
+          if (conAprobacion) { await pedir(cid, { tipo: "tomar", miHoja: yo, objetos, aid }, memberUids); return hecho("Pedido enviado. Falta que alguien lo apruebe."); }
+          await tomar(cid, yo, { objetos }, "player", aid);
+          return hecho(`Tomaste ${textoObjetos(objetos)}`);
+        }
+        if (valor.startsWith("almacen:")) { await moverEntreAlmacenes(cid, aid, valor.slice(8), { objetos }); return hecho("Movido de almacén"); }
+        const para = porSid(valor);
+        if (soyDm) { await tomar(cid, para, { objetos }, "dm", aid); return hecho(`${para.nombre} recibió ${textoObjetos(objetos)}`); }
+        if (conAprobacion) { await pedir(cid, { tipo: "enviar", miHoja: yo, objetos, para, aid }, memberUids); return hecho("Pedido enviado. Falta que alguien lo apruebe."); }
+        await enviar(cid, { desde: "convoy", para, objetos, quien: yo.nombre, aid });
+        hecho(`Enviado a ${para.nombre}. Le falta aceptarlo.`);
+      }
     });
   });
 
@@ -494,11 +498,13 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
     };
   });
 
-  if (soyDm) activarRecompensa(contenedor, cid, srd, grupo, hecho, todos);
-  activarComercio(contenedor, cid, srd, grupo, abiertos, hecho);
+  activarFichas(contenedor);
+  const reglas = c.reglas || { carga: "libre" };
+  if (soyDm) activarRecompensa(contenedor, cid, srd, grupo, hecho, todos, aid, hojas, reglas);
+  activarComercio(contenedor, cid, srd, grupo, abiertos, hecho, hojas, reglas);
 }
 
-function activarComercio(contenedor, cid, srd, grupo, abiertos, hecho) {
+function activarComercio(contenedor, cid, srd, grupo, abiertos, hecho, hojas = [], reglas = { carga: "libre" }) {
   const porId = (id) => abiertos.find(t => t.id === id);
   contenedor.querySelectorAll("[data-ofertar]").forEach(b => {
     b.onclick = () => {
@@ -529,78 +535,76 @@ function activarComercio(contenedor, cid, srd, grupo, abiertos, hecho) {
     });
   });
 
-  // DM: offer an item; the price field suggests the SRD price (placeholder) and leaves the decision to the DM.
-  const form = contenedor.querySelector("#form-ofrecer");
-  if (!form) return;
-  const sugerir = () => {
-    const id = form.srd.value;
-    const n = Math.max(1, Number(form.cantidad.value) || 1);
-    const o = { id };
-    const p = id ? precioSugerido(srd, o, n) : null;
-    form.precio.placeholder = p ?? "";
-    form.precio.title = id ? textoSugerido(srd, o) : "Elige un objeto del SRD para ver el precio sugerido";
-  };
-  form.srd.addEventListener("change", sugerir);
-  form.cantidad.addEventListener("input", sugerir);
-  form.onsubmit = (ev) => {
-    ev.preventDefault();
-    const para = grupo.find(p => p.sid === form.destino.value);
-    const cantidad = Math.max(1, Math.floor(Number(form.cantidad.value) || 1));
-    const nombre = form.propio.value.trim();
-    const id = form.srd.value;
-    if (!id && !nombre) return toast("Elige un objeto del SRD o escribe uno propio", "error");
-    const objeto = id ? { id, nombre: srd.objetos[id]?.nombre || id, cantidad }
-      : { id: nuevoIdPropio(), nombre, ...(form.desc.value.trim() ? { descripcion: form.desc.value.trim() } : {}), ...(form.consumible.checked ? { consumible: true } : {}),
-          ...(Number(form.peso.value) > 0 ? { peso: Number(form.peso.value) } : {}), cantidad };
-    const precio = form.precio.value === "" ? Number(form.precio.placeholder) : Math.floor(Number(form.precio.value));
-    if (form.precio.value === "" && form.precio.placeholder === "" || !Number.isFinite(precio) || precio < 0) return toast("Escribe un precio en PO", "error");
-    conCarga(form.querySelector("button[type=submit]"), async () => {
-      await ofrecerCompra(cid, para, objeto, precio, form.nota.value.trim());
-      hecho(`Oferta enviada a ${para.nombre}`);
+  // DM: offer one object (SRD or custom) to a player; the card measures it against that player's character and the
+  // price starts as the suggested one (SRD price × quantity), which the DM can change.
+  contenedor.querySelector("#abrir-oferta")?.addEventListener("click", () => {
+    let para = grupo[0];
+    abrirCatalogoObjetos(srd, {
+      titulo: "Ofrecer un objeto", uno: true, propio: true,
+      para: () => paraDe(hojas, para?.sid, reglas),
+      cabecera: {
+        html: () => `<label>Para <select data-para>${grupo.map(p => `<option value="${esc(p.sid)}" ${p.sid === para?.sid ? "selected" : ""}>${esc(p.nombre)}</option>`).join("")}</select></label>`,
+        activar: (caja, redibujar) => { caja.querySelector("[data-para]").onchange = (ev) => { para = grupo.find(p => p.sid === ev.target.value); redibujar(); }; }
+      },
+      revisar: { boton: "Enviar oferta",
+        html: (items) => {
+          const x = items[0];
+          const sugerido = x && srd.objetos[x.el.id] ? precioSugerido(srd, { id: x.el.id }, x.cantidad) : null;
+          return `<p class="nota">Para <strong>${esc(para?.nombre || "")}</strong>. Si acepta, paga y recibe el objeto.</p>
+            <label>Precio (PO) <input name="precio" type="number" min="0" step="1" placeholder="${sugerido ?? ""}" ${sugerido == null ? "required" : ""}>
+              <small>${sugerido != null ? `Sugerido: ${sugerido} PO (${esc(textoSugerido(srd, { id: x.el.id }))}). Déjalo vacío para usarlo.` : "Escribe el precio."}</small></label>
+            <label>Nota (opcional) <input name="nota" maxlength="200" placeholder="Ej. En la tienda de Mirabel"></label>`;
+        } },
+      alConfirmar: async (cesta, d, form) => {
+        const objeto = objetoDeCesta(srd, cesta[0]);
+        const campo = form.elements.precio;
+        const precio = campo.value === "" ? Number(campo.placeholder) : Math.floor(Number(campo.value));
+        if (campo.value === "" && campo.placeholder === "" || !Number.isFinite(precio) || precio < 0) { toast("Escribe un precio en PO", "error"); return false; }
+        if (!srd.objetos[objeto.id]) { if (!objeto.peso) delete objeto.peso; } else { delete objeto.peso; }
+        await ofrecerCompra(cid, para, objeto, precio, String(d.get("nota") || "").trim());
+        hecho(`Oferta enviada a ${para.nombre}`);
+      }
     });
-  };
+  });
 }
 
-// DM reward form: the list of objects lives here until "Entregar".
-function activarRecompensa(contenedor, cid, srd, grupo, hecho, todos = []) {
-  const form = contenedor.querySelector("#form-recompensa");
-  const lista = [];
-  const pintar = () => {
-    contenedor.querySelector("#lista-recompensa").innerHTML = lista.map((o, i) => `
-      <li><div><strong>${esc(o.nombre)}</strong>${o.cantidad > 1 ? ` ×${o.cantidad}` : ""}${o.consumible ? `<small class="etiqueta-consumible">Consumible</small>` : ""}${o.descripcion ? `<small>${esc(o.descripcion)}</small>` : ""}</div>
-        <button type="button" class="btn btn-chico btn-peligro" data-quitar-rec="${i}" aria-label="Quitar ${esc(o.nombre)}">Quitar</button></li>`).join("");
-    contenedor.querySelectorAll("[data-quitar-rec]").forEach(b => { b.onclick = () => { lista.splice(Number(b.dataset.quitarRec), 1); pintar(); }; });
-  };
-  const agregar = (o) => {
-    const ya = lista.find(x => x.id === o.id);
-    if (ya) ya.cantidad += o.cantidad; else lista.push(o);
-    pintar();
-  };
-  contenedor.querySelector("#agregar-srd").onclick = () => {
-    const id = form.srd.value;
-    if (!id) return toast("Elige un objeto del SRD", "error");
-    agregar({ id, nombre: srd.objetos[id]?.nombre || id, peso: pesoObjeto(srd, { id }), cantidad: Math.max(1, Number(form.cant_srd.value) || 1) });
-    form.srd.value = ""; form.cant_srd.value = "1";
-  };
-  contenedor.querySelector("#agregar-propio").onclick = () => {
-    const nombre = form.propio.value.trim();
-    if (!nombre) return toast("Escribe el nombre del objeto", "error");
-    const descripcion = form.desc_propio.value.trim();
-    const peso = Math.max(0, Number(form.peso_propio.value) || 0);
-    agregar({ id: nuevoIdPropio(), nombre, ...(descripcion ? { descripcion } : {}), ...(form.consumible_propio.checked ? { consumible: true } : {}), peso,
-      cantidad: Math.max(1, Number(form.cant_propio.value) || 1) });
-    form.propio.value = ""; form.desc_propio.value = ""; form.cant_propio.value = "1"; form.consumible_propio.checked = false; form.peso_propio.value = "0";
-  };
-  form.onsubmit = (ev) => {
-    ev.preventDefault();
-    const oro = Math.max(0, Math.floor(Number(form.oro.value) || 0));
-    if (!oro && !lista.length) return toast("Añade oro u objetos a la recompensa", "error");
-    const destino = grupo.find(p => p.sid === form.destino.value) || null;
-    const al = destino ? null : todos.find(a => `almacen:${a.aid}` === form.destino.value);
-    if (al && lista.length && al.capacidadObjetos === 0) return toast(`${al.nombre} no guarda objetos: entrégalos a un personaje (el oro sí puede ir ahí).`, "error");
-    conCarga(form.querySelector("button[type=submit]"), async () => {
-      await darRecompensa(cid, { destino, objetos: lista, oro, nota: form.nota.value.trim(), aid: form.destino.value.startsWith("almacen:") ? form.destino.value.slice(8) : "estado" });
-      hecho(`Recompensa entregada a ${destino ? destino.nombre : form.destino.selectedOptions[0].textContent.replace(" (solo oro)", "").trim()}`);
+// "Para ti" target for a catalog: the character sheet with that id, if any.
+function paraDe(hojas, sid, reglas) {
+  const h = hojas.find(x => x.id === sid);
+  return h ? { clave: sid, hoja: h.sheet, reglas } : null;
+}
+
+// DM reward: the catalog (with "Para" at the top, so the cards speak about that character), quantities, custom objects,
+// then gold and a note in the review, and "Entregar".
+function activarRecompensa(contenedor, cid, srd, grupo, hecho, todos, aid, hojas, reglas) {
+  contenedor.querySelector("#abrir-recompensa")?.addEventListener("click", () => {
+    let destino = `almacen:${aid}`;
+    const nombreDestino = () => grupo.find(p => p.sid === destino)?.nombre || todos.find(a => `almacen:${a.aid}` === destino)?.nombre || "";
+    const opcionesPara = () => `${todos.map(a => `<option value="almacen:${a.aid}" ${destino === `almacen:${a.aid}` ? "selected" : ""}>${esc(a.nombre)}${a.capacidadObjetos === 0 ? " (solo oro)" : ""}</option>`).join("")}
+      ${grupo.length ? `<optgroup label="Un personaje">${grupo.map(p => `<option value="${esc(p.sid)}" ${destino === p.sid ? "selected" : ""}>${esc(p.nombre)}</option>`).join("")}</optgroup>` : ""}`;
+    abrirCatalogoObjetos(srd, {
+      titulo: "Dar recompensa", propio: true, vacioPermitido: true,
+      para: () => paraDe(hojas, destino, reglas),
+      cabecera: {
+        html: () => `<label>Para <select data-para>${opcionesPara()}</select></label>`,
+        activar: (caja, redibujar) => { caja.querySelector("[data-para]").onchange = (ev) => { destino = ev.target.value; redibujar(); }; }
+      },
+      revisar: { boton: "Entregar", ir: "Revisar y entregar",
+        html: () => `<label>Para <select name="destino">${opcionesPara()}</select></label>
+          <label>Oro (PO) <input name="oro" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+          <label>Nota (opcional) <textarea name="nota" rows="2" maxlength="300" placeholder="Ej. Del cofre del dragón"></textarea></label>`,
+        activar: (form) => { form.elements.destino.onchange = (ev) => { destino = ev.target.value; }; } },
+      alConfirmar: async (cesta, d) => {
+        const objetos = cesta.map(x => objetoDeCesta(srd, x));
+        const oro = Math.max(0, Math.floor(Number(d.get("oro")) || 0));
+        if (!oro && !objetos.length) { toast("Añade oro u objetos a la recompensa", "error"); return false; }
+        destino = d.get("destino");
+        const para = grupo.find(p => p.sid === destino) || null;
+        const al = para ? null : todos.find(a => `almacen:${a.aid}` === destino);
+        if (al && objetos.length && al.capacidadObjetos === 0) { toast(`${al.nombre} no guarda objetos: entrégalos a un personaje (el oro sí puede ir ahí).`, "error"); return false; }
+        await darRecompensa(cid, { destino: para, objetos, oro, nota: String(d.get("nota") || "").trim(), aid: para ? "estado" : destino.slice(8) });
+        hecho(`Recompensa entregada a ${nombreDestino()}`);
+      }
     });
-  };
+  });
 }

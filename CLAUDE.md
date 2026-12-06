@@ -62,6 +62,19 @@ Product decisions, user flows, data model and visual identity live in the claude
   the long rest rolls `recupera` (`tirarDados`). Sorcerer's Font of Magic on the Conjuros tab: slot → points, points →
   slot (`FUENTE_COSTE`); created slots live in `estado.espaciosExtra` (added to the class slots by the engine, cleared by
   the long rest).
+- Object cards and catalogs: `js/objetos.js` (pure) — `fichaObjeto(srd, o, {hoja, r, indice, reglas})` (type, key line, chips
+  that explain weapon properties `PROPIEDADES`, masteries, magic `efectos` via `textoEfecto`, tool/focus summaries `RESUMEN_OBJETO`,
+  and the "para ti" lines: attack/damage or AC with it, measured by running `calcular` on a copy of the sheet; proficiency,
+  attunement, slot, carrying), `filtrarObjetos` (search without accents/English names, `GRUPOS`, `SUBFILTROS`, `ORDENES`).
+  `js/vistas/objetos.js`: `htmlFichaObjeto` / `activarFichas` (inventory, Equipo key line `lineaRanura`, convoy) and
+  `abrirCatalogoObjetos` (catalog of the SRD or of a `fuente` list with max quantities; custom objects `camposPropio`/`leerPropio`;
+  `objetoDeCesta`). `js/vistas/catalogo.js` `abrirCatalogo(cfg)`: generic full-screen catalog with search, group chips,
+  subfilters (`filtrosFijos`), order, basket with − n +, review step and `alConfirmar` (return false = stay open). Used by:
+  "+ Añadir objetos" on playable sheets (not campaign players), DM "Preparar recompensa" (Para at the top, gold and note in the
+  review), "Ofrecer un objeto a un jugador" (`uno`, suggested price), convoy "Elegir varios" and "Elegir objetos de tu
+  inventario", and encounter "+ Monstruos del bestiario" (`abrirCatalogoMonstruos` in `js/vistas/combate.js`).
+  Spell cards: `tarjetaConjuro` lives in `js/vistas/conjuros.js` (re-exported by hoja.js); the level-up assistant shows
+  spells as cards and long lists get a search box (kept across redraws).
 - `js/estado.js` signed-in user, `users/{uid}` doc, profiles (Jugador / DM).
 - `js/ui.js` `esc`, `toast`, `conCarga`, `mensajeError`, `cargando`.
 - `js/datos.js` users, campaigns, invites, join requests. `js/personajes.js` characters, campaign sheets,
@@ -184,6 +197,7 @@ Product decisions, user flows, data model and visual identity live in the claude
 ## Tests (run all before every push)
 - `node pruebas/lanzar.test.mjs` (casting), `node pruebas/equipo.test.mjs` (slots, hands, magic effects, carrying, charges)
   and `node pruebas/importar.test.mjs` (JSON import/export round trip, custom species/background).
+- `node pruebas/objetos.test.mjs` (object cards, "para ti", catalog filters).
 - `node pruebas/motor.test.mjs`: 432 class/species/background combinations through the engine, plus every class
   levelled 1→20 with the assistant's suggested picks.
 - `cd pruebas/simulacion && python3 prueba_flujo.py`: whole player + DM flow in headless Chromium

@@ -1,11 +1,14 @@
 // Character sheet rendering (read-only view used by players and DMs).
-import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612060359";
-import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612060359";
-import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612060359";
-import { esc, mensajeError } from "../ui.js?v=202612060359";
-import { firmaDe } from "../vivo.js?v=202612060359";
-import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612060359";
-import { nivelesPendientes } from "../subida.js?v=202612060359";
+import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612060441";
+import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612060441";
+import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612060441";
+import { esc, mensajeError } from "../ui.js?v=202612060441";
+import { fichaObjeto, lineaDe } from "../objetos.js?v=202612060441";
+import { tarjetaConjuro } from "./conjuros.js?v=202612060441";
+import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612060441";
+import { firmaDe } from "../vivo.js?v=202612060441";
+import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612060441";
+import { nivelesPendientes } from "../subida.js?v=202612060441";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],
@@ -162,33 +165,27 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
               ${modo === "dm" ? `<button class="btn btn-chico ${consumible ? "btn-activo" : ""}" data-marcar-consumible="${i}" aria-pressed="${consumible}">Consumible</button>` : ""}
               <button class="btn btn-chico btn-peligro" data-quitar="${i}" aria-label="Quitar ${esc(nombre)}">Quitar</button>
             </div>`;
-          return `<li>
-            <div><span><strong>${esc(nombre)}</strong>${(!jugable || (restringido && !consumible)) && o.cantidad > 1 ? ` <span class="cantidad">×${o.cantidad}</span>` : ""}</span>
-              ${consumible ? `<small class="etiqueta-consumible">Consumible</small>` : ""}
-              ${d?.tipo === "magico" ? `<small class="etiqueta-magico">${esc(d.rareza)}${d.sintonizacion ? " · requiere sintonización" : ""}</small>` : ""}
-              ${r.carga.modo !== "libre" ? `<small class="peso-objeto">${pesoObjeto(srd, o) * o.cantidad} lb</small>` : ""}
-              ${jugable && r.carga.contenedores.length && !r.carga.contenedores.some(k => k.id === o.id) ? `<select class="guardar-en" data-contenedor="${i}" aria-label="Dónde lo llevas">
+          const gastadas = Math.min(d?.cargas?.max || 0, est.cargas?.[o.id] || 0);
+          const cuerpo = `${jugable && r.carga.contenedores.length && !r.carga.contenedores.some(k => k.id === o.id) ? `<select class="guardar-en" data-contenedor="${i}" aria-label="Dónde lo llevas">
                 <option value="">En la mochila</option>${r.carga.contenedores.map(k => `<option value="${k.id}" ${o.contenedor === k.id ? "selected" : ""}>En ${esc(k.nombre)}</option>`).join("")}</select>` : ""}
-              ${d?.contenido || d?.resumen ? `<small>${esc(d.contenido || d.resumen)}</small>` : ""}${!d ? `<small>${esc(o.descripcion || "Objeto personalizado")}</small>` : ""}
-              ${d?.cargas && o.cantidad > 0 ? `<div class="cargas-objeto"><span class="pentagramas">${pentagramas(d.cargas.max, Math.min(d.cargas.max, est.cargas?.[o.id] || 0), jugable, `carga:${o.id}`, "chispa")}</span>
-                <small>${d.cargas.max > 8 ? "" : `${d.cargas.max - Math.min(d.cargas.max, est.cargas?.[o.id] || 0)} / ${d.cargas.max} ${o.id === "botiquin" ? "usos" : "cargas"} · `}${esc(textoCargas(d.cargas))}</small></div>` : ""}</div>
+              ${d?.cargas && o.cantidad > 0 ? `<div class="cargas-objeto"><span class="pentagramas">${pentagramas(d.cargas.max, gastadas, jugable, `carga:${o.id}`, "chispa")}</span>
+                <small>${d.cargas.max > 8 ? "" : `${d.cargas.max - gastadas} / ${d.cargas.max} ${o.id === "botiquin" ? "usos" : "cargas"} · `}${esc(textoCargas(d.cargas))}</small></div>` : ""}`;
+          const f = fichaObjeto(srd, o, { hoja, r, indice: i, reglas });
+          const extra = [
+            ...(o.equipado && o.ranura ? [{ t: `equipado · ${NOMBRE_RANURA[o.ranura].toLowerCase()}`, clase: "equipado" }] : []),
+            ...(o.sintonizado ? [{ t: "sintonizado", clase: "equipado" }] : []),
+            ...(r.carga.modo !== "libre" && o.cantidad > 1 ? [{ t: `${Math.round(pesoObjeto(srd, o) * o.cantidad * 10) / 10} lb en total` }] : [])
+          ];
+          return `<li class="objeto-inv">
+            ${htmlFichaObjeto(f, { cantidad: (!jugable || (restringido && !consumible)) ? o.cantidad : null, clave: `inv:${o.id}:${i}`, cuerpo, chipsExtra: extra })}
             ${acciones}
           </li>`;
         }).join("")}
       </ul>
       ${enlaceConvoy ? `<p class="acciones"><a class="btn btn-chico" href="${esc(enlaceConvoy)}">Enviar a un compañero o dejar en el convoy</a></p>` : ""}
       ${restringido ? `<p class="nota">Los objetos nuevos llegan por recompensas, el convoy o tu DM. Los consumibles se gastan con «Usar».</p>` : ""}
-      ${jugable && !restringido ? `<form id="agregar-objeto" class="formulario agregar">
-        <label>Añadir objeto
-          <select name="id">
-            <option value="">— Elige del equipo del SRD —</option>
-            ${opcionesEquipo(srd)}
-          </select></label>
-        <label>…o escribe uno propio <input name="nombre" maxlength="60" placeholder="Ej. Amuleto de la familia"></label>
-        <label>Peso del objeto propio (lb) <input name="peso" type="number" min="0" step="0.1" value="0"></label>
-        ${modo === "dm" ? `<label class="opcion"><input type="checkbox" name="consumible"> Consumible (se gasta al usarlo)</label>` : ""}
-        <div class="formulario en-linea"><input name="cantidad" type="number" min="1" value="1" aria-label="Cantidad"><button class="btn btn-primario" type="submit">Añadir</button></div>
-      </form>` : ""}
+      ${jugable && !restringido ? `<div class="acciones agregar"><button class="btn btn-primario" id="abrir-catalogo">+ Añadir objetos</button>
+        <small class="nota">Catálogo del SRD con buscador y filtros, o un objeto propio.</small></div>` : ""}
     </section>
 
     <section class="panel-pestana" data-panel="historia" ${pestana === "historia" ? "" : "hidden"}>
@@ -201,7 +198,8 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
   </div>`;
 }
 
-export function activarPestanas(raiz) {
+export function activarPestanas(raiz, abiertos = null) {
+  activarFichas(raiz, abiertos);
   raiz.querySelectorAll("[data-pestana]").forEach(boton => {
     boton.onclick = () => {
       raiz.querySelectorAll("[data-pestana]").forEach(b => b.classList.toggle("activa", b === boton));
@@ -309,7 +307,7 @@ function htmlEquipo(srd, hoja, r, jugable) {
     const versatil = jugable && k === "mano_principal" && d?.tipo === "arma" && dadoVersatil(d) && !esDosManos(d)
       ? `<button class="btn btn-chico ${objetos[i].dosManos ? "btn-activo" : ""}" data-dos-manos="${i}">${objetos[i].dosManos ? "A dos manos" : "Usar a dos manos"}</button>` : "";
     return `<div class="ranura ${i == null ? "libre" : ""}"><span class="ranura-nombre">${esc(etiqueta)}</span>
-      <div class="ranura-objeto">${selector || contenido}${versatil}</div>${competenciaRanura(srd, r, k, d, i)}</div>`;
+      <div class="ranura-objeto">${selector || contenido}${versatil}</div>${i != null && !dos ? lineaRanura(srd, r, objetos[i], i) : ""}${competenciaRanura(srd, r, k, d, i)}</div>`;
   }).join("");
   const sinBase = objetos.map((o, i) => ({ o, i })).filter(x => necesitaBase(srd, x.o));
   const sintonia = objetos.map((o, i) => ({ o, i, d: srd.objetos[o.id] })).filter(x => x.d?.sintonizacion);
@@ -329,6 +327,14 @@ function htmlEquipo(srd, hoja, r, jugable) {
           : x.o.sintonizado ? `<span class="estado ok">Sintonizado</span>` : ""}</li>`).join("")}</ul>
       <p class="nota">Sintonizarte con un objeto lleva un descanso corto. Sus efectos solo funcionan sintonizado.</p>` : ""}
     ${r.equipo.efectos.length ? `<h3>Efectos activos</h3><ul class="lista">${[...new Set(r.equipo.efectos.map(e => e.fuente))].map(f => `<li><span>${esc(f)}</span></li>`).join("")}</ul>` : ""}`;
+}
+
+// Key line under a filled slot: the attack for weapons in hand, AC and the rest for armour and magic items.
+function lineaRanura(srd, r, o, i) {
+  const a = r.ataques.find(x => x.indice === i);
+  const f = fichaObjeto(srd, o);
+  const texto = a ? `Ataque ${conSigno(a.bono)} · ${a.versatil && a.aDosManos ? a.danoDos : a.dano} ${a.tipoDano}` : f.linea.filter(x => !/PO|PP|PC|lb/.test(x)).join(" · ") || f.resumen;
+  return texto ? `<small class="ranura-linea">${esc(texto)}</small>` : "";
 }
 
 // Carrying: a bar with weight / capacity (and the optional tiers), magic containers, and the "unlimited" switch.
@@ -521,19 +527,7 @@ function htmlFuenteMagia(cl, r, rasgo, gastadosPuntos, usados, est) {
   </section>`;
 }
 
-export function tarjetaConjuro(srd, id, extra = "") {
-  const c = srd.conjuros[id];
-  if (!c) return "";
-  const consume = componenteConsumido(c);
-  return `<details class="conjuro">
-    <summary><strong>${esc(c.nombre)}</strong> <small>${c.nivel === 0 ? "Truco" : `Nivel ${c.nivel}`} · ${esc(c.escuela)}${c.concentracion ? " · C" : ""}${c.ritual ? " · R" : ""}</small>${extra}</summary>
-    <p class="meta-conjuro">${esc(c.tiempo)} · ${esc(c.alcance)} · ${esc(c.componentes)} · ${esc(c.duracion)}</p>
-    ${c.resumen ? `<p>${esc(c.resumen)}</p>` : ""}
-    ${c.mejora ? `<p class="mejora-conjuro"><strong>${c.nivel === 0 ? "Mejora de truco" : "A nivel superior"}:</strong> ${esc(c.mejora.texto)}</p>` : ""}
-    ${consume ? `<p class="aviso-texto">Consume: ${esc(consume)}.</p>` : ""}
-    <details class="original"><summary>Ver texto original (SRD, inglés)</summary><p>${esc(c.textoOriginal).replaceAll("\n", "<br>")}</p></details>
-  </details>`;
-}
+export { tarjetaConjuro };
 
 // ---------- In-play helpers ----------
 
@@ -1121,22 +1115,26 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
       aplicar(h => { h.inventario.objetos.splice(Number(b.dataset.quitar), 1); });
     };
   });
-  raiz.querySelector("#agregar-objeto")?.addEventListener("submit", (ev) => {
-    ev.preventDefault();
-    const d = new FormData(ev.target);
-    const id = d.get("id");
-    const nombre = d.get("nombre").trim();
-    const n = Math.max(1, Number(d.get("cantidad")) || 1);
-    if (!id && !nombre) return;
-    aplicar(h => {
-      if (id) {
-        const ya = h.inventario.objetos.find(o => o.id === id);
-        if (ya) ya.cantidad += n; else h.inventario.objetos.push({ id, cantidad: n, equipado: false });
-      } else {
-        const peso = Math.max(0, Number(d.get("peso")) || 0);
-        h.inventario.objetos.push({ id: `propio_${Date.now().toString(36)}`, nombre, cantidad: n, equipado: false, ...(peso ? { peso } : {}), ...(d.get("consumible") ? { consumible: true } : {}) });
+  // "+ Añadir objetos": the catalog, measuring every card against this sheet; several objects and quantities at once.
+  raiz.querySelector("#abrir-catalogo")?.addEventListener("click", () => {
+    abrirCatalogoObjetos(srd, {
+      titulo: `Añadir a ${hoja.historia?.nombre || "la hoja"}`, propio: true, propioConsumible: modo === "dm",
+      para: () => ({ clave: "hoja", hoja, reglas }),
+      revisar: { boton: "Añadir a la hoja", ir: "Revisar y añadir" },
+      alConfirmar: async (cesta) => {
+        const nuevos = cesta.map(x => objetoDeCesta(srd, x));
+        aplicar(h => {
+          for (const o of nuevos) {
+            const ya = !o.id.startsWith("propio_") && h.inventario.objetos.find(x => x.id === o.id);
+            if (ya) { ya.cantidad += o.cantidad; continue; }
+            const { nombre, peso, ...resto } = o;
+            h.inventario.objetos.push(o.id.startsWith("propio_")
+              ? { ...resto, nombre, equipado: false, ...(peso ? { peso } : {}) }
+              : { id: o.id, cantidad: o.cantidad, equipado: false });
+          }
+        }, nuevos.length === 1 ? `${nuevos[0].nombre} añadido` : `${nuevos.length} objetos añadidos`);
       }
-    }, "Objeto añadido");
+    });
   });
 }
 
@@ -1155,6 +1153,7 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
   let guardando = Promise.resolve();
   let enCurso = 0; // saves scheduled or running
   let subida = null; // { n, valores } while the level-up assistant is open
+  const fichasAbiertas = new Set(); // object cards whose "Qué es y qué hace" is open, kept across redraws
   const dibujar = () => {
     if (subida) {
       contenedor.innerHTML = htmlSubida(srd, hoja, subida.n, subida.valores);
@@ -1180,7 +1179,7 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
       dibujar();
       window.scrollTo(0, 0);
     });
-    activarPestanas(contenedor);
+    activarPestanas(contenedor, fichasAbiertas);
     contenedor.querySelectorAll("[data-pestana]").forEach(b => b.addEventListener("click", () => { pestana = b.dataset.pestana; }));
     activarJuego(contenedor, srd, hoja, aplicar, { modo, alSubirOro, alVender, avisar, reglas });
   };

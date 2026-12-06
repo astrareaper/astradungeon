@@ -2,14 +2,15 @@
 // (monster HP, conditions) and everyone sees it at once. DM: list of encounters, prepare (party, bestiary monsters, quick
 // creatures), initiative, run (optional turn tracker, HP, conditions) and finish (XP, reward). Players: the public order.
 // Updates redraw only the encounter panel, never the whole page.
-import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612060359";
-import { db, doc, collection, query, where } from "../firebase.js?v=202612060359";
-import { escuchar } from "../vivo.js?v=202612060359";
-import { cargarMonstruos } from "../srd.js?v=202612060359";
-import { calcular } from "../reglas.js?v=202612060359";
+import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612060441";
+import { db, doc, collection, query, where } from "../firebase.js?v=202612060441";
+import { escuchar } from "../vivo.js?v=202612060441";
+import { cargarMonstruos } from "../srd.js?v=202612060441";
+import { calcular } from "../reglas.js?v=202612060441";
 import { CONDICIONES, VIDA, estadoVida, ordenar, moverTurno, tirarD20, nuevoId, pxTotal,
-  encuentros, leerEncuentro, guardarEncuentro, crearEncuentro, borrarEncuentro } from "../combate.js?v=202612060359";
-import { htmlFichaMonstruo, VD_NUM } from "./bestiario.js?v=202612060359";
+  encuentros, leerEncuentro, guardarEncuentro, crearEncuentro, borrarEncuentro } from "../combate.js?v=202612060441";
+import { htmlFichaMonstruo, VD_NUM } from "./bestiario.js?v=202612060441";
+import { abrirCatalogo } from "./catalogo.js?v=202612060441";
 
 const ESTADOS = { preparando: "Preparando", en_curso: "En curso", terminado: "Terminado" };
 const signo = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
@@ -59,7 +60,6 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
   const activas = hojas.filter(h => h.status === "activo");
   let abiertas = new Set(); // stat blocks open
   const conEstados = new Set(); // condition pickers open
-  let busqueda = "";
   let guardando = Promise.resolve();
   const guardar = () => { guardando = guardando.then(() => guardarEncuentro(cid, e)).catch(err => toast(mensajeError(err), "error")); return guardando; };
   const hojaDe = (sid) => activas.find(h => h.id === sid);
@@ -114,8 +114,6 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
     const orden = ordenar(e.participantes);
     const enGrupo = new Set(e.participantes.map(p => p.sheetId).filter(Boolean));
     const faltan = activas.filter(h => !enGrupo.has(h.id));
-    const q = busqueda.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-    const hallados = q.length >= 2 ? b.lista.filter(m => m.nombre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().includes(q) || m.en.toLowerCase().includes(q)).slice(0, 8) : [];
     const px = pxTotal(e.participantes, b);
     const pxTodos = e.participantes.filter(p => p.tipo === "monstruo").reduce((t, p) => t + (p.px || 0), 0);
     caja.innerHTML = `<a href="#/dm/c/${esc(cid)}/combate" class="migas">← Encuentros</a>
@@ -127,12 +125,7 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
         ${e.estado === "preparando" ? `
           <div class="preparar">
             ${faltan.length ? `<button class="btn" id="anadir-grupo">Añadir el grupo (${faltan.length})</button>` : ""}
-            <div class="formulario">
-              <label>Monstruo del bestiario <input type="search" id="buscar-encuentro" value="${esc(busqueda)}" placeholder="Lobo, goblin, dragón…" autocomplete="off"></label>
-              ${hallados.length ? `<ul class="resultados-monstruo">${hallados.map(m => `<li><span><strong>${esc(m.nombre)}</strong> <small>VD ${esc(m.vd)} · CA ${m.ca} · PG ${m.pg}</small></span>
-                <span class="fila-recurso"><input type="number" min="1" max="20" value="1" data-cuantos="${esc(m.id)}" aria-label="Cuántos">
-                <button class="btn btn-chico" data-anadir="${esc(m.id)}">Añadir</button></span></li>`).join("")}</ul>` : q.length >= 2 ? `<p class="nota">Nada con ese nombre.</p>` : ""}
-            </div>
+            <button class="btn btn-primario" id="abrir-bestiario">+ Monstruos del bestiario</button>
             <details class="criatura-rapida"><summary>Criatura rápida (sin ficha)</summary>
               <form id="form-rapida" class="formulario">
                 <label>Nombre <input name="nombre" required maxlength="40"></label>
@@ -182,12 +175,7 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
         }
       });
     }
-    if (d.anadir) {
-      const m = b.porId[d.anadir];
-      const n = Math.max(1, Math.min(20, Number(caja.querySelector(`[data-cuantos="${d.anadir}"]`)?.value) || 1));
-      busqueda = "";
-      return cambiar(() => anadirMonstruo(m, n));
-    }
+    if (t.id === "abrir-bestiario") return abrirCatalogoMonstruos(b, (cesta) => cambiar(() => { for (const x of cesta) anadirMonstruo(x.el, x.cantidad); }));
     if (d.dano || d.curar) {
       const id = d.dano || d.curar;
       const n = Math.max(0, Math.round(Number(caja.querySelector(`[data-cantidad="${id}"]`)?.value) || 0));
@@ -249,14 +237,6 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
     if (!id) return;
     const v = ev.target.value === "" ? null : Math.round(Number(ev.target.value));
     cambiar(() => { participante(id).iniciativa = v; });
-  });
-  caja.addEventListener("input", (ev) => {
-    if (ev.target.id !== "buscar-encuentro") return;
-    busqueda = ev.target.value;
-    const pos = ev.target.selectionStart;
-    dibujar();
-    const campo = caja.querySelector("#buscar-encuentro");
-    campo.focus(); campo.setSelectionRange(pos, pos);
   });
   caja.addEventListener("submit", (ev) => {
     if (ev.target.id !== "form-rapida") return;
@@ -321,4 +301,39 @@ export function vigilarCombate(vista, cid, mias, enlace) {
   };
   encuentros(cid).then(l => pintar(l.filter(e => e.estado === "en_curso"))).catch(() => {});
   escuchar(q, (l) => pintar(l || []), (l) => (l || []).map(e => [e.id, e.nombre, e.ronda]));
+}
+
+// Bestiary catalog for an encounter: cards with type, CR, AC, HP and XP (the stat block folds out), filters by type and
+// CR, several kinds with quantities; "Añadir al encuentro" numbers them (Lobo 1, Lobo 2…).
+const normal = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const RANGOS_VD = [["0-1", "VD 0 a 1", 0, 1], ["2-4", "VD 2 a 4", 2, 4], ["5-10", "VD 5 a 10", 5, 10], ["11-16", "VD 11 a 16", 11, 16], ["17-30", "VD 17 o más", 17, 30]];
+function abrirCatalogoMonstruos(b, anadir) {
+  const tipoDe = (m) => m.tipo.replace(/ \(.*\)/, "");
+  const tipos = [...new Set(b.lista.map(tipoDe))].sort((x, y) => x.localeCompare(y, "es"));
+  abrirCatalogo({
+    titulo: "Monstruos para el encuentro", unidad: ["monstruo", "monstruos"], buscar: "Buscar: lobo, goblin, dragón…",
+    elementos: b.lista.map(m => ({ ...m, clave: m.id, detalle: `VD ${m.vd} · CA ${m.ca} · PG ${m.pg}` })),
+    max: () => 20, mostrarHay: false,
+    subfiltros: () => [],
+    grupos: [],
+    ordenes: [["nombre", "Nombre"], ["vd", "VD ↑"], ["vd_desc", "VD ↓"]],
+    filtrar: (lista, f) => {
+      const q = normal(f.texto).split(/\s+/).filter(Boolean);
+      const r = RANGOS_VD.find(x => x[0] === f.sub.vd);
+      const res = lista.filter(m => (!f.sub.tipo || tipoDe(m) === f.sub.tipo) && (!r || (VD_NUM(m.vd) >= r[2] && VD_NUM(m.vd) <= r[3]))
+        && q.every(p => normal(`${m.nombre} ${m.en} ${m.tipo}`).includes(p)));
+      const cmp = { nombre: (x, y) => x.nombre.localeCompare(y.nombre, "es"), vd: (x, y) => VD_NUM(x.vd) - VD_NUM(y.vd) || x.nombre.localeCompare(y.nombre, "es"),
+        vd_desc: (x, y) => VD_NUM(y.vd) - VD_NUM(x.vd) || x.nombre.localeCompare(y.nombre, "es") }[f.orden];
+      return res.sort(cmp);
+    },
+    filtrosFijos: [["tipo", "Tipo", tipos.map(t => [t, t])], ["vd", "Desafío", RANGOS_VD.map(([v, t]) => [v, t])]],
+    tarjeta: (m, lado) => `<article class="ficha-objeto tarjeta-monstruo">
+      <div class="ficha-cabeza"><div class="ficha-titulo"><strong>${esc(m.nombre)}</strong><small class="ficha-tipo">${esc(m.tamano)} · ${esc(m.tipo)}</small></div>
+        <div class="ficha-lado">${lado}</div></div>
+      <p class="ficha-linea">VD ${esc(m.vd)} · ${m.px} PX · CA ${m.ca} · PG ${m.pg}</p>
+      <details class="ficha-mas"><summary>Ficha completa</summary>${htmlFichaMonstruo(m)}</details>
+    </article>`,
+    revisar: { boton: "Añadir al encuentro", ir: "Revisar y añadir" },
+    alConfirmar: async (cesta) => { anadir(cesta); }
+  });
 }

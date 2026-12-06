@@ -4,8 +4,8 @@
 // campaigns/{cid}/encuentros/{eid}/dm/privado  DM only: { participantes: [{ id, tipo, nombre, iniciativa, bonoIni,
 //                                             sheetId? | monstruoId?, ca, pg, pgMax, condiciones, notas }] }
 // Monsters show only their name, health state ("vida") and conditions to players; every number stays private.
-import { db, doc, collection, getDoc, getDocs, writeBatch, serverTimestamp } from "./firebase.js?v=202612060359";
-import { limpiar } from "./personajes.js?v=202612060359";
+import { db, doc, collection, getDoc, getDocs, writeBatch, serverTimestamp } from "./firebase.js?v=202612060441";
+import { limpiar } from "./personajes.js?v=202612060441";
 
 export const CONDICIONES = ["agarrado", "apresado", "asustado", "aturdido", "cegado", "derribado", "ensordecido", "envenenado",
   "hechizado", "incapacitado", "inconsciente", "invisible", "paralizado", "petrificado", "agotamiento"];

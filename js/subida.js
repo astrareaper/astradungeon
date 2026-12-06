@@ -2,7 +2,7 @@
 // Choices are stored in hoja.elecciones.porNivel[n] (keyed by the "alSubir" entry's id or type) so each one is tied to
 // the level that granted it. New cantrips, prepared spells, spellbook spells and weapon masteries also go into the
 // usual lists (elecciones.trucos, conjuros, libro, maestrias) and are recorded under porNivel[n] for reference.
-import { CARS, calcular, caracteristicasFinales, dotesDe } from "./reglas.js?v=202612060359";
+import { CARS, calcular, caracteristicasFinales, dotesDe } from "./reglas.js?v=202612060441";
 
 const LISTA_ES = { Bard: "bardo", Cleric: "clerigo", Druid: "druida", Paladin: "paladin", Ranger: "explorador", Sorcerer: "hechicero", Warlock: "brujo", Wizard: "mago" };
 const ALIAS = { pacto_del_tomo: "pacto_tomo" };
@@ -55,7 +55,8 @@ export function pasosNivel(srd, hoja, n, valores = {}) {
         : opcionesConjuros(srd, listas, 1, maxC, hoja.elecciones.conjuros || []) });
   }
   if (delta(p.maestrias, n) > 0) pasos.push({ clave: "maestrias", tipo: "maestrias", titulo: "Maestría con un arma más", cantidad: delta(p.maestrias, n),
-    opciones: srd.equipo.armas.filter(a => a.maestria && !(hoja.elecciones.maestrias || []).includes(a.id)).map(a => ({ id: a.id, nombre: `${a.nombre} (${a.maestria})` })) });
+    opciones: srd.equipo.armas.filter(a => a.maestria && !(hoja.elecciones.maestrias || []).includes(a.id)).map(a => ({ id: a.id, nombre: `${a.nombre} (${a.maestria})`,
+      texto: `${a.dano} ${a.tipoDano} · arma ${a.categoria} ${a.alcance}. ${(srd.equipo.maestrias?.[a.maestria] || "").replace(/^[^:]+:\s*/, "")}` })) });
   if (delta(p.invocaciones, n) > 0) pasos.push({ clave: "invocaciones", tipo: "catalogo", titulo: "Invocación sobrenatural nueva", cantidad: delta(p.invocaciones, n),
     opciones: opcionesCatalogo(srd, hoja, clase, "invocaciones", n, valores) });
   return pasos;

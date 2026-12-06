@@ -718,3 +718,66 @@ details.recompensa[open] > summary { margin-bottom: .8rem; }
 .encuentro-publico + .encuentro-publico { border-top: 1px solid var(--borde); margin-top: .8rem; padding-top: .6rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .mas-estados { border-style: dashed; color: var(--acento-claro); }
+
+/* ---------- Object cards (inventory, Equipo, convoy, catalogs) ---------- */
+.lista li.objeto-inv { display: grid; gap: .5rem; align-items: stretch; }
+.lista li.objeto-inv > .acciones { justify-content: flex-end; }
+.ficha-objeto { display: grid; gap: .35rem; min-width: 0; }
+.ficha-cabeza { display: flex; gap: .6rem; align-items: flex-start; justify-content: space-between; }
+.ficha-titulo { display: grid; min-width: 0; }
+.ficha-titulo strong { font-family: var(--fuente-encabezado); }
+.ficha-tipo { color: var(--tenue); font-size: .78rem; }
+.ficha-objeto.es-magico .ficha-titulo strong { color: var(--acento-claro); }
+.ficha-lado { display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; flex-shrink: 0; }
+.ficha-linea { margin: 0; font-weight: 600; color: var(--suave); font-size: .9rem; }
+.ficha-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
+.chip-ficha { font: inherit; font-size: .74rem; padding: .12rem .55rem; border-radius: 999px; border: 1px solid var(--borde-fuerte); background: var(--panel-2); color: var(--suave); line-height: 1.6; }
+button.chip-ficha { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; min-height: 28px; }
+button.chip-ficha[aria-expanded="true"] { border-color: var(--acento-oscuro); background: var(--acento-fondo); color: var(--acento-claro); }
+.chip-ficha.consumible { color: var(--ok); border-color: #2c4a37; }
+.chip-ficha.equipado { color: var(--acento); border-color: var(--acento-oscuro); }
+.chip-ficha.maestria { color: var(--aviso); border-color: #4d4127; }
+.chip-ficha.rareza-poco-comun { color: #9be0a8; }
+.chip-ficha.rareza-rara { color: #8ec5ff; }
+.chip-ficha.rareza-muy-rara { color: #c7a4ff; }
+.chip-ficha.rareza-legendaria, .chip-ficha.rareza-artefacto { color: var(--aviso); }
+.ficha-explica { margin: 0; padding: .45rem .6rem; border-left: 2px solid var(--acento-oscuro); background: var(--acento-fondo); border-radius: 0 8px 8px 0; font-size: .85rem; }
+.ficha-aviso { margin: 0; color: var(--aviso); font-size: .82rem; }
+.ficha-mas > summary { cursor: pointer; color: var(--acento); font-size: .82rem; min-height: 32px; display: flex; align-items: center; }
+.ficha-mas p { margin: .35rem 0; font-size: .88rem; }
+.para-ti { margin: .4rem 0; padding: .5rem .65rem; border: 1px solid var(--borde-fuerte); border-radius: 10px; background: var(--panel-2); font-size: .86rem; }
+.para-ti ul { margin: .25rem 0 0; padding-left: 1.1rem; }
+.ranura-linea { display: block; color: var(--suave); font-size: .8rem; margin-top: .15rem; }
+
+/* ---------- Catalog with basket ---------- */
+body.con-catalogo { overflow: hidden; }
+.catalogo-capa { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .6); display: flex; justify-content: center; align-items: stretch; }
+.catalogo { width: 100%; max-width: 760px; background: var(--fondo); display: flex; flex-direction: column; min-height: 0; }
+@media (min-width: 760px) { .catalogo-capa { padding: 2rem 1rem; } .catalogo { border: 1px solid var(--borde-fuerte); border-radius: var(--radio); box-shadow: var(--sombra); overflow: hidden; } }
+.catalogo-cabeza { display: flex; align-items: center; gap: .6rem; padding: .7rem .9rem; border-bottom: 1px solid var(--borde); background: var(--panel); }
+.catalogo-cabeza h2 { margin: 0; flex: 1; font-size: 1.05rem; }
+.btn-cerrar { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--borde-fuerte); background: var(--panel-2); color: var(--texto); font-size: 1.4rem; cursor: pointer; }
+.catalogo-cuerpo { flex: 1; overflow-y: auto; padding: .8rem .9rem 1.2rem; -webkit-overflow-scrolling: touch; }
+.catalogo-controles { display: grid; gap: .55rem; margin-bottom: .6rem; }
+.catalogo-para label, .catalogo-subfiltros label { display: grid; gap: .2rem; font-size: .8rem; color: var(--tenue); }
+.catalogo-buscar { width: 100%; }
+.catalogo-grupos { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .2rem; }
+.catalogo-grupos .filtro { flex-shrink: 0; }
+.catalogo-subfiltros { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .5rem; }
+.catalogo-propio > summary { cursor: pointer; color: var(--acento); min-height: 36px; display: flex; align-items: center; }
+.catalogo-cuenta { margin: .2rem 0 .4rem; }
+.catalogo-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.catalogo-lista > li { padding: .7rem .8rem; border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); }
+.catalogo-lista > li.en-cesta { border-color: var(--acento-oscuro); background: var(--acento-fondo); }
+.contador { display: inline-flex; align-items: center; gap: .25rem; }
+.contador input { width: 3.2rem; text-align: center; padding: .3rem; }
+.hay { color: var(--tenue); font-size: .75rem; }
+.catalogo-cesta { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .7rem .9rem calc(.7rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--borde-fuerte); background: var(--panel); }
+.cesta-resumen { font-size: .92rem; }
+.catalogo-revisar .lista li { align-items: center; }
+.ficha-resumen { margin: 0; font-size: .86rem; color: var(--suave); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ficha-objeto:has(.ficha-mas[open]) .ficha-resumen { -webkit-line-clamp: unset; display: block; }
+.chip-ficha.auto { color: var(--acento-claro); border-color: var(--acento-oscuro); }
+.catalogo-cabeza [hidden], .catalogo-cesta[hidden] { display: none !important; }
+[data-texto][hidden] { display: none !important; }
+.buscar-opciones { width: 100%; margin: .3rem 0 .6rem; }

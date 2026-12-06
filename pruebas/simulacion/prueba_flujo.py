@@ -17,6 +17,27 @@ errores, pasos = [], []
 
 def paso(t): pasos.append(t); print("·", t, flush=True)
 
+# Catalog helpers (the full-screen picker with a basket)
+def cat_sumar(pag, clave, buscar=None, cant=1):
+    if buscar is not None: pag.fill(".catalogo-buscar", buscar); pag.wait_for_timeout(120)
+    pag.click(f".catalogo-lista [data-sumar='{clave}']")
+    if cant != 1:
+        pag.fill(f".catalogo-lista [data-poner='{clave}']", str(cant)); pag.dispatch_event(f".catalogo-lista [data-poner='{clave}']", "change")
+    pag.wait_for_timeout(80)
+def cat_propio(pag, nombre, descripcion="", consumible=False, cant=1, peso=None):
+    pag.click(".catalogo-propio summary")
+    pag.fill("[data-cat=propio] input[name=nombre]", nombre)
+    if descripcion: pag.fill("[data-cat=propio] input[name=descripcion]", descripcion)
+    if peso is not None: pag.fill("[data-cat=propio] input[name=peso]", str(peso))
+    pag.fill("[data-cat=propio] input[name=cantidad]", str(cant))
+    if consumible: pag.check("[data-cat=propio] input[name=consumible]")
+    pag.click("[data-cat=propio] button[type=submit]"); pag.wait_for_timeout(80)
+def cat_confirmar(pag, campos=None, selects=None):
+    if pag.locator("[data-cat=confirmar]").count() == 0: pag.click(".catalogo-cesta [data-cat=revisar]")
+    for k, v in (selects or {}).items(): pag.select_option(f"[data-cat=confirmar] [name={k}]", v)
+    for k, v in (campos or {}).items(): pag.fill(f"[data-cat=confirmar] [name={k}]", v)
+    pag.click("[data-cat=confirmar] button[type=submit]"); pag.wait_for_timeout(500)
+
 with sync_playwright() as p:
     nav = p.chromium.launch(executable_path="/opt/pw-browsers/chromium-1243/chrome-linux64/chrome")
     pag = nav.new_page(viewport={"width": 420, "height": 900})
@@ -80,10 +101,16 @@ with sync_playwright() as p:
     # inventory: gold, add custom item, quantity, equip
     pag.click("[data-pestana=inventario]")
     pag.fill("#oro", "42"); pag.press("#oro", "Tab")
-    pag.fill("#agregar-objeto input[name=nombre]", "Poción de curación"); pag.fill("#agregar-objeto input[name=cantidad]", "2")
-    pag.click("#agregar-objeto button[type=submit]")
+    # catalog: a custom item and an SRD shield (the card measures it against this character) in one basket
+    pag.click("#abrir-catalogo"); pag.wait_for_selector(".catalogo-lista li")
+    cat_propio(pag, "Poción de curación", cant=2)
+    cat_sumar(pag, "escudo", buscar="escudo")
+    pag.click(".catalogo-lista li[data-clave=escudo] .ficha-mas summary")
+    if "Con él: CA" not in pag.inner_text(".catalogo-lista li[data-clave=escudo]"): errores.append("shield card: no AC comparison")
+    pag.screenshot(path="/tmp/ad_catalogo.png")
+    cat_confirmar(pag)
+    if pag.locator(".catalogo-capa").count(): errores.append("catalog still open after adding")
     if "Poción de curación" not in pag.inner_text(".inventario"): errores.append("custom item not added")
-    pag.select_option("#agregar-objeto select[name=id]", "escudo"); pag.click("#agregar-objeto button[type=submit]")
     ca0 = pag.inner_text(".hoja-resumen .dato strong")
     pag.locator(".inventario li", has_text="Escudo").locator("[data-equipar]").click()
     ca1 = pag.inner_text(".hoja-resumen .dato strong")
@@ -223,15 +250,16 @@ with sync_playwright() as p:
     pag.locator(".fuente-magia").screenshot(path="/tmp/ad_fuente.png")
     paso("Font of Magic: 2 points → level 1 slot, level 2 slot → points")
     pag.click("[data-pestana=inventario]")
-    for obj in ["m_wand_of_magic_missiles", "botiquin"]:
-        pag.select_option("#agregar-objeto select[name=id]", obj); pag.click("#agregar-objeto button[type=submit]"); pag.wait_for_timeout(500)
+    pag.click("#abrir-catalogo"); pag.wait_for_selector(".catalogo-lista li")
+    cat_sumar(pag, "m_wand_of_magic_missiles", buscar="varita de proyectiles"); cat_sumar(pag, "botiquin", buscar="botiquín")
+    cat_confirmar(pag); pag.wait_for_timeout(500)
     varita = pag.locator(".inventario li", has_text="Varita de proyectiles")
     varita.locator("[data-gastar='carga:m_wand_of_magic_missiles'][data-disponible=true]").first.click(); pag.wait_for_timeout(900)
     if (est_h()["estado"].get("cargas") or {}).get("m_wand_of_magic_missiles") != 1: errores.append(f"wand charge not spent: {est_h()['estado'].get('cargas')}")
     for _ in range(10):
-        pag.locator(".inventario li", has_text="Botiquín").locator("[data-gastar='carga:botiquin'][data-disponible=true]").click(); pag.wait_for_timeout(350)
+        pag.locator(".inventario li", has_text="Botiquín").locator("[data-gastar='carga:botiquin'][data-disponible=true]").click(); pag.wait_for_timeout(450)
     pag.wait_for_timeout(900)
-    if any(o["id"] == "botiquin" for o in est_h()["inventario"]["objetos"]): errores.append("Healer's Kit not used up after 10 uses")
+    if any(o["id"] == "botiquin" for o in est_h()["inventario"]["objetos"]): errores.append(f"Healer's Kit not used up after 10 uses: {[o for o in est_h()['inventario']['objetos'] if o['id'] == 'botiquin']} {est_h()['estado'].get('cargas')}")
     pag.click("#descanso-largo"); pag.wait_for_timeout(900)
     e = est_h()["estado"]
     if any(e.get("espaciosExtra") or []): errores.append("Font of Magic slots still there after a long rest")
@@ -273,7 +301,7 @@ with sync_playwright() as p:
     # ---- player plays from the campaign sheet (history entry as player)
     pag.click(".lista li[data-cid] a"); pag.wait_for_selector(".hoja-cabecera")
     pag.click(".ajuste-pg[data-pg='-1']"); pag.click("[data-pestana=inventario]")
-    for sel in ["#agregar-objeto", "#descanso-largo", "[data-cantidad]", "#oro"]:
+    for sel in ["#abrir-catalogo", "#descanso-largo", "[data-cantidad]", "#oro"]:
         if pag.locator(sel).count(): errores.append(f"campaign player still has {sel}")
     oro0 = int(pag.inner_text(".oro-valor strong"))
     pag.click("[data-oro='10']"); pag.click("[data-oro='5']"); pag.click("[data-oro='1']"); pag.click("[data-oro='-1']")
@@ -425,13 +453,14 @@ with sync_playwright() as p:
 
     # DM reward to the convoy: gold, an SRD item and a custom item with a note
     convoy_de(f"#/dm/c/{cid}/convoy")
-    pag.click("#recompensa summary"); pag.fill("#form-recompensa input[name=oro]", "100")
-    pag.select_option("#form-recompensa select[name=srd]", "daga"); pag.fill("#form-recompensa input[name=cant_srd]", "2"); pag.click("#agregar-srd")
-    pag.fill("#form-recompensa input[name=propio]", "Amuleto de la luna"); pag.fill("#form-recompensa input[name=desc_propio]", "Brilla de noche."); pag.click("#agregar-propio")
-    pag.fill("#form-recompensa input[name=propio]", "Poción de la abuela"); pag.check("#form-recompensa input[name=consumible_propio]"); pag.click("#agregar-propio")
-    pag.fill("#form-recompensa textarea[name=nota]", "Del cofre del dragón")
-    pag.screenshot(path="/tmp/ad_recompensa.png", full_page=True)
-    pag.click("#form-recompensa button[type=submit]"); pag.wait_for_selector(".objetos-convoy li:has-text('Daga')"); pag.wait_for_timeout(300)
+    pag.click("#abrir-recompensa"); pag.wait_for_selector(".catalogo-lista li")
+    cat_sumar(pag, "daga", buscar="daga", cant=2)
+    cat_propio(pag, "Amuleto de la luna", descripcion="Brilla de noche.")
+    cat_propio(pag, "Poción de la abuela", consumible=True)
+    if "4 objetos" not in pag.inner_text(".cesta-resumen"): errores.append(f"reward basket: {pag.inner_text('.cesta-resumen')}")
+    pag.click(".catalogo-cesta [data-cat=revisar]")
+    pag.screenshot(path="/tmp/ad_recompensa.png")
+    cat_confirmar(pag, campos={"oro": "100", "nota": "Del cofre del dragón"}); pag.wait_for_selector(".objetos-convoy li:has-text('Daga')"); pag.wait_for_timeout(300)
     cv = convoy()
     if not cv or cv["contenido"]["oro"] != 100 or len(cv["contenido"]["objetos"]) != 3: errores.append(f"reward not in the convoy: {cv}")
     amuleto = next((o["id"] for o in (cv or {}).get("contenido", {}).get("objetos", []) if o.get("nombre") == "Amuleto de la luna"), None)
@@ -462,6 +491,17 @@ with sync_playwright() as p:
     if any(o["id"] == amuleto for o in cv["contenido"]["objetos"]): errores.append("amulet still in the convoy after sending it")
     pag.screenshot(path="/tmp/ad_convoy.png", full_page=True)
     paso("player takes, sends to a teammate and leaves gold (libre)")
+    # several at once through the catalog: leave a dagger from the inventory, then take it back with "Elegir varios"
+    dagas = lambda: next((o["cantidad"] for o in convoy()["contenido"]["objetos"] if o["id"] == "daga"), 0)
+    d0, h0 = dagas(), cant(hoja_de(thalia), "daga")
+    pag.click("#objetos-mios"); pag.wait_for_selector(".catalogo-lista li")
+    pag.fill(".catalogo-buscar", "daga"); pag.wait_for_timeout(120); pag.locator(".catalogo-lista [data-sumar]").first.click()
+    cat_confirmar(pag, selects={"destino": "almacen:estado"}); pag.wait_for_timeout(500)
+    if dagas() != d0 + 1 or cant(hoja_de(thalia), "daga") != h0 - 1: errores.append(f"catalog deposit: convoy {dagas()} sheet {cant(hoja_de(thalia), 'daga')}")
+    pag.click("#varios-convoy"); pag.wait_for_selector(".catalogo-lista li")
+    cat_sumar(pag, "daga", buscar="daga"); cat_confirmar(pag, selects={"destino": "yo"}); pag.wait_for_timeout(500)
+    if dagas() != d0 or cant(hoja_de(thalia), "daga") != h0: errores.append(f"catalog take: convoy {dagas()} sheet {cant(hoja_de(thalia), 'daga')}")
+    paso("convoy catalogs: leave objects from the inventory and take several at once")
 
     # Bea accepts the amulet from her inbox
     como("u_bea", "Bea"); convoy_de(f"#/jugador/c/{cid}/h/brom/convoy")
@@ -510,7 +550,7 @@ with sync_playwright() as p:
     # the PNJ is part of the party now: 90 PO split three ways
     if hoja_de(thalia)["oro"] != t1 + 30 or hoja_de("brom")["oro"] != b1 + 30 or convoy()["contenido"]["oro"] != 0: errores.append("DM split did not give 30 PO each (Thalia, Brom, PNJ)")
     d0 = cant(hoja_de(thalia), "daga")
-    pag.wait_for_selector(".historial"); pag.locator(".historial li", has_text="Thalia tomó Daga").locator("[data-deshacer]").click(); pag.wait_for_timeout(700)
+    pag.wait_for_selector(".historial"); pag.locator(".historial li", has_text="Thalia tomó Daga").last.locator("[data-deshacer]").click(); pag.wait_for_timeout(700)
     if cant(hoja_de(thalia), "daga") != d0 - 1 or not any(o["id"] == "daga" and o["cantidad"] == 2 for o in convoy()["contenido"]["objetos"]): errores.append("undo did not return the dagger")
     pag.wait_for_selector(".historial li.deshecho")
     pag.screenshot(path="/tmp/ad_convoy_dm.png", full_page=True)
@@ -542,10 +582,11 @@ with sync_playwright() as p:
     # ---- trade: the DM offers a Potion of Healing to Brom, Bea accepts and can use it
     pag.evaluate("(cid) => { window.__db.get(`campaigns/${cid}/sheets/brom`).sheet.inventario.oro = 60; }", cid)
     convoy_de(f"#/dm/c/{cid}/convoy")
-    pag.click("#comercio details.ofrecer summary"); pag.select_option("#form-ofrecer select[name=destino]", "brom")
-    pag.select_option("#form-ofrecer select[name=srd]", "pocion_de_curacion")
-    if pag.get_attribute("#form-ofrecer input[name=precio]", "placeholder") != "50": errores.append("suggested price for a potion should be 50")
-    pag.fill("#form-ofrecer input[name=precio]", "45"); pag.click("#form-ofrecer button[type=submit]"); pag.wait_for_timeout(600)
+    pag.click("#abrir-oferta"); pag.wait_for_selector(".catalogo-lista li")
+    pag.select_option(".catalogo-para [data-para]", "brom")
+    pag.fill(".catalogo-buscar", "poción de curación"); pag.wait_for_timeout(150); pag.click(".catalogo-lista [data-elegir=pocion_de_curacion]")
+    if pag.get_attribute("[data-cat=confirmar] input[name=precio]", "placeholder") != "50": errores.append("suggested price for a potion should be 50")
+    cat_confirmar(pag, campos={"precio": "45"})
     pag.screenshot(path="/tmp/ad_comercio_dm.png", full_page=True)
     como("u_bea", "Bea"); convoy_de(f"#/jugador/c/{cid}/h/brom/convoy")
     if pag.inner_text('[data-pestana-campana=convoy] .cuenta-barra').strip() != "1": errores.append("offer not counted on Bea's Convoy tab")
@@ -591,9 +632,9 @@ with sync_playwright() as p:
     convoy_de(f"#/dm/c/{cid}/convoy")
     antes = convoy()["contenido"]
     pag.click("[data-almacen=estado]"); pag.wait_for_selector(".convoy-cabeza")
-    pag.click("#recompensa summary"); pag.select_option("#form-recompensa select[name=srd]", "cuerda"); pag.click("#agregar-srd")
-    pag.select_option("#form-recompensa select[name=destino]", "almacen:estado")
-    pag.click("#form-recompensa button[type=submit]"); pag.wait_for_timeout(800)
+    pag.click("#abrir-recompensa"); pag.wait_for_selector(".catalogo-lista li"); cat_sumar(pag, "cuerda", buscar="cuerda")
+    cat_confirmar(pag, selects={"destino": "almacen:estado"}); pag.wait_for_timeout(300)
+    if pag.locator(".catalogo-capa").count(): pag.click("[data-cat=cerrar]")
     if convoy()["contenido"] != antes: errores.append("an object entered a convoy with capacity 0")
     if "no guarda objetos" not in pag.inner_text("#avisos"): errores.append("no 'no guarda objetos' message")
     paso("convoy with object capacity 0 refuses objects")
@@ -704,8 +745,12 @@ with sync_playwright() as p:
     pag.fill("#form-encuentro input[name=nombre]", "Emboscada"); pag.click("#form-encuentro button[type=submit]"); pag.wait_for_selector("#anadir-grupo")
     eid = pag.url.split("/")[-1]
     pag.click("#anadir-grupo"); pag.wait_for_timeout(300)
-    pag.fill("#buscar-encuentro", "lobo"); pag.wait_for_selector("[data-anadir=wolf]")
-    pag.fill("[data-cuantos=wolf]", "2"); pag.click("[data-anadir=wolf]"); pag.wait_for_timeout(300)
+    pag.click("#abrir-bestiario"); pag.wait_for_selector(".catalogo-lista li")
+    pag.select_option(".catalogo-subfiltros select[data-sub=vd]", "0-1"); pag.wait_for_timeout(100)
+    cat_sumar(pag, "wolf", buscar="lobo", cant=2)
+    if "2 monstruos" not in pag.inner_text(".cesta-resumen"): errores.append("monster basket count")
+    pag.screenshot(path="/tmp/ad_cat_monstruos.png")
+    cat_confirmar(pag); pag.wait_for_timeout(300)
     nombres = pag.locator(".participante-nombre strong").all_inner_texts()
     if "Lobo 1" not in nombres or "Lobo 2" not in nombres: errores.append(f"encounter: wolves not numbered: {nombres}")
     pag.click("#tirar-ini"); pag.wait_for_timeout(300)
