@@ -1,20 +1,20 @@
 // Player: character detail page (sheet + actions: send to campaign, copy, delete).
-import { cargarSrd } from "../srd.js?v=202612051730";
+import { cargarSrd } from "../srd.js?v=202612060317";
 import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana,
-  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad } from "../personajes.js?v=202612051730";
-import { misCampanasJugador, leerCampana } from "../datos.js?v=202612051730";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612051730";
-import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj } from "./campana.js?v=202612051730";
-import { montarConvoy } from "./convoy.js?v=202612051730";
-import { tratos, pedirVenta } from "../convoy.js?v=202612051730";
-import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612051730";
-import { nivelesPendientes } from "../subida.js?v=202612051730";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612051730";
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612051730";
-import { estado, nombreEnPerfil } from "../estado.js?v=202612051730";
+  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad } from "../personajes.js?v=202612060317";
+import { misCampanasJugador, leerCampana } from "../datos.js?v=202612060317";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612060317";
+import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj } from "./campana.js?v=202612060317";
+import { montarConvoy } from "./convoy.js?v=202612060317";
+import { tratos, pedirVenta } from "../convoy.js?v=202612060317";
+import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612060317";
+import { nivelesPendientes } from "../subida.js?v=202612060317";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612060317";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612060317";
+import { estado, nombreEnPerfil } from "../estado.js?v=202612060317";
 const nombreYo = () => nombreEnPerfil("player");
-import { db, doc, collection } from "../firebase.js?v=202612051730";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612051730";
+import { db, doc, collection } from "../firebase.js?v=202612060317";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612060317";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
 

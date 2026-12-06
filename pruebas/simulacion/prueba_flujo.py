@@ -1,3 +1,4 @@
+import re
 import json
 import os
 # End-to-end test of the whole player/DM flow in headless Chromium, with Firebase replaced by in-memory stand-ins.
@@ -683,6 +684,20 @@ with sync_playwright() as p:
         exportado = json.loads(open(dl.value.path(), encoding="utf-8").read())
         if exportado.get("formato") != "astradungeon" or exportado["hoja"]["historia"]["nombre"] != "Alberich": errores.append("export JSON is wrong")
         paso("import: bad JSON refused, Alberich (from Notion) imported with a custom species, exported back")
+
+    # ---- SRD bestiary (DM)
+    como(None, "Erik"); pag.goto(URL + "#/dm"); pag.click("a[href='#/dm/bestiario']"); pag.wait_for_selector("#lista-monstruos .fila-monstruo")
+    pag.fill("#buscar-monstruo", "lobo"); pag.wait_for_timeout(200)
+    pag.locator(".fila-monstruo strong", has_text=re.compile(r"^Lobo$")).first.click(); pag.wait_for_selector(".ficha-monstruo")
+    ficha = pag.inner_text(".ficha-monstruo")
+    for t in ["Mordisco", "Tácticas de manada", "CA", "Visión en la oscuridad 60 pies"]:
+        if t not in ficha: errores.append(f"bestiary: '{t}' missing in the wolf's stat block")
+    pag.fill("#buscar-monstruo", ""); pag.select_option("#vd-min", "20"); pag.wait_for_timeout(200)
+    if pag.locator(".fila-monstruo").count() < 5: errores.append("bestiary: CR filter")
+    pag.fill("#buscar-monstruo", "dragón rojo adulto"); pag.select_option("#vd-min", "0"); pag.wait_for_timeout(200)
+    pag.locator(".fila-monstruo").first.click(); pag.wait_for_selector(".ficha-monstruo")
+    pag.locator(".ficha-monstruo").first.screenshot(path="/tmp/ad_ficha.png")
+    paso("bestiary: search, CR filter, Spanish stat block (wolf, adult red dragon)")
 
     nav.close()
 srv.shutdown()

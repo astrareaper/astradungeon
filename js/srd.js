@@ -6,13 +6,25 @@ const ARCHIVOS = ["clases", "origenes", "conjuros", "equipo", "reglas", "niveles
 export async function cargarSrd(base = "datos/srd/") {
   if (cache) return cache;
   const leer = async (nombre) => {
-    const r = await fetch(`${base}${nombre}.json?v=202612051730`);
+    const r = await fetch(`${base}${nombre}.json?v=202612060317`);
     if (!r.ok) throw new Error(`No se pudo cargar ${nombre}.json`);
     return r.json();
   };
   const [clases, origenes, conjuros, equipo, reglas, niveles, magicos] = await Promise.all(ARCHIVOS.map(leer));
   cache = indexar({ clases, origenes, conjuros, equipo, reglas, niveles, magicos });
   return cache;
+}
+
+// The SRD bestiary (≈570 KB) loads apart, only where the DM needs it (Bestiario, encounters).
+let bestiario = null;
+export async function cargarMonstruos(base = "datos/srd/") {
+  if (bestiario) return bestiario;
+  const nombre = "monstruos"; // same URL form as above, so versionar.py stamps it too
+  const r = await fetch(`${base}${nombre}.json?v=202612060317`);
+  if (!r.ok) throw new Error("No se pudo cargar monstruos.json");
+  const { monstruos } = await r.json();
+  bestiario = { lista: monstruos, porId: Object.fromEntries(monstruos.map(m => [m.id, m])) };
+  return bestiario;
 }
 
 // Also used by the tests in node, which pass already-parsed JSON.

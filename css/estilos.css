@@ -643,3 +643,28 @@ details.recompensa[open] > summary { margin-bottom: .8rem; }
 .lista-importar { margin: 0; padding-left: 1.1rem; display: grid; gap: .2rem; font-size: .88rem; color: var(--suave); }
 .lista-importar.errores { color: var(--peligro, #f28b82); }
 #importar-texto { font-family: ui-monospace, monospace; font-size: .8rem; }
+
+/* Bestiary and monster stat blocks */
+.fila-filtros { display: flex; flex-wrap: wrap; gap: .5rem; }
+.fila-filtros label { flex: 1 1 7rem; }
+.lista-monstruos { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .35rem; }
+.fila-monstruo { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: .6rem; text-align: left;
+  background: var(--panel-2); border: 1px solid var(--borde); border-radius: 10px; padding: .55rem .7rem; color: inherit; cursor: pointer; font: inherit; }
+.fila-monstruo:hover, .fila-monstruo[aria-expanded="true"] { border-color: var(--acento-oscuro); }
+.fila-monstruo > span:first-child { display: grid; }
+.fila-monstruo small { color: var(--tenue); }
+.cifras-monstruo { display: flex; gap: .5rem; font-size: .8rem; color: var(--suave); white-space: nowrap; }
+.ficha-monstruo { border: 1px solid var(--borde-fuerte); border-radius: 12px; padding: .8rem; margin: .4rem 0 .6rem; display: grid; gap: .35rem; }
+.ficha-monstruo header h3 { margin: 0; font-family: var(--fuente-encabezado); color: var(--acento); }
+.ficha-monstruo header small { color: var(--tenue); }
+.ficha-monstruo p { margin: 0; }
+.ficha-monstruo h4 { margin: .6rem 0 .1rem; border-bottom: 1px solid var(--borde); padding-bottom: .15rem; color: var(--acento-claro); }
+.ficha-cifras { display: flex; flex-wrap: wrap; gap: .3rem .9rem; }
+.ficha-car { display: grid; grid-template-columns: repeat(6, 1fr); gap: .3rem; text-align: center; margin: .3rem 0; }
+.ficha-car div { background: var(--panel-2); border-radius: 8px; padding: .3rem .1rem; display: grid; }
+.ficha-car small { color: var(--tenue); font-size: .68rem; }
+@media (max-width: 420px) { .ficha-car { grid-template-columns: repeat(3, 1fr); } }
+.entrada-monstruo { margin: .25rem 0; }
+.ataque-linea { display: inline-block; color: var(--acento-claro); font-size: .88rem; }
+.texto-original { color: var(--suave); font-size: .85rem; font-style: italic; margin: .15rem 0 0; }
+.fuente-srd { margin-top: .4rem; }
