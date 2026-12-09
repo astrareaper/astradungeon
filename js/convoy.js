@@ -8,11 +8,11 @@
 // quantities, writes the sheet history (escribirCambioHoja) and a movement whose antes/despues match the stored convoy
 // exactly (firestore.rules checks it, like the sheet history).
 // Objects travel as { id, nombre, descripcion?, consumible?, cantidad }: SRD ids as they are, custom ones start with "propio_".
-import { db, doc, collection, getDoc, getDocs, setDoc, query, where, runTransaction, serverTimestamp } from "./firebase.js?v=202612060441";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612060441";
-import { limpiar, escribirCambioHoja } from "./personajes.js?v=202612060441";
-import { enviarAviso } from "./avisos.js?v=202612060441";
-import { ms } from "./ui.js?v=202612060441";
+import { db, doc, collection, getDoc, getDocs, setDoc, query, where, runTransaction, serverTimestamp } from "./firebase.js?v=202612091703";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612091703";
+import { limpiar, escribirCambioHoja } from "./personajes.js?v=202612091703";
+import { enviarAviso } from "./avisos.js?v=202612091703";
+import { ms } from "./ui.js?v=202612091703";
 
 const yo = () => estado.user.uid;
 const vacio = () => ({ oro: 0, objetos: [] });
@@ -92,9 +92,9 @@ function cambiarObjetos(actual, cambios, enHoja, donde) {
     const i = l.findIndex(o => o.id === c.id);
     if (c.cantidad > 0) {
       if (i >= 0) l[i].cantidad = (l[i].cantidad || 0) + c.cantidad;
-      else if (enHoja) l.push(limpiar({ id: c.id, ...(c.id.startsWith("propio_") ? { nombre: c.nombre, descripcion: c.descripcion || undefined, peso: c.peso || undefined } : {}),
+      else if (enHoja) l.push(limpiar({ id: c.id, ...(c.id.startsWith("propio_") ? { nombre: c.nombre, descripcion: c.descripcion || undefined, peso: c.peso || undefined, def: c.def || undefined } : {}),
         consumible: c.consumible, cantidad: c.cantidad, equipado: false }));
-      else l.push(limpiar({ id: c.id, nombre: c.nombre, descripcion: c.descripcion || undefined, consumible: c.consumible, peso: c.peso, cantidad: c.cantidad }));
+      else l.push(limpiar({ id: c.id, nombre: c.nombre, descripcion: c.descripcion || undefined, consumible: c.consumible, peso: c.peso, def: c.def || undefined, cantidad: c.cantidad }));
     } else {
       const hay = i >= 0 ? l[i].cantidad || 0 : 0;
       if (hay < -c.cantidad) throw new Error(`${donde} ya no tiene ${c.nombre}${-c.cantidad > 1 ? ` ×${-c.cantidad}` : ""}. Actualiza e inténtalo de nuevo.`);
@@ -492,14 +492,14 @@ export async function responderVenta(cid, t, precio) {
   });
   aviso(cid, precio == null
     ? { tipo: "comercio", titulo: `No compran ${textoObjetos([t.objeto])}`, texto: "El DM dice que nadie lo compra por ahora.", para: [t.uid] }
-    : { tipo: "comercio", titulo: `Te ofrecen ${precio} PO por ${textoObjetos([t.objeto])}`, texto: "Acéptalo o recházalo en el Convoy.", para: [t.uid] });
+    : { tipo: "comercio", titulo: `Te ofrecen ${precio} PO por ${textoObjetos([t.objeto])}`, texto: "Acéptalo o recházalo en Comercio (desde el Convoy).", para: [t.uid] });
 }
 
 // DM: offer an item to a character for a price.
 export async function ofrecerCompra(cid, hoja, objeto, precio, nota = "") {
   const r = doc(ref.tratos(cid));
   await setDoc(r, { ...limpiar({ sentido: "compra", uid: hoja.uid, sheetId: hoja.sid, nombrePj: hoja.nombre, objeto, precio, nota, estado: "ofertado" }), creado: serverTimestamp() });
-  aviso(cid, { tipo: "comercio", titulo: `Te ofrecen ${textoObjetos([objeto])} por ${precio} PO`, texto: nota || "Acéptalo o recházalo en el Convoy.", para: [hoja.uid] });
+  aviso(cid, { tipo: "comercio", titulo: `Te ofrecen ${textoObjetos([objeto])} por ${precio} PO`, texto: nota || "Acéptalo o recházalo en Comercio (desde el Convoy).", para: [hoja.uid] });
 }
 
 // The player accepts: item and gold change hands in one transaction (sheet history + convoy history entry).

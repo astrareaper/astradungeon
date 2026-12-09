@@ -1,36 +1,21 @@
 // Encounters (phase 3b). The game is played at the table: the DM runs everything here, players only watch.
 // campaigns/{cid}/encuentros/{eid}            public (party reads): { nombre, estado: preparando|en_curso|terminado,
-//                                             ronda, turnoId, orden: [{ id, nombre, tipo: pj|monstruo, sheetId?, vida?, condiciones }] }
-// campaigns/{cid}/encuentros/{eid}/dm/privado  DM only: { participantes: [{ id, tipo, nombre, iniciativa, bonoIni,
+//                                             ronda, turnoId, orden: [{ id, nombre, tipo: pj|monstruo, sheetId?, clase?, color?,
+//                                             iniciales?, vida?, condiciones }] } (no numbers)
+// campaigns/{cid}/encuentros/{eid}/dm/privado  DM only: { participantes: [{ id, tipo, nombre, iniciativa, desempate, bonoIni, clase?, color?,
 //                                             sheetId? | monstruoId?, ca, pg, pgMax, condiciones, notas }] }
 // Monsters show only their name, health state ("vida") and conditions to players; every number stays private.
-import { db, doc, collection, getDoc, getDocs, writeBatch, serverTimestamp } from "./firebase.js?v=202612060441";
-import { limpiar } from "./personajes.js?v=202612060441";
+import { db, doc, collection, getDoc, getDocs, writeBatch, serverTimestamp } from "./firebase.js?v=202612091703";
+import { limpiar } from "./personajes.js?v=202612091703";
 
-export const CONDICIONES = ["agarrado", "apresado", "asustado", "aturdido", "cegado", "derribado", "ensordecido", "envenenado",
-  "hechizado", "incapacitado", "inconsciente", "invisible", "paralizado", "petrificado", "agotamiento"];
-
-// Health state from the hit points left: Sano (full) · Tocado (above half) · Debilitado (half or less) ·
-// Moribundo (a quarter or less) · Derrotado (0).
-export const VIDA = { sano: "Sano", tocado: "Tocado", debilitado: "Debilitado", moribundo: "Moribundo", derrotado: "Derrotado" };
-export function estadoVida(pg, pgMax) {
-  if (pg <= 0) return "derrotado";
-  if (pg >= pgMax) return "sano";
-  if (pg <= pgMax / 4) return "moribundo";
-  if (pg <= pgMax / 2) return "debilitado";
-  return "tocado";
-}
-
-// Initiative order: higher first; ties by initiative bonus, then name.
-export function ordenar(participantes) {
-  return [...participantes].sort((a, b) => (b.iniciativa ?? -99) - (a.iniciativa ?? -99) || (b.bonoIni || 0) - (a.bonoIni || 0)
-    || a.nombre.localeCompare(b.nombre));
-}
+export { CONDICIONES, VIDA, estadoVida, ordenar, escalaIniciativa, moverEnTabla, moverEnLinea, iniciales, COLORES_PJ, siguienteColor } from "./iniciativa.js?v=202612091703";
+import { estadoVida, ordenar, iniciales } from "./iniciativa.js?v=202612091703";
 
 // What players may see.
 export function vistaPublica(participantes) {
   return ordenar(participantes).map(p => limpiar({
     id: p.id, nombre: p.nombre, tipo: p.tipo === "monstruo" ? "monstruo" : "pj", sheetId: p.sheetId,
+    clase: p.clase, color: p.color, iniciales: p.tipo === "monstruo" ? iniciales(p.nombre) : undefined,
     vida: p.tipo === "monstruo" ? estadoVida(p.pg, p.pgMax) : undefined, condiciones: p.condiciones || []
   }));
 }

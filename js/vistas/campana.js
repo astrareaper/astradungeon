@@ -1,12 +1,12 @@
 // Campaign space: the bar fixed to the bottom of the screen and the shared pieces of its sections
 // (notices list, party cards). Players: Hoja · Grupo · Convoy · Combate · Avisos. DM: Grupo · Jugadores · Convoy · Combate · Avisos · Campaña.
-import { esc, fecha, toast, conCarga } from "../ui.js?v=202612060441";
-import { calcular } from "../reglas.js?v=202612060441";
-import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js?v=202612060441";
-import { db, collection } from "../firebase.js?v=202612060441";
-import { escuchar } from "../vivo.js?v=202612060441";
-import { envios, solicitudes, tratos, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js?v=202612060441";
-import { loJuega, textoAsignacion } from "../personajes.js?v=202612060441";
+import { esc, fecha, toast, conCarga } from "../ui.js?v=202612091703";
+import { calcular } from "../reglas.js?v=202612091703";
+import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js?v=202612091703";
+import { db, collection } from "../firebase.js?v=202612091703";
+import { escuchar } from "../vivo.js?v=202612091703";
+import { envios, solicitudes, tratos, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js?v=202612091703";
+import { loJuega, textoAsignacion } from "../personajes.js?v=202612091703";
 
 const ICONOS = {
   hoja: `<path d="M11 5 H25 L31 11 V35 H11 Z M25 5 V11 H31 M16 18 H26 M16 23 H26 M16 28 H22"/>`,
@@ -109,7 +109,8 @@ export async function htmlAvisos(cid, avisos, { convoyHref = "", porAprobar = ne
         <small>${esc(a.deNombre || "")} · ${esc(fecha(a.creado))}</small></div>
       <div class="acciones">
         ${a.solicitudId && porAprobar.has(a.solicitudId) ? `<button class="btn btn-chico btn-primario" data-aprobar-solicitud="${esc(a.solicitudId)}">Aprobar</button>` : ""}
-        ${a.enlace === "convoy" ? (convoyHref ? `<a class="btn btn-chico" href="${esc(convoyHref)}">Ver convoy</a>` : "")
+        ${a.enlace === "convoy" && a.tipo === "comercio" ? (convoyHref ? `<a class="btn btn-chico" href="${esc(convoyHref.replace(/\/convoy$/, "/comercio"))}">Ver comercio</a>` : "")
+          : a.enlace === "convoy" ? (convoyHref ? `<a class="btn btn-chico" href="${esc(convoyHref)}">Ver convoy</a>` : "")
           : a.enlace ? `<a class="btn btn-chico" href="${esc(a.enlace)}">Abrir</a>` : ""}
       </div>
     </li>`).join("")}</ul>`;

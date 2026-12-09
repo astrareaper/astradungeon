@@ -1,21 +1,21 @@
 // Convoy section of the campaign space (players and DM): the party's storages (the convoy, always open, and the ones the
 // DM creates: bank, house…, opened and closed by the DM), inbox "Por recibir", requests waiting for approval,
 // trade, DM rewards and undo, and each storage's history.
-import { esc, toast, conCarga } from "../ui.js?v=202612060441";
-import { controlDe } from "../personajes.js?v=202612060441";
-import { estado } from "../estado.js?v=202612060441";
-import { db, doc, collection } from "../firebase.js?v=202612060441";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612060441";
-import { nombreDeObjeto, esConsumible } from "./hoja.js?v=202612060441";
-import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612060441";
-import { fichaObjeto } from "../objetos.js?v=202612060441";
-import { pesoObjeto } from "../reglas.js?v=202612060441";
+import { esc, toast, conCarga } from "../ui.js?v=202612091703";
+import { controlDe } from "../personajes.js?v=202612091703";
+import { estado } from "../estado.js?v=202612091703";
+import { db, doc, collection } from "../firebase.js?v=202612091703";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612091703";
+import { nombreDeObjeto, esConsumible } from "./hoja.js?v=202612091703";
+import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612091703";
+import { fichaObjeto } from "../objetos.js?v=202612091703";
+import { pesoObjeto } from "../reglas.js?v=202612091703";
 import {
   almacenes as listaAlmacenes, crearAlmacen, configurarAlmacen, moverEntreAlmacenes, envios, solicitudes, movimientos, pendientesPara, textoObjetos, textoSolicitud, partes, DESHACIBLES,
   cambiarModo, darRecompensa, moverAlConvoy, deshacer, tomar, depositar, enviar, repartir,
   aceptarEnvio, rechazarEnvio, pedir, cancelarSolicitud, resolverSolicitud,
   tratos, precioSugerido, textoSugerido, responderVenta, ofrecerCompra, aceptarTrato, cerrarTrato
-} from "../convoy.js?v=202612060441";
+} from "../convoy.js?v=202612091703";
 
 const MODOS = {
   libre: ["Libre", "Cualquiera puede tomar, enviar o repartir sin pedir permiso. Todos reciben un aviso de quién tomó qué."],
@@ -24,7 +24,7 @@ const MODOS = {
 export const nombreObjeto = nombreDeObjeto;
 // An object as it travels (keeps the custom description, consumable flag and unit weight).
 const viaje = (srd, o, cantidad) => ({ id: o.id, nombre: nombreObjeto(srd, o), ...(o.descripcion ? { descripcion: o.descripcion } : {}),
-  ...(o.consumible !== undefined ? { consumible: o.consumible } : {}), peso: pesoObjeto(srd, o), cantidad });
+  ...(o.consumible !== undefined ? { consumible: o.consumible } : {}), ...(o.def ? { def: o.def } : {}), peso: pesoObjeto(srd, o), cantidad });
 // Which storage each person is looking at (per campaign, kept while the app is open).
 const elegido = {};
 const limite = (v, unidad) => v == null ? `sin límite` : `${v} ${unidad}`;
@@ -37,7 +37,8 @@ function fechaHora(ts) {
 }
 
 // Fills `contenedor` with the convoy. `hojas`: the campaign's active sheets; `miHoja`: the player's own sheet (null for the DM).
-export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHoja = null, hojas = [] }) {
+// `comercio`: draws only the trade screen (its own route, reached from the Convoy; shops will live there later).
+export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHoja = null, hojas = [], comercio = false }) {
   const todos = await listaAlmacenes(cid);
   const aid = todos.some(a => a.aid === elegido[cid]) ? elegido[cid] : "estado";
   const conv = todos.find(a => a.aid === aid);
@@ -152,7 +153,15 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
     </section>` : "";
 
   const oroDe = (sid) => hojas.find(h => h.id === sid)?.sheet?.inventario?.oro || 0;
+  const baseRuta = soyDm ? `#/dm/c/${cid}` : `#/jugador/c/${cid}/h/${miHoja?.id}`;
+  const htmlEnlaceComercio = `
+    <a class="tarjeta enlace-comercio" href="${baseRuta}/comercio">
+      <span><strong>Comercio</strong> ${abiertos.length ? `<span class="insignia">${abiertos.length}</span>` : ""}
+        <small>${soyDm ? "Ofertas a jugadores y ventas que esperan tu precio. Aquí estarán tus tiendas." : "Tus ventas y las ofertas del DM. Aquí estarán las tiendas."}</small></span>
+      <span aria-hidden="true">›</span>
+    </a>`;
   const htmlComercio = `
+    <a href="${baseRuta}/convoy" class="migas">← Convoy</a>
     <section class="tarjeta" id="comercio">
       <h2>Comercio ${abiertos.length ? `<span class="insignia">${abiertos.length}</span>` : ""}</h2>
       ${abiertos.length ? `<ul class="lista tratos">${abiertos.map(t => {
@@ -193,8 +202,8 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
         return `<li data-id="${esc(o.id)}" class="objeto-inv">
           ${htmlFichaObjeto(fichaObjeto(srd, o), { cantidad: o.cantidad, clave: `convoy:${o.id}`,
             cuerpo: reservado.objetos[o.id] ? `<small class="reservado">${reservado.objetos[o.id]} reservado${reservado.objetos[o.id] > 1 ? "s" : ""} (esperando aprobación)</small>` : "" })}
-          ${n && !cerrado ? `<div class="acciones">
-            ${n > 1 ? `<input type="number" class="cantidad-corta" data-cant min="1" max="${n}" value="1" aria-label="Cantidad">` : ""}
+          ${n && !cerrado ? `<div class="barra-objeto acciones-convoy">
+            ${n > 1 ? pasoCantidad(n) : ""}
             ${yo ? `<button class="btn btn-chico" data-tomar>${conAprobacion ? "Pedir" : "Tomar"}</button>` : ""}
             ${destinos.length || soyDm ? `<select data-destino aria-label="Enviar a">${opcionesDestino(soyDm ? "Dar o mover a…" : "Enviar a…")}</select>
               <button class="btn btn-chico" data-enviar>${soyDm ? "Dar" : "Enviar"}</button>` : ""}
@@ -246,7 +255,7 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
         <summary><strong>${esc(h.name)}</strong> <small>${h.sheet.inventario?.oro || 0} PO · ${(h.sheet.inventario?.objetos || []).length} objeto${(h.sheet.inventario?.objetos || []).length === 1 ? "" : "s"}</small></summary>
         <ul class="lista">${(h.sheet.inventario?.objetos || []).filter(o => o.cantidad > 0).map(o => `
           <li data-id="${esc(o.id)}"><div><span><strong>${esc(nombreObjeto(srd, o))}</strong>${o.cantidad > 1 ? ` ×${o.cantidad}` : ""}</span></div>
-            <div class="acciones">${o.cantidad > 1 ? `<input type="number" class="cantidad-corta" data-cant min="1" max="${o.cantidad}" value="1" aria-label="Cantidad">` : ""}
+            <div class="acciones">${o.cantidad > 1 ? pasoCantidad(o.cantidad) : ""}
               <button class="btn btn-chico" data-al-convoy>A ${esc(conv.nombre)}</button></div></li>`).join("")}
           ${h.sheet.inventario?.oro ? `<li><div><strong>Oro</strong></div><div class="acciones">
             <input type="number" class="cantidad-corta" data-cant-oro min="1" max="${h.sheet.inventario.oro}" value="1" aria-label="Cantidad de oro">
@@ -274,7 +283,8 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
         </li>`).join("")}</ul>` : `<p class="nota">Aún no hay movimientos.</p>`}
     </section>`;
 
-  contenedor.innerHTML = htmlAlmacenes + htmlCabeza + htmlRecompensa + htmlPorRecibir + htmlSolicitudes + htmlComercio + htmlObjetos + htmlOro + htmlMio + htmlInventarios + htmlEnCamino + htmlHistorial;
+  contenedor.innerHTML = comercio ? htmlComercio
+    : htmlAlmacenes + htmlCabeza + htmlRecompensa + htmlPorRecibir + htmlSolicitudes + htmlEnlaceComercio + htmlObjetos + htmlOro + htmlMio + htmlInventarios + htmlEnCamino + htmlHistorial;
 
   // ---------- Live ----------
   escuchar(collection(db, "campaigns", cid, "convoy"), () => refrescarVista(vista), (l) => l.map(x => [x.id, x.modo, x.abierto, x.contenido, x.nombre, x.capacidadObjetos, x.capacidadOro]));
@@ -287,7 +297,18 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
   // ---------- Actions ----------
   const hecho = (mensaje) => { toast(mensaje); estado.render(); };
   const porSid = (sid) => grupo.find(p => p.sid === sid);
-  const cantidadDe = (raiz, max) => Math.max(1, Math.min(max, Math.floor(Number(raiz.querySelector("[data-cant]")?.value) || 1)));
+  const cantidadDe = (raiz, max) => Math.max(1, Math.min(max, Math.floor(Number(raiz.querySelector("[data-cant]")?.textContent) || 1)));
+  // − n + steppers of the object rows (no typing)
+  contenedor.querySelectorAll("[data-paso]").forEach(b => {
+    b.onclick = () => {
+      const caja = b.closest(".contador");
+      const cuenta = caja.querySelector("[data-cant]");
+      const n = Math.max(1, Math.min(Number(cuenta.dataset.max), Number(cuenta.textContent) + Number(b.dataset.paso)));
+      cuenta.textContent = n;
+      caja.querySelector('[data-paso="-1"]').disabled = n <= 1;
+      caja.querySelector('[data-paso="1"]').disabled = n >= Number(cuenta.dataset.max);
+    };
+  });
   const objetoConvoy = (id, n) => {
     return viaje(srd, conv.contenido.objetos.find(x => x.id === id), n);
   };
@@ -559,7 +580,7 @@ function activarComercio(contenedor, cid, srd, grupo, abiertos, hecho, hojas = [
         const objeto = objetoDeCesta(srd, cesta[0]);
         const campo = form.elements.precio;
         const precio = campo.value === "" ? Number(campo.placeholder) : Math.floor(Number(campo.value));
-        if (campo.value === "" && campo.placeholder === "" || !Number.isFinite(precio) || precio < 0) { toast("Escribe un precio en PO", "error"); return false; }
+        if (campo.value === "" && campo.placeholder === "" || !Number.isFinite(precio) || precio < 0) return "Escribe un precio en PO";
         if (!srd.objetos[objeto.id]) { if (!objeto.peso) delete objeto.peso; } else { delete objeto.peso; }
         await ofrecerCompra(cid, para, objeto, precio, String(d.get("nota") || "").trim());
         hecho(`Oferta enviada a ${para.nombre}`);
@@ -567,6 +588,12 @@ function activarComercio(contenedor, cid, srd, grupo, abiertos, hecho, hojas = [
     });
   });
 }
+
+// Quantity stepper for one object row (starts at 1, up to what there is).
+const pasoCantidad = (max) => `<span class="contador" role="group" aria-label="Cantidad">
+  <button type="button" class="btn-mini" data-paso="-1" disabled aria-label="Uno menos">−</button>
+  <span class="cuenta" data-cant data-max="${max}">1</span>
+  <button type="button" class="btn-mini" data-paso="1" aria-label="Uno más">+</button></span>`;
 
 // "Para ti" target for a catalog: the character sheet with that id, if any.
 function paraDe(hojas, sid, reglas) {
@@ -597,11 +624,11 @@ function activarRecompensa(contenedor, cid, srd, grupo, hecho, todos, aid, hojas
       alConfirmar: async (cesta, d) => {
         const objetos = cesta.map(x => objetoDeCesta(srd, x));
         const oro = Math.max(0, Math.floor(Number(d.get("oro")) || 0));
-        if (!oro && !objetos.length) { toast("Añade oro u objetos a la recompensa", "error"); return false; }
+        if (!oro && !objetos.length) return "Añade oro u objetos a la recompensa";
         destino = d.get("destino");
         const para = grupo.find(p => p.sid === destino) || null;
         const al = para ? null : todos.find(a => `almacen:${a.aid}` === destino);
-        if (al && objetos.length && al.capacidadObjetos === 0) { toast(`${al.nombre} no guarda objetos: entrégalos a un personaje (el oro sí puede ir ahí).`, "error"); return false; }
+        if (al && objetos.length && al.capacidadObjetos === 0) return `${al.nombre} no guarda objetos: entrégalos a un personaje (el oro sí puede ir ahí).`;
         await darRecompensa(cid, { destino: para, objetos, oro, nota: String(d.get("nota") || "").trim(), aid: para ? "estado" : destino.slice(8) });
         hecho(`Recompensa entregada a ${nombreDestino()}`);
       }

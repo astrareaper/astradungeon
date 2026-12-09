@@ -3,9 +3,9 @@
 import {
   db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs,
   writeBatch, serverTimestamp, arrayUnion, arrayRemove, deleteField
-} from "./firebase.js?v=202612060441";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612060441";
-import { ms } from "./ui.js?v=202612060441";
+} from "./firebase.js?v=202612091703";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612091703";
+import { ms } from "./ui.js?v=202612091703";
 
 const uid = () => estado.user.uid;
 

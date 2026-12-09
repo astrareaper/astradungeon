@@ -1,25 +1,26 @@
 // DM profile: campaign list, create campaign, campaign detail (invite code, requests, players).
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612060441";
-import { htmlCombateDM, activarCombateDM } from "./combate.js?v=202612060441";
-import { estado } from "../estado.js?v=202612060441";
+import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091703";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091703";
+import { htmlCombateDM, activarCombateDM } from "./combate.js?v=202612091703";
+import { estado } from "../estado.js?v=202612091703";
 import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, editarReglas, nuevoCodigo, desactivarCodigo,
   enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana
-} from "../datos.js?v=202612060441";
+} from "../datos.js?v=202612091703";
 import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl,
-  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612060441";
-import { cargarSrd } from "../srd.js?v=202612060441";
-import { calcular, conSigno, CARS, especieDe } from "../reglas.js?v=202612060441";
-import { montarHojaJugable, descansar } from "./hoja.js?v=202612060441";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612060441";
-import { db, doc, collection } from "../firebase.js?v=202612060441";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612060441";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612060441";
-import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj } from "./campana.js?v=202612060441";
-import { montarConvoy } from "./convoy.js?v=202612060441";
-import { configurarAlmacen, leerConvoy } from "../convoy.js?v=202612060441";
-import { generarPregenerado } from "../pregenerado.js?v=202612060441";
-import { sugerir, aplicarNivel } from "../subida.js?v=202612060441";
+  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612091703";
+import { cargarSrd } from "../srd.js?v=202612091703";
+import { calcular, conSigno, CARS, especieDe } from "../reglas.js?v=202612091703";
+import { montarHojaJugable, descansar } from "./hoja.js?v=202612091703";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612091703";
+import { db, doc, collection } from "../firebase.js?v=202612091703";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612091703";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091703";
+import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj } from "./campana.js?v=202612091703";
+import { montarConvoy } from "./convoy.js?v=202612091703";
+import { configurarAlmacen, leerConvoy } from "../convoy.js?v=202612091703";
+import { generarPregenerado } from "../pregenerado.js?v=202612091703";
+import { sugerir, aplicarNivel } from "../subida.js?v=202612091703";
 
 // Campaign rules form fields (creation and the Campaña tab): carrying weight, coin weight, convoy capacities.
 const CARGA = [["libre", "Sin límite (casual): no se cuenta el peso"], ["srd", "Reglas del SRD: capacidad FUE × 15; si te pasas, velocidad 5 pies"],
@@ -190,7 +191,7 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
   const enlace = c.inviteCode ? enlaceInvitacion(c.inviteCode) : "";
   const activas = hojas.filter(h => h.status === "activo");
   const solicitudesTotal = pendientes.length;
-  const barra = htmlBarra(pestanasDM(id, seccion === "avisos" ? 0 : sinLeer(avisos).length, solicitudesTotal), seccion);
+  const barra = htmlBarra(pestanasDM(id, seccion === "avisos" ? 0 : sinLeer(avisos).length, solicitudesTotal), seccion === "comercio" ? "convoy" : seccion);
   const cabecera = `<a href="#/dm" class="migas">← Mis campañas</a>
     <header class="cabecera-campana"><span class="etiqueta etiqueta-campana">Campaña · DM</span><h1>${esc(c.name)}</h1></header>`;
 
@@ -276,6 +277,7 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
       </section>
       <section class="tarjeta"><h2>Avisos</h2>${await htmlAvisos(id, avisos, { convoyHref: `#/dm/c/${id}/convoy`, porAprobar: await aprobables(id, true) })}</section>`,
     convoy: () => `<div id="convoy"></div>`,
+    comercio: () => `<div id="convoy"></div>`,
     campana: async () => `
       <section class="tarjeta">
         <h2>Datos de la campaña</h2>
@@ -293,7 +295,7 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
       </section>`
   };
   vista.innerHTML = `${cabecera}<div class="con-barra">${await (SECCIONES[seccion] || SECCIONES.grupo)()}</div>${barra}`;
-  if (seccion === "convoy") await montarConvoy(vista, vista.querySelector("#convoy"), { cid: id, c, srd, soyDm: true, hojas: activas });
+  if (seccion === "convoy" || seccion === "comercio") await montarConvoy(vista, vista.querySelector("#convoy"), { cid: id, c, srd, soyDm: true, hojas: activas, comercio: seccion === "comercio" });
   if (seccion === "avisos") activarAprobar(vista, id, true);
   if (seccion === "combate") activarCombateDM(vista, id, { srd, hojas });
 
@@ -615,6 +617,7 @@ export async function vistaHojaDM(vista, cid, sid) {
   const r = calcular(srd, h.sheet);
   const aj = h.sheet.ajustes || {};
   const TIPOS = { edit: "Edición", force: "Cambio forzado", revert: "Reversión", restore: "Restaurado desde punto de control", levelup: "Subida de nivel" };
+  const alertasGestion = () => { const n = historial.filter(x => x.alert).length; return n ? `<span class="insignia">${n}</span>` : ""; };
   function htmlHistorial() {
     const alertas = historial.filter(x => x.alert).length;
     return `
@@ -641,48 +644,39 @@ export async function vistaHojaDM(vista, cid, sid) {
       </div>
     </section>` : ""}
     ${selector}
-    <div id="hoja"></div>
-    ${pendiente ? "" : htmlQuien(h, c, activas, entregas.find(e => e.id === sid && e.estado === "ofrecida"))}
+    ${htmlSegmentos([["hoja", "Hoja"], ["gestion", `Gestión del DM <span id="alertas-gestion">${alertasGestion()}</span>`]])}
+    <div data-segmento="hoja"><div id="hoja"></div></div>
+    <div data-segmento="gestion">
+      <p class="nota">Lo que cambia toda la hoja. Los objetos se añaden en Equipo → Inventario y los rasgos propios en Rasgos.</p>
+      ${pendiente ? "" : htmlQuien(h, c, activas, entregas.find(e => e.id === sid && e.estado === "ofrecida"))}
 
-    <section class="tarjeta" id="historial">${htmlHistorial()}</section>
+      <section class="tarjeta" id="historial">${htmlHistorial()}</section>
 
-    <section class="tarjeta">
-      <h2>Forzar valores</h2>
-      <p class="nota">Como DM puedes fijar cualquier valor; reemplaza la versión del jugador y queda en el historial. Deja vacío para usar el valor calculado por las reglas.</p>
-      <form id="form-forzar" class="formulario">
-        <div class="formulario en-linea">
-          <label>Nivel <input name="nivel" type="number" min="1" max="20" value="${h.sheet.identidad.nivel}"></label>
-          <label>PG máximos <input name="pgMax" type="number" min="1" placeholder="${r.pgCalculado}" value="${aj.pgMax ?? ""}"></label>
-          <label>CA <input name="ca" type="number" min="1" placeholder="${r.caCalculada}" value="${aj.ca ?? ""}"></label>
-        </div>
-        <div class="formulario en-linea seis">
-          ${CARS.map(k => `<label>${k.toUpperCase()} <input name="car_${k}" type="number" min="1" max="30" value="${h.sheet.caracteristicas[k]}"></label>`).join("")}
-        </div>
-        <label>Motivo (lo verá el jugador) <input name="motivo" maxlength="200"></label>
-        <button class="btn btn-primario" type="submit">Guardar cambios</button>
-      </form>
-    </section>
-
-    <section class="tarjeta">
-      <h2>Añadir rasgo personalizado</h2>
-      <p class="nota">Por ejemplo, algo que nace de su historia. Aparece en la pestaña Rasgos de esta campaña.</p>
-      <form id="form-rasgo" class="formulario">
-        <label>Nombre <input name="nombre" required maxlength="60"></label>
-        <label>Descripción <textarea name="texto" rows="3" required maxlength="1000"></textarea></label>
-        <div class="formulario en-linea">
-          <label>Usos <input name="usos" type="number" min="0" max="20" placeholder="Sin límite"></label>
-          <label>Se recupera con
-            <select name="recarga"><option value="">—</option><option value="corto">Descanso corto</option><option value="largo">Descanso largo</option></select></label>
-        </div>
-        <button class="btn btn-primario" type="submit">Añadir rasgo</button>
-      </form>
-    </section>
+      <section class="tarjeta">
+        <h2>Forzar valores</h2>
+        <p class="nota">Como DM puedes fijar cualquier valor; reemplaza la versión del jugador y queda en el historial. Deja vacío para usar el valor calculado por las reglas.</p>
+        <form id="form-forzar" class="formulario">
+          <div class="formulario en-linea">
+            <label>Nivel <input name="nivel" type="number" min="1" max="20" value="${h.sheet.identidad.nivel}"></label>
+            <label>PG máximos <input name="pgMax" type="number" min="1" placeholder="${r.pgCalculado}" value="${aj.pgMax ?? ""}"></label>
+            <label>CA <input name="ca" type="number" min="1" placeholder="${r.caCalculada}" value="${aj.ca ?? ""}"></label>
+          </div>
+          <div class="formulario en-linea seis">
+            ${CARS.map(k => `<label>${k.toUpperCase()} <input name="car_${k}" type="number" min="1" max="30" value="${h.sheet.caracteristicas[k]}"></label>`).join("")}
+          </div>
+          <label>Motivo (lo verá el jugador) <input name="motivo" maxlength="200"></label>
+          <button class="btn btn-primario" type="submit">Guardar cambios</button>
+        </form>
+      </section>
+    </div>
     <div class="con-barra"></div>
     ${htmlBarra(pestanasDM(cid, sinLeer(avisos).length, pendientes.length), pendiente ? "jugadores" : "grupo")}`;
   vigilarAvisos(vista, cid, true);
   vigilarConvoy(vista, cid, true);
   const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, async (hoja, _antes, motivo) => { await guardarDM(hoja, "edit", motivo); return guardada; }, toast, { modo: "dm", reglas: c.reglas || { carga: "libre" } });
   activarQuien(vista, cid, h, c, activas);
+  // Hoja | Gestión del DM: the DM's whole-sheet tools live apart, so they don't follow every tab of the sheet
+  activarSegmentos(vista, `dm:${sid}`, location.hash.endsWith("#quien") ? "gestion" : null);
   if (location.hash.endsWith("#quien")) vista.querySelector("#quien")?.scrollIntoView();
 
   const solicitudId = `pj_${sid}`;
@@ -724,6 +718,8 @@ export async function vistaHojaDM(vista, cid, sid) {
       historial = await historialHoja(cid, sid);
       const sec = vista.querySelector("#historial");
       if (sec) { sec.innerHTML = htmlHistorial(); activarHistorial(); }
+      const insignia = vista.querySelector("#alertas-gestion");
+      if (insignia) insignia.innerHTML = alertasGestion();
     } catch (e) { console.warn(e); }
   }, (x) => x && { sheet: x.sheet, status: x.status, j: x.jugadorUid || null, d: x.disponibilidad || null, o: x.ownerUid });
 
@@ -742,23 +738,6 @@ export async function vistaHojaDM(vista, cid, sid) {
     conCarga(formF.querySelector("button"), async () => {
       await guardarDM(hoja, "force", d.get("motivo").trim());
       toast("Cambios guardados");
-      estado.render();
-    });
-  };
-
-  const form = vista.querySelector("#form-rasgo");
-  form.onsubmit = (ev) => {
-    ev.preventDefault();
-    const d = new FormData(form);
-    const hoja = structuredClone(guardada);
-    hoja.rasgosPropios = hoja.rasgosPropios || [];
-    hoja.rasgosPropios.push({
-      nombre: d.get("nombre").trim(), texto: d.get("texto").trim(), fuente: "Rasgo del DM",
-      usos: d.get("usos") ? Number(d.get("usos")) : null, recarga: d.get("recarga") || null
-    });
-    conCarga(form.querySelector("button"), async () => {
-      await guardarDM(hoja, "edit");
-      toast("Rasgo añadido");
       estado.render();
     });
   };
@@ -789,7 +768,9 @@ export async function vistaPersonajeDM(vista, id) {
     <a href="#/dm" class="migas">← Mis campañas y personajes</a>
     <header class="cabecera-campana"><span class="etiqueta etiqueta-pnj">Personaje del DM</span>
       <span class="sub">Tu original: edítalo con libertad. En cada campaña juega una copia como PNJ.</span></header>
-    <div id="hoja"></div>
+    ${htmlSegmentos([["hoja", "Hoja"], ["opciones", "Campañas y opciones"]])}
+    <div data-segmento="hoja"><div id="hoja"></div></div>
+    <div data-segmento="opciones">
     <section class="tarjeta">
       <h2>Campañas</h2>
       ${(p.campaigns || []).length ? `<ul class="lista">${p.campaigns.map(c => `
@@ -805,7 +786,9 @@ export async function vistaPersonajeDM(vista, id) {
       <button id="copiar" class="btn">Copiar personaje</button>
       <button id="exportar" class="btn">Exportar JSON</button>
       <button id="eliminar" class="btn btn-peligro">Eliminar</button>
+    </div>
     </div>`;
+  activarSegmentos(vista, `pdm:${p.id}`);
   montarHojaJugable(vista.querySelector("#hoja"), srd, p.sheet, (hoja) => guardarPersonaje(p.id, hoja), toast);
   vista.querySelector("#exportar").onclick = (ev) => conCarga(ev.currentTarget, async () => {
     const fresco = await leerPersonaje(p.id); // the sheet as saved now, with the latest changes

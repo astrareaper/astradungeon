@@ -2,7 +2,7 @@
 // group chips, subfilters and order, pick several things with quantities (− n +), add custom ones, then review and
 // confirm. The same panel serves rewards, adding objects to a sheet, trade offers, the convoy and encounter monsters;
 // each caller gives the cards, the filtering and what "confirm" does.
-import { esc, toast, conCarga } from "../ui.js?v=202612060441";
+import { esc, toast, conCarga } from "../ui.js?v=202612091703";
 
 const POR_PAGINA = 40;
 
@@ -13,7 +13,7 @@ const POR_PAGINA = 40;
 //  unidad ["objeto", "objetos"], uno (single pick: "Elegir" goes straight to the review),
 //  cabecera {html(), activar(caja, redibujar)} (e.g. "Para:" picker that changes the cards),
 //  propio {html, leer(form) → el | "error"} (custom entries), revisar {html(cesta), boton, activar?(caja)},
-//  alConfirmar(cesta [{el, cantidad}], datos FormData, form) → Promise (closes unless it returns false), alAbrir(caja), inicial [{el, cantidad}].
+//  alConfirmar(cesta [{el, cantidad}], datos FormData, form) → Promise (closes; a returned text is shown as the error and keeps it open), alAbrir(caja), inicial [{el, cantidad}].
 export function abrirCatalogo(cfg) {
   const unidad = cfg.unidad || ["objeto", "objetos"];
   const cesta = new Map((cfg.inicial || []).map(x => [x.el.clave, { ...x }]));
@@ -56,21 +56,28 @@ export function abrirCatalogo(cfg) {
   const valorTotal = () => cfg.valor ? Math.round([...cesta.values()].reduce((t, x) => t + (cfg.valor(x.el) || 0) * x.cantidad, 0) * 100) / 100 : null;
   const texto = (n) => `${n} ${n === 1 ? unidad[0] : unidad[1]}`;
 
+  // − n + on every card from the start: going above 0 puts it in the basket, back to 0 takes it out. No typing:
+  // nobody needs 299 short swords, and the counter is easier on a phone.
   const lado = (el) => {
     const x = cesta.get(el.clave);
     const m = max(el);
+    const n = x?.cantidad || 0;
     const hay = cfg.mostrarHay !== false && m < 99;
     if (cfg.uno) return `<button type="button" class="btn btn-chico btn-primario" data-elegir="${esc(el.clave)}">Elegir</button>`;
-    if (!x) return `<button type="button" class="btn btn-chico" data-sumar="${esc(el.clave)}" ${m < 1 ? "disabled" : ""}>Añadir</button>${hay ? `<small class="hay">Hay ${m}</small>` : ""}`;
-    return `<span class="contador" role="group" aria-label="Cantidad">
-      <button type="button" class="btn-mini" data-restar="${esc(el.clave)}" aria-label="Uno menos">−</button>
-      <input type="number" min="0" max="${m}" value="${x.cantidad}" data-poner="${esc(el.clave)}" inputmode="numeric" aria-label="Cantidad">
-      <button type="button" class="btn-mini" data-sumar="${esc(el.clave)}" ${x.cantidad >= m ? "disabled" : ""} aria-label="Uno más">+</button></span>${hay ? `<small class="hay">de ${m}</small>` : ""}`;
+    return `<span class="contador ${n ? "con-cantidad" : ""}" role="group" aria-label="Cantidad de ${esc(el.nombre || "")}">
+      <button type="button" class="btn-mini" data-restar="${esc(el.clave)}" ${n ? "" : "disabled"} aria-label="Uno menos">−</button>
+      <span class="cuenta" aria-live="polite">${n}</span>
+      <button type="button" class="btn-mini" data-sumar="${esc(el.clave)}" ${n >= m ? "disabled" : ""} aria-label="Uno más">+</button></span>${hay ? `<small class="hay">de ${m}</small>` : ""}`;
   };
   const poner = (el, n) => {
+    const antes = cesta.get(el.clave)?.cantidad || 0;
     n = Math.max(0, Math.min(max(el), Math.floor(Number(n) || 0)));
     if (!n) cesta.delete(el.clave); else cesta.set(el.clave, { el, cantidad: n });
+    if (n !== antes) avisar(n ? `${el.nombre || el.clave} · ${n} en la cesta` : `${el.nombre || el.clave} salió de la cesta`);
   };
+  // a short message in the basket bar (and a pulse) instead of stacking toasts
+  let avisoPendiente = "";
+  const avisar = (texto) => { avisoPendiente = texto; };
   const todos = () => [...extras, ...cfg.elementos];
   const porClave = (k) => todos().find(e => e.clave === k) || cesta.get(k)?.el;
 
@@ -87,7 +94,7 @@ export function abrirCatalogo(cfg) {
           ${opciones.map(([v, t]) => `<option value="${esc(v)}" ${filtro.sub[id] === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`).join("")}
         ${cfg.ordenes?.length ? `<label>Orden <select data-cat="orden">${cfg.ordenes.map(([v, t]) => `<option value="${esc(v)}" ${filtro.orden === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>` : ""}
       </div>` : ""}
-      ${cfg.propio ? `<details class="catalogo-propio"><summary>+ Añadir uno propio</summary><form class="formulario" data-cat="propio">${cfg.propio.html}
+      ${cfg.propio ? `<details class="catalogo-propio"><summary>${esc(cfg.propio.titulo || "+ Crear objeto propio")}</summary><form class="formulario" data-cat="propio">${cfg.propio.html}
         <button class="btn btn-chico btn-primario" type="submit">Añadir a la cesta</button></form></details>` : ""}`;
   }
 
@@ -107,6 +114,7 @@ export function abrirCatalogo(cfg) {
         <div class="acciones">${lado(x.el)}<button type="button" class="btn btn-chico btn-peligro" data-quitar="${esc(x.el.clave)}" aria-label="Quitar">Quitar</button></div></li>`).join("")}</ul>`
         : cfg.vacioPermitido ? "" : `<p class="nota">La cesta está vacía.</p>`}
       ${cfg.revisar?.html ? cfg.revisar.html(items) : ""}
+      <p class="catalogo-error" role="alert" hidden></p>
       <div class="acciones"><button type="button" class="btn" data-cat="seguir">Seguir eligiendo</button>
         <button type="submit" class="btn btn-primario">${esc(cfg.revisar?.boton || "Confirmar")}</button></div>
     </form>`;
@@ -116,7 +124,10 @@ export function abrirCatalogo(cfg) {
     if (viendo === "revisar") { pie.hidden = true; return ""; }
     pie.hidden = !!cfg.uno && !cesta.size;
     const v = valorTotal();
-    return `<span class="cesta-resumen"><strong>${cesta.size ? texto(total()) : `Ningún ${unidad[0]}`}</strong>${v ? ` · ${String(v).replace(".", ",")} PO` : ""}</span>
+    const aviso = avisoPendiente;
+    avisoPendiente = "";
+    return `<span class="cesta-resumen"><strong>${cesta.size ? texto(total()) : `Ningún ${unidad[0]}`}</strong>${v ? ` · ${String(v).replace(".", ",")} PO` : ""}
+        ${aviso ? `<small class="cesta-aviso" role="status">${esc(aviso)}</small>` : ""}</span>
       <button type="button" class="btn btn-primario" data-cat="revisar" ${cesta.size || cfg.vacioPermitido ? "" : "disabled"}>${esc(cfg.revisar?.ir || "Revisar y enviar")}</button>`;
   }
 
@@ -124,7 +135,9 @@ export function abrirCatalogo(cfg) {
   function dibujarLista() {
     const caja = cuerpo.querySelector(".catalogo-resultados");
     if (caja) { caja.innerHTML = htmlLista(); activarLista(caja); }
+    const latido = !!avisoPendiente;
     pie.innerHTML = htmlPie();
+    if (latido) { pie.classList.remove("latido"); void pie.offsetWidth; pie.classList.add("latido"); }
     activarPie();
   }
   function dibujar() {
@@ -156,6 +169,7 @@ export function abrirCatalogo(cfg) {
     if (orden) orden.onchange = () => { filtro.orden = orden.value; dibujarLista(); };
     cfg.cabecera?.activar?.(cuerpo.querySelector(".catalogo-para"), dibujarLista);
     const formPropio = cuerpo.querySelector('[data-cat="propio"]');
+    if (formPropio) cfg.propio.activar?.(formPropio);
     if (formPropio) formPropio.onsubmit = (ev) => {
       ev.preventDefault();
       const el = cfg.propio.leer(formPropio);
@@ -164,7 +178,7 @@ export function abrirCatalogo(cfg) {
       cesta.set(el.clave, { el, cantidad: el.cantidadInicial || 1 });
       formPropio.reset();
       formPropio.closest("details").open = false;
-      toast(`${el.nombre} está en la cesta`);
+      avisar(`${el.nombre} · ${el.cantidadInicial || 1} en la cesta`);
       dibujarLista();
     };
   }
@@ -173,7 +187,6 @@ export function abrirCatalogo(cfg) {
   function activarSeleccion(caja, redibujar) {
     caja.querySelectorAll("[data-sumar]").forEach(b => { b.onclick = () => { const el = porClave(b.dataset.sumar); poner(el, (cesta.get(el.clave)?.cantidad || 0) + 1); redibujar(); }; });
     caja.querySelectorAll("[data-restar]").forEach(b => { b.onclick = () => { const el = porClave(b.dataset.restar); poner(el, (cesta.get(el.clave)?.cantidad || 0) - 1); redibujar(); }; });
-    caja.querySelectorAll("[data-poner]").forEach(i => { i.onchange = () => { poner(porClave(i.dataset.poner), i.value); redibujar(); }; });
     caja.querySelectorAll("[data-quitar]").forEach(b => { b.onclick = () => { cesta.delete(b.dataset.quitar); redibujar(); }; });
     caja.querySelectorAll("[data-elegir]").forEach(b => { b.onclick = () => { cesta.clear(); poner(porClave(b.dataset.elegir), 1); viendo = "revisar"; dibujar(); }; });
   }
@@ -199,12 +212,17 @@ export function abrirCatalogo(cfg) {
     cfg.revisar?.activar?.(form);
     form.onsubmit = async (ev) => {
       ev.preventDefault();
-      if (!cesta.size && !cfg.vacioPermitido) return toast("La cesta está vacía", "error");
-      const ok = await conCarga(form.querySelector("button[type=submit]"), async () => {
-        // alConfirmar returns false when it refused (it shows its own message): the catalog stays open
-        return (await cfg.alConfirmar([...cesta.values()], new FormData(form), form)) !== false;
+      const error = form.querySelector(".catalogo-error");
+      const mostrar = (texto) => { error.textContent = texto; error.hidden = false; error.scrollIntoView({ block: "nearest" }); };
+      error.hidden = true;
+      if (!cesta.size && !cfg.vacioPermitido) return mostrar("La cesta está vacía.");
+      // alConfirmar returns a text when it refuses (shown here, by the button) or false (stay open, no text)
+      const r = await conCarga(form.querySelector("button[type=submit]"), async () => {
+        const x = await cfg.alConfirmar([...cesta.values()], new FormData(form), form);
+        return x === undefined || x === true ? "ok" : x;
       });
-      if (ok) cerrar();
+      if (r === "ok") cerrar();
+      else if (typeof r === "string") mostrar(r);
     };
   }
 

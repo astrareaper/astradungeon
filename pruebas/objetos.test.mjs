@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { indexar } from "../js/srd.js";
 import { construirAutomatico, calcular } from "../js/reglas.js";
+import { construirDef } from "../js/objetosPropios.js";
 import { fichaObjeto, lineaDe, filtrarObjetos, todosLosObjetos, textoPropiedad, textoMaestria, PROPIEDADES, RESUMEN_OBJETO, grupoDe } from "../js/objetos.js";
 
 const leer = (n) => JSON.parse(readFileSync(new URL(`../datos/srd/${n}.json`, import.meta.url)));
@@ -72,6 +73,43 @@ igual(caros[0].id, "placas", "most expensive armour first");
 igual(grupoDe(srd, "m_bag_of_holding"), "magicos", "magic group");
 // custom objects in a list (convoy) are kept by "Todo" and the text search
 igual(filtrarObjetos(srd, [{ id: "propio_1", nombre: "Llave de hueso" }, { id: "daga" }], { texto: "hueso" }).map(o => o.id), ["propio_1"], "search custom objects");
+
+// ---------- custom objects with rules (js/objetosPropios.js) ----------
+const pj = construirAutomatico(srd, { clase: "guerrero", especie: "humano", trasfondo: srd.listaTrasfondos[0].id });
+pj.inventario.objetos = [];
+// a +1 martial weapon, versatile, made by hand
+const espada = construirDef({ tipo: "arma", nombre: "Espada de la marea", categoriaArma: "marcial", alcanceArma: "cuerpo a cuerpo", dano: "1d8", tipoDano: "cortante",
+  propiedades: ["versátil"], danoVersatil: "1d10", rareza: "poco común", bono: "1", peso: "3", maestria: "Sap" });
+si(espada.def && !espada.errores.length, `custom weapon: ${espada.errores}`);
+igual(espada.def.tipo, "magico", "a +1 weapon is magic");
+pj.inventario.objetos.push({ id: "propio_espada", nombre: "Espada de la marea", cantidad: 1, def: espada.def });
+const rSin = calcular(srd, { ...pj, inventario: { oro: 0, objetos: [{ id: "espada_larga", cantidad: 1 }] } });
+const rCon = calcular(srd, pj);
+const aSin = rSin.ataques.find(a => a.indice === 0), aCon = rCon.ataques.find(a => a.indice === 0);
+si(aCon && aSin && aCon.bono === aSin.bono + 1, `custom +1 weapon: attack ${aCon?.bono} vs longsword ${aSin?.bono}`);
+si(aCon?.versatil && aCon.danoDos.startsWith("1d10"), "custom weapon versatile damage");
+const fEsp = fichaObjeto(srd, pj.inventario.objetos[0], { hoja: pj, indice: 0 });
+si(fEsp.tipo.endsWith("· propio") && fEsp.linea[0] === "1d8 cortante" && fEsp.chips.some(c => c.t === "+1 ataque y daño"), `custom weapon card: ${fEsp.tipo} ${fEsp.linea} ${fEsp.chips.map(c => c.t)}`);
+// heavy armour with fixed AC 17, wearing it gives AC 17 (+ fighting style if any)
+const arm = construirDef({ tipo: "armadura", nombre: "Coraza de hueso", categoriaArmadura: "pesada", caBase: "17", fuerzaMinima: "13", desventajaSigilo: "on", peso: "50" });
+si(arm.def?.tipo === "armadura" && arm.def.maxDes === 0, "custom heavy armour");
+const pjA = structuredClone(pj); pjA.inventario.objetos = [{ id: "propio_coraza", cantidad: 1, equipado: true, ranura: "cuerpo", def: arm.def }];
+const caA = calcular(srd, pjA).ca;
+si(caA === 17 || caA === 18, `custom armour AC: ${caA}`);
+// accessory: ring +1 AC and saves with attunement; works only attuned
+const anillo = construirDef({ tipo: "accesorio", nombre: "Anillo del faro", ranura: "anillo", rareza: "rara", sintonizacion: "on",
+  efectos: [{ tipo: "ca", valor: "1" }, { tipo: "salvaciones", valor: "1" }] });
+si(anillo.def?.ranura === "anillo" && anillo.def.efectos.length === 2 && anillo.def.precio === 4000, "custom ring def + suggested price");
+const pjR = structuredClone(pj); pjR.inventario.objetos = [{ id: "propio_anillo", cantidad: 1, equipado: true, ranura: "anillo1", def: anillo.def }];
+const caSin = calcular(srd, pjR).ca;
+pjR.inventario.objetos[0].sintonizado = true;
+si(calcular(srd, pjR).ca === caSin + 1, "custom ring adds AC only when attuned");
+// checks: errors stop, warnings don't
+si(construirDef({ tipo: "arma", nombre: "X", dano: "1d6", tipoDano: "cortante", propiedades: ["arrojadiza"], rangoNormal: "60", rangoMax: "20" }).errores.length, "range max < normal is an error");
+si(construirDef({ tipo: "arma", nombre: "X", dano: "1d6", tipoDano: "cortante", propiedades: ["ligera", "a dos manos"] }).avisos.length, "light + two-handed warns");
+si(construirDef({ tipo: "arma", nombre: "X", dano: "1d6", tipoDano: "cortante", bono: "3", rareza: "poco común" }).avisos.some(a => a.includes("muy rara")), "bonus/rarity mismatch warns");
+si(construirDef({ tipo: "equipo", nombre: "" }).errores.length, "no name is an error");
+igual(construirDef({ tipo: "consumible", nombre: "Tónico", rareza: "común" }).def.precio, 50, "magic consumable: half price");
 
 console.log(errores ? `\n${errores} errores` : "objetos: todo bien");
 process.exit(errores ? 1 : 0);

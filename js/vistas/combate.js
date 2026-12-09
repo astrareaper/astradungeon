@@ -2,19 +2,26 @@
 // (monster HP, conditions) and everyone sees it at once. DM: list of encounters, prepare (party, bestiary monsters, quick
 // creatures), initiative, run (optional turn tracker, HP, conditions) and finish (XP, reward). Players: the public order.
 // Updates redraw only the encounter panel, never the whole page.
-import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612060441";
-import { db, doc, collection, query, where } from "../firebase.js?v=202612060441";
-import { escuchar } from "../vivo.js?v=202612060441";
-import { cargarMonstruos } from "../srd.js?v=202612060441";
-import { calcular } from "../reglas.js?v=202612060441";
-import { CONDICIONES, VIDA, estadoVida, ordenar, moverTurno, tirarD20, nuevoId, pxTotal,
-  encuentros, leerEncuentro, guardarEncuentro, crearEncuentro, borrarEncuentro } from "../combate.js?v=202612060441";
-import { htmlFichaMonstruo, VD_NUM } from "./bestiario.js?v=202612060441";
-import { abrirCatalogo } from "./catalogo.js?v=202612060441";
+import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612091703";
+import { db, doc, collection, query, where } from "../firebase.js?v=202612091703";
+import { escuchar } from "../vivo.js?v=202612091703";
+import { cargarMonstruos } from "../srd.js?v=202612091703";
+import { calcular } from "../reglas.js?v=202612091703";
+import { CONDICIONES, VIDA, estadoVida, ordenar, moverTurno, tirarD20, nuevoId, pxTotal, escalaIniciativa, moverEnTabla, moverEnLinea,
+  iniciales, siguienteColor, encuentros, leerEncuentro, guardarEncuentro, crearEncuentro, borrarEncuentro } from "../combate.js?v=202612091703";
+import { htmlFichaMonstruo, VD_NUM } from "./bestiario.js?v=202612091703";
+import { abrirCatalogo } from "./catalogo.js?v=202612091703";
+import { svgClase } from "./iconosClase.js?v=202612091703";
 
 const ESTADOS = { preparando: "Preparando", en_curso: "En curso", terminado: "Terminado" };
 const signo = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
 const chipVida = (v) => v ? `<span class="vida vida-${v}">${VIDA[v]}</span>` : "";
+// Token: players get their class icon in their accent colour (the same colour as their name in the table); monsters
+// their initials (Lobo 1 → L1).
+const token = (p) => p.tipo === "monstruo"
+  ? `<span class="token token-monstruo" title="${esc(p.nombre)}">${esc(p.iniciales || iniciales(p.nombre))}</span>`
+  : `<span class="token token-pj color-pj-${p.color ?? 0}" title="${esc(p.nombre)}">${svgClase(p.clase)}</span>`;
+const nombreColor = (p) => p.tipo === "monstruo" ? "" : `nombre-pj color-pj-${p.color ?? 0}`;
 const chipsCondicion = (lista) => (lista || []).map(c => `<span class="chip-condicion">${esc(c)}</span>`).join("");
 
 // ======================= DM =======================
@@ -59,6 +66,7 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
   }
   const activas = hojas.filter(h => h.status === "activo");
   let abiertas = new Set(); // stat blocks open
+  let editandoIni = null; // participant whose fixed initiative is being corrected by hand
   const conEstados = new Set(); // condition pickers open
   let guardando = Promise.resolve();
   const guardar = () => { guardando = guardando.then(() => guardarEncuentro(cid, e)).catch(err => toast(mensajeError(err), "error")); return guardando; };
@@ -94,9 +102,13 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
     const m = p.monstruoId ? b.porId[p.monstruoId] : null;
     return `<li class="participante ${actual ? "actual" : ""} ${derrotado ? "derrotado" : ""}" data-id="${esc(p.id)}">
       <div class="participante-cabeza">
-        <label class="ini-campo"><span class="sr-only">Iniciativa de ${esc(p.nombre)}</span>
-          <input type="number" inputmode="numeric" data-ini="${esc(p.id)}" value="${p.iniciativa ?? ""}" placeholder="—"></label>
-        <div class="participante-nombre"><strong>${actual ? "▶ " : ""}${esc(p.nombre)}</strong>
+        ${e.estado !== "terminado" ? `<button type="button" class="asa" data-asa="${esc(p.id)}" aria-label="Mover a ${esc(p.nombre)} en el orden" title="Arrastra para cambiar el orden">≡</button>` : ""}
+        ${token(p)}
+        ${p.iniciativa == null || editandoIni === p.id
+          ? `<label class="ini-campo"><span class="sr-only">Iniciativa de ${esc(p.nombre)}</span>
+              <input type="number" inputmode="numeric" data-ini="${esc(p.id)}" value="${p.iniciativa ?? ""}" placeholder="—"></label>`
+          : `<button type="button" class="ini-numero" data-editar-ini="${esc(p.id)}" aria-label="Iniciativa ${p.iniciativa} de ${esc(p.nombre)}. Tocar para corregir">${p.iniciativa}</button>`}
+        <div class="participante-nombre"><strong class="${nombreColor(p)}">${actual ? "▶ " : ""}${esc(p.nombre)}</strong>
           <small>${p.tipo === "monstruo" ? `${esc(m?.tipo || "Criatura")}${m ? ` · VD ${esc(m.vd)}` : ""} · ini ${signo(p.bonoIni || 0)}` : p.tipo === "pnj" ? "PNJ" : "Personaje"}</small></div>
         <div class="participante-botones">
           ${m ? `<button class="btn btn-chico" data-ficha="${esc(p.id)}" aria-expanded="${abiertas.has(p.id)}">Ficha</button>` : ""}
@@ -108,6 +120,39 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
         <button class="chip-condicion mas-estados" data-estados="${esc(p.id)}" aria-expanded="${conEstados.has(p.id)}">${conEstados.has(p.id) ? "Listo" : "+ Estado"}</button></div>
       ${m && abiertas.has(p.id) ? htmlFichaMonstruo(m) : ""}
     </li>`;
+  };
+
+  // Timeline: from the highest value (left, acts first) down to 0; one mark per point, a number every 5. Tokens with the
+  // same initiative stack in the order of the table. Drag a token sideways to give it another initiative.
+  const htmlLinea = (orden) => {
+    const con = orden.filter(p => p.iniciativa != null);
+    if (!con.length) return "";
+    const escala = escalaIniciativa(e.participantes);
+    const pilas = {};
+    const niveles = con.map(p => { const v = Math.max(0, Math.min(escala, p.iniciativa)); return (pilas[v] = (pilas[v] ?? -1) + 1); });
+    const alto = Math.max(...Object.values(pilas)) + 1;
+    // in a stack the first of the tie sits on top, so it reads top-down like the table
+    const fichas = con.map((p, i) => {
+      const v = Math.max(0, Math.min(escala, p.iniciativa));
+      const nivel = pilas[v] - niveles[i];
+      return `<span class="linea-ficha ${e.turnoId === p.id ? "actual" : ""}" data-linea="${esc(p.id)}" data-x="${(escala - v) / escala}" data-nivel="${nivel}"
+        role="slider" aria-label="${esc(p.nombre)}" aria-valuemin="0" aria-valuemax="${escala}" aria-valuenow="${p.iniciativa}" tabindex="0">${token(p)}</span>`;
+    });
+    return `<div class="linea-ini" data-escala="${escala}" data-alto="${alto}" aria-label="Línea de iniciativa">
+      <div class="linea-fichas">${fichas.join("")}</div>
+      <div class="linea-pista">${Array.from({ length: escala + 1 }, (_, i) => {
+        const v = escala - i;
+        return `<span class="marca ${v % 5 === 0 ? "grande" : ""}" data-x="${i / escala}">${v % 5 === 0 ? `<small>${v}</small>` : ""}</span>`;
+      }).join("")}</div>
+      <p class="nota linea-ayuda">Arrastra una ficha a los lados para cambiar su iniciativa; en la tabla, arrastra ≡ para cambiar el orden.</p>
+    </div>`;
+  };
+  // positions come from data attributes (no inline styles in the markup)
+  const colocarLinea = () => {
+    const linea = caja.querySelector(".linea-ini");
+    if (!linea) return;
+    linea.style.setProperty("--alto", linea.dataset.alto);
+    linea.querySelectorAll("[data-x]").forEach(x => { x.style.setProperty("--x", x.dataset.x); if (x.dataset.nivel) x.style.setProperty("--nivel", x.dataset.nivel); });
   };
 
   const dibujar = () => {
@@ -144,6 +189,7 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
           ${e.estado === "preparando" ? `<button class="btn btn-primario" id="empezar" ${e.participantes.length ? "" : "disabled"}>Empezar combate</button>` : ""}
           ${e.estado === "en_curso" ? `<button class="btn" id="turno-anterior">◀ Anterior</button><button class="btn" id="turno-siguiente">Siguiente ▶</button>` : ""}
         </div>
+        ${htmlLinea(orden)}
         ${orden.length ? `<ol class="lista-participantes">${orden.map(filaParticipante).join("")}</ol>` : `<p class="nota">Añade al grupo y a los monstruos.</p>`}
         ${e.estado === "terminado" ? `<div class="resumen-combate"><h3>Resultado</h3>
             <p>Derrotados: ${e.participantes.filter(p => p.tipo === "monstruo" && p.pg <= 0).map(p => esc(p.nombre)).join(", ") || "ninguno"}.</p>
@@ -155,8 +201,10 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
           <button class="btn btn-peligro" id="borrar-encuentro">Borrar encuentro</button>
         </div>
         ${pxTodos && e.estado !== "terminado" ? `<p class="nota">Monstruos: ${pxTodos.toLocaleString("es-MX")} PX en total.</p>` : ""}
-        <p class="nota">Las acciones se juegan en la mesa; aquí solo anotas el resultado y todos lo ven al instante. Los jugadores ven el orden, los nombres, el estado de cada monstruo (Sano, Tocado, Debilitado, Moribundo, Derrotado) y las condiciones; los números son solo tuyos. "Siguiente" es opcional: marca de quién es el turno y lleva la cuenta de las rondas.</p>
+        <p class="nota">La iniciativa queda fija al tirarla o escribirla; para cambiarla arrastra la ficha en la línea, mueve ≡ en la tabla o toca el número. Las acciones se juegan en la mesa; aquí solo anotas el resultado y todos lo ven al instante. Los jugadores ven el orden, los nombres, el estado de cada monstruo (Sano, Tocado, Debilitado, Moribundo, Derrotado) y las condiciones; los números son solo tuyos. "Siguiente" es opcional: marca de quién es el turno y lleva la cuenta de las rondas.</p>
       </section>`;
+    colocarLinea();
+    if (editandoIni) caja.querySelector(`[data-ini="${editandoIni}"]`)?.focus();
   };
 
   const cambiar = (fn, { redibujar = true } = {}) => { fn(); if (redibujar) dibujar(); guardar(); };
@@ -171,7 +219,8 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
         const enGrupo = new Set(e.participantes.map(p => p.sheetId));
         for (const h of activas.filter(x => !enGrupo.has(x.id))) {
           const v = pgHoja(h);
-          e.participantes.push({ id: nuevoId(), tipo: h.mode === "pnj" ? "pnj" : "pj", sheetId: h.id, nombre: h.name, bonoIni: v?.ini || 0, iniciativa: null, condiciones: [] });
+          e.participantes.push({ id: nuevoId(), tipo: h.mode === "pnj" ? "pnj" : "pj", sheetId: h.id, nombre: h.name, bonoIni: v?.ini || 0, iniciativa: null, condiciones: [],
+            clase: h.sheet?.identidad?.clase || null, color: siguienteColor(e.participantes) });
         }
       });
     }
@@ -193,6 +242,7 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
         p.condiciones = (p.condiciones || []).includes(c) ? p.condiciones.filter(x => x !== c) : [...(p.condiciones || []), c];
       });
     }
+    if (d.editarIni) { editandoIni = d.editarIni; return dibujar(); }
     if (d.estados) { conEstados.has(d.estados) ? conEstados.delete(d.estados) : conEstados.add(d.estados); return dibujar(); }
     if (d.ficha) { abiertas.has(d.ficha) ? abiertas.delete(d.ficha) : abiertas.add(d.ficha); return dibujar(); }
     if (d.quitar) {
@@ -210,7 +260,7 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
         for (const p of e.participantes.filter(x => x.tipo === "monstruo")) {
           const k = p.monstruoId || p.base || p.id;
           tiradas[k] ??= tirarD20();
-          p.iniciativa = tiradas[k] + (p.bonoIni || 0);
+          if (p.iniciativa == null) moverEnLinea(e.participantes, p.id, tiradas[k] + (p.bonoIni || 0));
         }
       });
     }
@@ -236,7 +286,8 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
     const id = ev.target.dataset?.ini;
     if (!id) return;
     const v = ev.target.value === "" ? null : Math.round(Number(ev.target.value));
-    cambiar(() => { participante(id).iniciativa = v; });
+    editandoIni = null;
+    cambiar(() => { if (v == null) participante(id).iniciativa = null; else moverEnLinea(e.participantes, id, v); });
   });
   caja.addEventListener("submit", (ev) => {
     if (ev.target.id !== "form-rapida") return;
@@ -251,7 +302,83 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
       }
     });
   });
+  activarArrastre();
   dibujar();
+
+  // ---- dragging: ≡ in the table (vertical) and tokens on the timeline (sideways) ----
+  function activarArrastre() {
+    caja.addEventListener("pointerdown", (ev) => {
+      const asa = ev.target.closest("[data-asa]");
+      const ficha = ev.target.closest("[data-linea]");
+      if (asa) arrastrarFila(ev, asa.dataset.asa);
+      else if (ficha) arrastrarFicha(ev, ficha);
+    });
+    // keyboard on the timeline: arrows move one point
+    caja.addEventListener("keydown", (ev) => {
+      const ficha = ev.target.closest?.("[data-linea]");
+      if (!ficha || !["ArrowLeft", "ArrowRight"].includes(ev.key)) return;
+      ev.preventDefault();
+      const p = participante(ficha.dataset.linea);
+      cambiar(() => moverEnLinea(e.participantes, p.id, (p.iniciativa ?? 0) + (ev.key === "ArrowLeft" ? 1 : -1)));
+      caja.querySelector(`[data-linea="${p.id}"]`)?.focus();
+    });
+  }
+  function arrastrarFila(ev, id) {
+    const lista = caja.querySelector(".lista-participantes");
+    const fila = lista?.querySelector(`li[data-id="${id}"]`);
+    if (!fila) return;
+    ev.preventDefault();
+    const y0 = ev.clientY;
+    const otras = [...lista.children].filter(x => x !== fila);
+    let destino = null;
+    fila.classList.add("arrastrando");
+    fila.setPointerCapture?.(ev.pointerId);
+    const mover = (m) => {
+      const dy = m.clientY - y0;
+      fila.style.setProperty("--dy", `${dy}px`);
+      destino = otras.filter(x => { const r = x.getBoundingClientRect(); return r.top + r.height / 2 < m.clientY; }).length;
+      otras.forEach((x, i) => { x.classList.toggle("hueco-antes", i === destino); x.classList.toggle("hueco-despues", destino === otras.length && i === otras.length - 1); });
+    };
+    const soltar = () => {
+      fila.removeEventListener("pointermove", mover);
+      fila.classList.remove("arrastrando");
+      otras.forEach(x => x.classList.remove("hueco-antes", "hueco-despues"));
+      if (destino == null) return dibujar();
+      cambiar(() => moverEnTabla(e.participantes, id, destino));
+    };
+    fila.addEventListener("pointermove", mover);
+    fila.addEventListener("pointerup", soltar, { once: true });
+    fila.addEventListener("pointercancel", () => { fila.removeEventListener("pointermove", mover); dibujar(); }, { once: true });
+  }
+  function arrastrarFicha(ev, ficha) {
+    const linea = caja.querySelector(".linea-ini");
+    const pista = linea.querySelector(".linea-pista");
+    const escala = Number(linea.dataset.escala);
+    const p = participante(ficha.dataset.linea);
+    const x0 = ev.clientX;
+    let valor = p.iniciativa, movido = false;
+    ficha.setPointerCapture?.(ev.pointerId);
+    ficha.classList.add("arrastrando");
+    const mover = (m) => {
+      if (!movido && Math.abs(m.clientX - x0) < 4) return;
+      movido = true;
+      const r = pista.getBoundingClientRect();
+      const t = Math.max(0, Math.min(1, (m.clientX - r.left) / r.width));
+      valor = Math.round(escala * (1 - t));
+      ficha.style.setProperty("--x", (escala - valor) / escala);
+      ficha.dataset.valor = valor;
+      caja.querySelector(`.lista-participantes li[data-id="${p.id}"]`)?.classList.add("resaltada");
+    };
+    const soltar = () => {
+      ficha.removeEventListener("pointermove", mover);
+      ficha.classList.remove("arrastrando");
+      if (!movido || valor === p.iniciativa) return dibujar();
+      cambiar(() => moverEnLinea(e.participantes, p.id, valor));
+    };
+    ficha.addEventListener("pointermove", mover);
+    ficha.addEventListener("pointerup", soltar, { once: true });
+    ficha.addEventListener("pointercancel", () => { ficha.removeEventListener("pointermove", mover); dibujar(); }, { once: true });
+  }
 }
 
 // ======================= Players =======================
@@ -267,7 +394,7 @@ function htmlOrdenPublico(e, mias) {
   return `<h2>${esc(e.nombre)}</h2>
     <p class="nota">Ronda ${e.ronda || 1}${turno ? ` · turno de <strong>${esc(turno.nombre)}</strong>` : ""}</p>
     <ol class="lista-participantes publica">${e.orden.map(p => `<li class="participante ${p.id === e.turnoId ? "actual" : ""} ${p.vida === "derrotado" ? "derrotado" : ""} ${p.sheetId && mias.has(p.sheetId) ? "mio" : ""}">
-      <div class="participante-cabeza"><div class="participante-nombre"><strong>${p.id === e.turnoId ? "▶ " : ""}${esc(p.nombre)}</strong></div>${chipVida(p.vida)}</div>
+      <div class="participante-cabeza">${token(p)}<div class="participante-nombre"><strong class="${nombreColor(p)}">${p.id === e.turnoId ? "▶ " : ""}${esc(p.nombre)}</strong></div>${chipVida(p.vida)}</div>
       ${p.condiciones?.length ? `<div class="condiciones">${chipsCondicion(p.condiciones)}</div>` : ""}
     </li>`).join("")}</ol>`;
 }

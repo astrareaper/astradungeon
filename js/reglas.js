@@ -1,7 +1,8 @@
 // Rules engine: builds a level-1 character automatically and computes every derived value of a sheet.
 // A sheet ("hoja") stores choices and state only; everything else is calculated here.
 
-import { ocupacion, efectosActivos, defDe, esDosManos, dadoVersatil, municionDe, MAX_SINTONIZADOS } from "./equipo.js?v=202612060441";
+import { registrarPropios } from "./objetosPropios.js?v=202612091703";
+import { ocupacion, efectosActivos, defDe, esDosManos, dadoVersatil, municionDe, MAX_SINTONIZADOS } from "./equipo.js?v=202612091703";
 
 export const CARS = ["fue", "des", "con", "int", "sab", "car"];
 export const mod = (valor) => Math.floor((valor - 10) / 2);
@@ -461,6 +462,7 @@ function calcularCarga(srd, hoja, car, especie, magicos, reglas) {
 
 // `reglas`: the campaign's rules ({ carga, pesoMonedas }); personal sheets use the SRD carrying rule as a guide.
 export function calcular(srd, hoja, reglas = null) {
+  registrarPropios(srd, hoja.inventario?.objetos);
   const clase = srd.clases[hoja.identidad.clase];
   const especie = especieDe(srd, hoja);
   const trasfondo = trasfondoDe(srd, hoja);

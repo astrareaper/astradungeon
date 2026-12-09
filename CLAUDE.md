@@ -23,8 +23,8 @@ Product decisions, user flows, data model and visual identity live in the claude
 - `index.html` shell (`#barra`, `#vista`, `#avisos`, footer with "hecho por astra" + SRD attribution). The top bar
   (`dibujarBarra` in `app.js`) has the logo, an "Inicio" (house) button and a profile menu (switch profile, sign out).
 - `css/estilos.css` all styles, Astra palette as CSS variables (no inline styles).
-- `js/app.js` router (`#/jugador`, `#/jugador/crear`, `#/jugador/p/{id}`, `#/jugador/c/{cid}/h/{sid}[/grupo|/convoy|/combate|/avisos]`,
-  `#/dm`, `#/dm/bestiario`, `#/dm/c/{id}[/jugadores|/convoy|/combate[/{eid}]|/avisos|/campana]`, `#/dm/c/{cid}/h/{sid}`, `#/unirse/{code}`); calls `soltarEscuchas()`
+- `js/app.js` router (`#/jugador`, `#/jugador/crear`, `#/jugador/p/{id}`, `#/jugador/c/{cid}/h/{sid}[/grupo|/convoy|/comercio|/combate|/avisos]`,
+  `#/dm`, `#/dm/bestiario`, `#/dm/c/{id}[/jugadores|/convoy|/comercio|/combate[/{eid}]|/avisos|/campana]`, `#/dm/c/{cid}/h/{sid}`, `#/unirse/{code}`); calls `soltarEscuchas()`
   before each render. A second `#` is an in-page anchor (`#/dm/c/x/h/y#quien`), not part of the route.
 - Campaign space: every campaign screen has a bottom bar (`js/vistas/campana.js`: `htmlBarra`, `pestanasJugador`
   Hoja · Grupo · Convoy · Avisos, `pestanasDM` Grupo · Jugadores · Convoy · Avisos · Campaña, party cards, notices list with
@@ -75,6 +75,23 @@ Product decisions, user flows, data model and visual identity live in the claude
   inventario", and encounter "+ Monstruos del bestiario" (`abrirCatalogoMonstruos` in `js/vistas/combate.js`).
   Spell cards: `tarjetaConjuro` lives in `js/vistas/conjuros.js` (re-exported by hoja.js); the level-up assistant shows
   spells as cards and long lists get a search box (kept across redraws).
+  Catalog cards always show a − n + counter (no typing; above 0 = in the basket), a message + pulse in the basket bar,
+  validation errors inside the review (`alConfirmar` returns the text). Toasts sit above the catalog.
+- Custom objects with rules: `js/objetosPropios.js` (pure) — `construirDef(datos)` → `{def, errores, avisos}` (types: equipo,
+  consumible, arma, armadura, escudo, accesorio; magic part: rarity → suggested price, bonus, attunement, `efectos` from
+  `EFECTOS_PROPIO`, charges). The definition has the SRD shape and travels with the object as `o.def` (inventory, convoy,
+  envíos, trades); `registrarPropio(srd, o)` installs it in `srd.objetos` (a magic weapon/armour also installs `<id>__base`),
+  called by `calcular`, `defDe` and `fichaObjeto`. Form + live preview card: `camposPropio` / `activarPropio` / `leerPropio`
+  in `js/vistas/objetos.js` ("+ Crear objeto propio" in every object catalog).
+- Long lists filter in place: `js/vistas/filtros.js` (`htmlFiltros` pills + search, `atributosFiltro`, `activarFiltros(raiz,
+  estado)`), used by the inventory (Todo · Equipado · Armas · Armaduras · Mágicos · Consumibles · Otros), the Conjuros tab
+  (Todos · Trucos · Nv n · Rituales · Concentración) and the builder's spell lists. Inventory rows end in a fixed action bar
+  (`.barra-objeto`: quantity left, buttons right, Quitar last).
+- "Hoja | Gestión" switch (`js/vistas/segmentos.js`): the DM's campaign sheet page has Hoja and Gestión del DM (Quién lo lleva,
+  history with its alert badge, Forzar valores); custom traits are added from the Rasgos tab (`#form-rasgo`, DM mode); the
+  personal character pages (player and DM) have Hoja and Campañas y opciones. The choice survives redraws of the same screen.
+- Comercio has its own screen (`#/jugador/c/{cid}/h/{sid}/comercio`, `#/dm/c/{cid}/comercio`; `montarConvoy(..., {comercio: true})`),
+  reached from a card in the Convoy (shops will live there); trade notices link to it.
 - `js/estado.js` signed-in user, `users/{uid}` doc, profiles (Jugador / DM).
 - `js/ui.js` `esc`, `toast`, `conCarga`, `mensajeError`, `cargando`.
 - `js/datos.js` users, campaigns, invites, join requests. `js/personajes.js` characters, campaign sheets,
@@ -139,13 +156,17 @@ Product decisions, user flows, data model and visual identity live in the claude
   English until a Spanish `resumen` exists. Built by `herramientas/monstruos/`: `extraer_monstruos.py <srd.txt>` →
   `monstruos_en.json`, then `generar_monstruos.py` with `nombres_es.py`, `acciones_es.py` and (phase 3c, by batches)
   `resumenes_es.py`. `js/vistas/bestiario.js`: `#/dm/bestiario` (search, type and CR filters) and `htmlFichaMonstruo`.
-- Encounters (phase 3b): `js/combate.js` (`estadoVida` Sano/Tocado/Debilitado/Moribundo/Derrotado from HP left,
-  `ordenar`, `moverTurno`, `vistaPublica`, Firestore ops) and `js/vistas/combate.js`. The game is played at the table: only
+- Encounters (phase 3b): `js/iniciativa.js` (pure: `CONDICIONES`, `estadoVida` Sano/Tocado/Debilitado/Moribundo/Derrotado,
+  `ordenar` by initiative then the DM's `desempate`, `escalaIniciativa` 0–20 growing by 5, `moverEnTabla` (keeps its value
+  while touching an equal one, otherwise one less than the one above / one more than the one below at the top),
+  `moverEnLinea`, `iniciales`, `siguienteColor`), `js/combate.js` (re-exports them; `moverTurno`, `vistaPublica`, Firestore ops) and `js/vistas/combate.js`. The game is played at the table: only
   the DM writes; players watch. `campaigns/{cid}/encuentros/{eid}` is public (name, estado preparando/en_curso/terminado,
   ronda, turnoId, `orden` with names, monsters' health state and conditions) and `encuentros/{eid}/dm/privado` holds the
   numbers (participants with AC, HP, initiative, bestiary id); `guardarEncuentro` writes both in one batch. DM: Combate tab
   (`#/dm/c/{cid}/combate[/{eid}]`): new encounter, add the party / bestiary monsters (numbered "Lobo 1, 2") / quick creatures,
-  initiative (typed or rolled for monsters, same kind shares a roll), start, optional turn tracker (Anterior/Siguiente,
+  initiative (typed or rolled for monsters, same kind shares a roll; then fixed: tap the number to correct it), a timeline
+  (tokens: class icon in the player's accent colour `color-pj-n`, monsters' initials; drag sideways = new value) and ≡ drag in
+  the table (`js/vistas/iconosClase.js` icons), start, optional turn tracker (Anterior/Siguiente,
   rounds), damage/heal, condition chips ("+ Estado"), stat block, finish (XP of defeated monsters, "Dar recompensa" →
   Convoy). Player: Combate tab with the public order redrawn in place by a listener, and `vigilarCombate` puts a quiet
   "Combate en curso" banner on every other tab. **No turn prompts and nothing for players to answer** (owner's decision:
@@ -197,7 +218,8 @@ Product decisions, user flows, data model and visual identity live in the claude
 ## Tests (run all before every push)
 - `node pruebas/lanzar.test.mjs` (casting), `node pruebas/equipo.test.mjs` (slots, hands, magic effects, carrying, charges)
   and `node pruebas/importar.test.mjs` (JSON import/export round trip, custom species/background).
-- `node pruebas/objetos.test.mjs` (object cards, "para ti", catalog filters).
+- `node pruebas/objetos.test.mjs` (object cards, "para ti", catalog filters, custom objects with rules) and
+  `node pruebas/combate.test.mjs` (initiative scale, table/timeline reorder rules, initials).
 - `node pruebas/motor.test.mjs`: 432 class/species/background combinations through the engine, plus every class
   levelled 1→20 with the assistant's suggested picks.
 - `cd pruebas/simulacion && python3 prueba_flujo.py`: whole player + DM flow in headless Chromium

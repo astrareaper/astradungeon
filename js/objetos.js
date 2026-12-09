@@ -2,8 +2,9 @@
 // weapon properties and masteries, and the "para ti" lines (proficiency, what it changes on a given sheet, weight).
 // Used by the inventory, the Equipo tab and the catalogs (rewards, adding to a sheet, trade, convoy).
 // The texts are AstraDungeon's own short summaries of the SRD 5.2.1 rules.
-import { calcular, competenteConArma, pesoObjeto, conSigno } from "./reglas.js?v=202612060441";
-import { defDe, ranurasPara, equipar, NOMBRE_RANURA, MAX_SINTONIZADOS } from "./equipo.js?v=202612060441";
+import { calcular, competenteConArma, pesoObjeto, conSigno } from "./reglas.js?v=202612091703";
+import { registrarPropio } from "./objetosPropios.js?v=202612091703";
+import { defDe, ranurasPara, equipar, NOMBRE_RANURA, MAX_SINTONIZADOS } from "./equipo.js?v=202612091703";
 
 // Weapon properties, keyed by the start of the property text in equipo.json ("versátil (1d8)", "munición 80/320 (flecha)"…).
 export const PROPIEDADES = {
@@ -101,6 +102,7 @@ export const textoPeso = (lb) => lb ? `${decimal(lb)} lb` : "";
 //  - `hoja` (+ `r`, its calcular result): adds the "para ti" lines for that character;
 //  - `indice`: the object already sits at that index of hoja.inventario (otherwise it's measured as if added).
 export function fichaObjeto(srd, o, { hoja = null, r = null, indice = null, reglas = null } = {}) {
+  registrarPropio(srd, o);
   const base = srd.objetos[o.id];
   const d = base ? defDe(srd, o) : null;
   const f = {
@@ -156,6 +158,7 @@ export function fichaObjeto(srd, o, { hoja = null, r = null, indice = null, regl
     f.resumen = base.resumen || "";
     if (base.lote) f.linea.push(`se vende de ${base.lote} en ${base.lote}`);
   }
+  if (base?.propio) { f.tipo = `${f.tipo} · propio`; f.grupo = "propio"; }
   if (f.consumible) f.chips.unshift({ t: "consumible", clase: "consumible", explica: "Se gasta al usarlo." });
   if (base?.cargas && base.tipo !== "magico") f.linea.push(`${base.cargas.max} usos`);
   if (f.peso) f.linea.push(textoPeso(f.peso));

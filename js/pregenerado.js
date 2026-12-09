@@ -1,8 +1,8 @@
 // Pregenerated characters (DM): the DM picks class and level; species, background, lineage, size, name, age,
 // looks and personality are random among the valid options; the class build and every level-up use the
 // recommended picks (the same ones the builder and the level-up assistant suggest). Pure: no Firestore.
-import { construirAutomatico, calcular } from "./reglas.js?v=202612060441";
-import { sugerir, aplicarNivel } from "./subida.js?v=202612060441";
+import { construirAutomatico, calcular } from "./reglas.js?v=202612091703";
+import { sugerir, aplicarNivel } from "./subida.js?v=202612091703";
 
 const NOMBRES = {
   draconido: ["Arjhan", "Balasar", "Kriv", "Medrash", "Nadarr", "Akra", "Biri", "Kava", "Sora", "Thava"],

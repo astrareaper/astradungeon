@@ -1,13 +1,14 @@
 // Character builder: survey (or manual) → class → species → background → review → details → save.
-import { cargarSrd } from "../srd.js?v=202612060441";
-import { PREGUNTAS, puntuar, trasfondoSugerido, especieSugerida } from "../encuesta.js?v=202612060441";
+import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612091703";
+import { cargarSrd } from "../srd.js?v=202612091703";
+import { PREGUNTAS, puntuar, trasfondoSugerido, especieSugerida } from "../encuesta.js?v=202612091703";
 import {
   construirAutomatico, calcular, cambiarPaquete, conjurosDeLista, tirarCaracteristicas, costoCompraPuntos,
   conSigno, CARS, bonosAutomaticos, equiparAutomatico
-} from "../reglas.js?v=202612060441";
-import { crearPersonaje } from "../personajes.js?v=202612060441";
-import { tarjetaConjuro } from "./hoja.js?v=202612060441";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612060441";
+} from "../reglas.js?v=202612091703";
+import { crearPersonaje } from "../personajes.js?v=202612091703";
+import { tarjetaConjuro } from "./hoja.js?v=202612091703";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612091703";
 
 // perfil "dm": the DM creating one of their own characters (separate draft, saved to the DM's Personajes).
 let perfil = "player";
@@ -579,21 +580,28 @@ function seccionConjuros(h, clase) {
   return `<section class="tarjeta"><h2>Conjuros</h2>
     ${nTrucos ? `<h3>Trucos: ${h.elecciones.trucos.length} de ${nTrucos}</h3>
       <p class="nota">Los trucos se lanzan sin gastar espacios, tantas veces como quieras.</p>
-      <div class="lista-conjuros">${trucos.map(c => casillaConjuro(c.id, "truco", h.elecciones.trucos.includes(c.id), "checkbox", recomendados.has(c.id))).join("")}</div>` : ""}
+      ${buscadorConjuros("cr-truco", trucos.length)}
+      <div class="lista-conjuros">${trucos.map(c => casillaConjuro(c.id, "truco", h.elecciones.trucos.includes(c.id), "checkbox", recomendados.has(c.id), "cr-truco")).join("")}</div>` : ""}
     ${libro ? `<h3>Libro de conjuros: ${h.elecciones.libro.length} de ${cj.libroInicial}</h3>
-      <div class="lista-conjuros">${nivel1.map(c => casillaConjuro(c.id, "libro", h.elecciones.libro.includes(c.id), "checkbox", recomendados.has(c.id))).join("")}</div>
+      ${buscadorConjuros("cr-libro", nivel1.length)}
+      <div class="lista-conjuros">${nivel1.map(c => casillaConjuro(c.id, "libro", h.elecciones.libro.includes(c.id), "checkbox", recomendados.has(c.id), "cr-libro")).join("")}</div>
       <h3>Preparados hoy (de tu libro): ${h.elecciones.conjuros.length} de ${nPrep}</h3>
       <div class="lista-conjuros">${h.elecciones.libro.map(id => casillaConjuro(id, "preparado", h.elecciones.conjuros.includes(id))).join("")}</div>`
     : `<h3>Conjuros de nivel 1 preparados: ${h.elecciones.conjuros.length} de ${nPrep}</h3>
-      <div class="lista-conjuros">${nivel1.map(c => casillaConjuro(c.id, "preparado", h.elecciones.conjuros.includes(c.id), "checkbox", recomendados.has(c.id))).join("")}</div>`}
+      ${buscadorConjuros("cr-n1", nivel1.length)}
+      <div class="lista-conjuros">${nivel1.map(c => casillaConjuro(c.id, "preparado", h.elecciones.conjuros.includes(c.id), "checkbox", recomendados.has(c.id), "cr-n1")).join("")}</div>`}
     ${cj.siemprePreparados?.length ? `<p class="nota">Siempre preparado: ${cj.siemprePreparados.map(id => esc(srd.conjuros[id].nombre)).join(", ")}.</p>` : ""}
   </section>`;
 }
 
-function casillaConjuro(id, grupo, marcado, tipo = "checkbox", recomendado = false) {
+// Long spell lists get a search box (by name, English name, school); the text survives the redraw after each pick.
+const filtrosCreador = {};
+const buscadorConjuros = (grupo, n) => n > 12 ? htmlFiltros(grupo, [], { buscar: "Buscar por nombre o escuela…" }) : "";
+
+function casillaConjuro(id, grupo, marcado, tipo = "checkbox", recomendado = false, filtro = "") {
   // The checkbox sits outside <details> so opening a spell's description doesn't toggle the selection.
   const c = srd.conjuros[id];
-  return `<div class="casilla-conjuro ${marcado ? "marcada" : ""}">
+  return `<div class="casilla-conjuro ${marcado ? "marcada" : ""}" ${filtro ? atributosFiltro(filtro, ["todo"], `${c?.nombre} ${c?.en || ""} ${c?.escuela || ""}`) : ""}>
     <input type="${tipo}" name="${grupo}" value="${id}" ${marcado ? "checked" : ""} aria-label="Elegir ${esc(c?.nombre || id)}">
     ${tarjetaConjuro(srd, id, recomendado ? ` <span class="insignia-texto chica">Recomendado</span>` : "")}
   </div>`;
@@ -601,6 +609,7 @@ function casillaConjuro(id, grupo, marcado, tipo = "checkbox", recomendado = fal
 
 function activarConjuros(h, clase, rehacer) {
   if (!clase.conjuros) return;
+  activarFiltros(vista, filtrosCreador);
   const limite = { truco: () => (clase.progresion.trucos?.[0] || 0) + extraTrucos(h, clase), preparado: () => clase.progresion.preparados[0], libro: () => clase.conjuros.libroInicial };
   const campo = { truco: "trucos", preparado: "conjuros", libro: "libro" };
   for (const grupo of ["truco", "preparado", "libro"]) {

@@ -1,9 +1,10 @@
 // Object card (HTML) and the object catalog: name, type, key line, chips that explain themselves when tapped, "para ti" and a "Más" fold
 // with the summary and the original SRD text. The data comes from fichaObjeto (js/objetos.js).
-import { esc } from "../ui.js?v=202612060441";
-import { lineaDe, fichaObjeto as ficha, filtrarObjetos, todosLosObjetos, GRUPOS, SUBFILTROS, ORDENES } from "../objetos.js?v=202612060441";
-import { abrirCatalogo } from "./catalogo.js?v=202612060441";
-import { calcular, pesoObjeto } from "../reglas.js?v=202612060441";
+import { esc } from "../ui.js?v=202612091703";
+import { lineaDe, fichaObjeto as ficha, filtrarObjetos, todosLosObjetos, GRUPOS, SUBFILTROS, ORDENES } from "../objetos.js?v=202612091703";
+import { abrirCatalogo } from "./catalogo.js?v=202612091703";
+import { TIPOS_PROPIO, DADOS, TIPOS_DANO, RAREZAS, RANURAS_ACCESORIO, PROPIEDADES_ARMA, EFECTOS_PROPIO, construirDef } from "../objetosPropios.js?v=202612091703";
+import { calcular, pesoObjeto } from "../reglas.js?v=202612091703";
 
 // Options: `cantidad` (shown as ×n), `lado` (HTML at the right of the title: selection controls, a state),
 // `cuerpo` (HTML always visible under the line: charges, container picker), `mas` (extra HTML inside the fold),
@@ -14,7 +15,7 @@ export function htmlFichaObjeto(f, { cantidad = null, lado = "", cuerpo = "", ma
   const hayMas = f.detalles.length || f.paraTi.length || f.textoOriginal || mas;
   return `<article class="ficha-objeto grupo-${esc(f.grupo)}${f.rareza ? " es-magico" : ""}">
     <div class="ficha-cabeza">
-      <div class="ficha-titulo"><strong>${esc(f.nombre)}</strong>${cantidad > 1 ? ` <span class="cantidad">×${cantidad}</span>` : ""}
+      <div class="ficha-titulo"><span class="ficha-nombre"><strong>${esc(f.nombre)}</strong>${cantidad > 1 ? ` <span class="cantidad">×${cantidad}</span>` : ""}</span>
         <small class="ficha-tipo">${esc(f.tipo)}</small></div>
       ${lado ? `<div class="ficha-lado">${lado}</div>` : ""}
     </div>
@@ -60,31 +61,146 @@ export function activarFichas(raiz, abiertos = null) {
 
 const idPropio = () => `propio_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-// Custom object fields (name, description, weight, consumable, quantity) for the catalog's "+ Añadir uno propio".
-export const camposPropio = (conConsumible = true) => `
-  <label>Nombre <input name="nombre" maxlength="60" required placeholder="Ej. Amuleto de la luna"></label>
-  <label>Descripción (opcional) <input name="descripcion" maxlength="300" placeholder="Qué es o qué hace"></label>
+// Custom object creator (catalog's "+ Crear objeto propio"): a type, then the fields that type needs, a magic part
+// (rarity, bonus, attunement, effects the sheet calculates, charges), price/weight/quantity, and a live preview card
+// with the checks (errors stop it, warnings don't). The definition is built by construirDef (js/objetosPropios.js).
+const opcionesDe = (lista, elegido = "") => lista.map(([v, t]) => `<option value="${esc(v)}" ${v === elegido ? "selected" : ""}>${esc(t)}</option>`).join("");
+const MAX_EFECTOS = 4;
+export const camposPropio = (srd, conConsumible = true) => `
+  <label>Tipo <select name="tipo" data-propio-tipo>${opcionesDe(TIPOS_PROPIO.filter(([v]) => conConsumible || v !== "consumible"))}</select></label>
+  <label>Nombre <input name="nombre" maxlength="60" required placeholder="Ej. Espada de la marea"></label>
+  <label>Descripción <textarea name="descripcion" rows="2" maxlength="600" placeholder="Qué es y qué hace. Lo que la hoja no calcula (cambiar el clima, hablar con peces…) lo resuelve el DM en la mesa."></textarea></label>
+
+  <fieldset class="propio-seccion" data-para="arma"><legend>Arma</legend>
+    <div class="formulario en-linea">
+      <label>Tipo <select name="categoriaArma">${opcionesDe([["sencilla", "Sencilla"], ["marcial", "Marcial"]])}</select></label>
+      <label>Ataque <select name="alcanceArma">${opcionesDe([["cuerpo a cuerpo", "Cuerpo a cuerpo"], ["a distancia", "A distancia"]])}</select></label>
+    </div>
+    <div class="formulario en-linea">
+      <label>Daño <select name="dano">${opcionesDe(DADOS.map(d => [d, d]), "1d6")}</select></label>
+      <label>Tipo de daño <select name="tipoDano">${opcionesDe(TIPOS_DANO.map(d => [d, d]), "cortante")}</select></label>
+    </div>
+    <div class="casillas-propiedades" role="group" aria-label="Propiedades">${PROPIEDADES_ARMA.map(([v, t]) => `<label class="chip-casilla"><input type="checkbox" name="propiedades" value="${esc(v)}"> ${esc(t)}</label>`).join("")}</div>
+    <div class="formulario en-linea" data-si-propiedad="versátil" hidden><label>Daño a dos manos <select name="danoVersatil">${opcionesDe(DADOS.map(d => [d, d]), "1d10")}</select></label></div>
+    <div class="formulario en-linea" data-si-propiedad="rango" hidden>
+      <label>Alcance normal (pies) <input name="rangoNormal" type="number" min="5" step="5" value="20"></label>
+      <label>Alcance máximo (pies) <input name="rangoMax" type="number" min="5" step="5" value="60"></label>
+    </div>
+    <label data-si-propiedad="munición" hidden>Munición <select name="municion">${opcionesDe([["flecha", "Flechas"], ["virote", "Virotes"], ["bala", "Balas"], ["aguja", "Agujas"]])}</select></label>
+    <label>Maestría (opcional) <select name="maestria"><option value="">Ninguna</option>${Object.keys(srd.equipo.maestrias || {}).map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join("")}</select></label>
+  </fieldset>
+
+  <fieldset class="propio-seccion" data-para="armadura"><legend>Armadura</legend>
+    <div class="formulario en-linea">
+      <label>Tipo <select name="categoriaArmadura">${opcionesDe([["ligera", "Ligera (CA + DES)"], ["media", "Media (CA + DES, máx. 2)"], ["pesada", "Pesada (sin DES)"]])}</select></label>
+      <label>CA base <input name="caBase" type="number" min="10" max="25" value="11"></label>
+    </div>
+    <div class="formulario en-linea">
+      <label>Fuerza mínima <input name="fuerzaMinima" type="number" min="0" max="20" value="0"></label>
+      <label class="opcion"><input type="checkbox" name="desventajaSigilo"> Desventaja en Sigilo</label>
+    </div>
+  </fieldset>
+
+  <fieldset class="propio-seccion" data-para="escudo"><legend>Escudo</legend>
+    <label>Bono a la CA <input name="bonoCa" type="number" min="1" max="5" value="2"></label>
+  </fieldset>
+
+  <fieldset class="propio-seccion" data-para="accesorio"><legend>Dónde se lleva</legend>
+    <label>Ranura <select name="ranura">${opcionesDe(RANURAS_ACCESORIO)}</select></label>
+  </fieldset>
+
+  <details class="propio-seccion propio-magia" data-magia>
+    <summary>Magia (rareza, bono, sintonización, efectos, cargas)</summary>
+    <div class="formulario en-linea">
+      <label>Rareza <select name="rareza">${opcionesDe(RAREZAS)}</select></label>
+      <label data-solo="arma armadura escudo">Bono mágico <select name="bono">${opcionesDe([["0", "Ninguno"], ["1", "+1"], ["2", "+2"], ["3", "+3"]])}</select></label>
+    </div>
+    <div class="formulario en-linea">
+      <label class="opcion"><input type="checkbox" name="sintonizacion"> Requiere sintonización</label>
+      <label>¿Quién puede? (opcional) <input name="sintonizacionPor" maxlength="60" placeholder="Ej. un lanzador de conjuros"></label>
+    </div>
+    <p class="nota">Efectos que la hoja calcula sola mientras está equipado${""} (y sintonizado si lo pide):</p>
+    ${Array.from({ length: MAX_EFECTOS }, (_, i) => `<div class="fila-efecto" data-efecto="${i}">
+      <select name="efecto_tipo_${i}" aria-label="Efecto ${i + 1}"><option value="">—</option>${EFECTOS_PROPIO.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("")}</select>
+      <input name="efecto_valor_${i}" type="number" class="cantidad-corta" aria-label="Valor" placeholder="N">
+      <select name="efecto_car_${i}" aria-label="Característica" hidden>${["fue", "des", "con", "int", "sab", "car"].map(k => `<option value="${k}">${k.toUpperCase()}</option>`).join("")}</select>
+      <select name="efecto_dano_${i}" aria-label="Tipo de daño" hidden>${TIPOS_DANO.map(d => `<option value="${d}">${d}</option>`).join("")}</select>
+    </div>`).join("")}
+    <div class="formulario en-linea">
+      <label>Cargas (0 = sin cargas) <input name="cargas" type="number" min="0" max="50" value="0"></label>
+      <label>Recupera al amanecer <input name="recupera" maxlength="12" placeholder="todas o 1d6+1"></label>
+    </div>
+    <label class="opcion"><input type="checkbox" name="agota"> Se gasta al usar la última carga</label>
+  </details>
+
   <div class="formulario en-linea">
-    <label>Peso (lb) <input name="peso" type="number" min="0" step="0.1" value="0" class="cantidad-corta"></label>
-    <label>Cantidad <input name="cantidad" type="number" min="1" value="1" class="cantidad-corta"></label>
+    <label>Peso (lb) <input name="peso" type="number" min="0" step="0.1" value="0"></label>
+    <label>Precio (PO) <input name="precio" type="number" min="0" step="1" placeholder="Sugerido por rareza"></label>
+    <label>Cantidad <input name="cantidad" type="number" min="1" max="99" value="1"></label>
   </div>
-  ${conConsumible ? `<label class="opcion"><input type="checkbox" name="consumible"> Consumible (se gasta al usarlo)</label>` : ""}`;
+  ${conConsumible ? `<label class="opcion" data-solo="equipo"><input type="checkbox" name="consumible"> Se gasta al usarlo (consumible)</label>` : ""}
+  <div class="propio-vista" aria-live="polite"></div>`;
+
+// FormData → the plain object construirDef expects.
+function datosPropio(form) {
+  const f = new FormData(form);
+  const d = Object.fromEntries([...f.entries()].filter(([k]) => !k.startsWith("efecto_") && k !== "propiedades"));
+  d.propiedades = f.getAll("propiedades");
+  d.efectos = Array.from({ length: MAX_EFECTOS }, (_, i) => ({ tipo: f.get(`efecto_tipo_${i}`), valor: f.get(`efecto_valor_${i}`), car: f.get(`efecto_car_${i}`), dano: f.get(`efecto_dano_${i}`) })).filter(e => e.tipo);
+  return d;
+}
+let vistaPrevia = 0;
+// Shows the fields of the chosen type, the extra fields of some properties/effects, and the live preview + checks.
+export function activarPropio(srd, form) {
+  const actualizar = () => {
+    const tipo = form.elements.tipo.value;
+    form.querySelectorAll(".propio-seccion[data-para]").forEach(x => { x.hidden = x.dataset.para !== tipo; });
+    form.querySelectorAll("[data-solo]").forEach(x => { x.hidden = !x.dataset.solo.split(" ").includes(tipo); });
+    if (tipo === "accesorio") form.querySelector("[data-magia]").open = true;
+    const props = new Set([...form.querySelectorAll("input[name=propiedades]:checked")].map(x => x.value));
+    form.querySelector('[data-si-propiedad="versátil"]').hidden = !props.has("versátil");
+    form.querySelector('[data-si-propiedad="rango"]').hidden = !(props.has("arrojadiza") || props.has("munición"));
+    form.querySelector('[data-si-propiedad="munición"]').hidden = !props.has("munición");
+    form.querySelectorAll("[data-efecto]").forEach(fila => {
+      const t = fila.querySelector("select[name^=efecto_tipo]").value;
+      const def = EFECTOS_PROPIO.find(x => x[0] === t);
+      fila.querySelector("input").hidden = !t || def?.[2] === "dano";
+      fila.querySelector("select[name^=efecto_car]").hidden = def?.[2] !== "car";
+      fila.querySelector("select[name^=efecto_dano]").hidden = def?.[2] !== "dano";
+    });
+    // preview: the card exactly as the inventory will show it, plus errors and warnings
+    const { def, errores, avisos } = construirDef(datosPropio(form));
+    const caja = form.querySelector(".propio-vista");
+    let tarjeta = "";
+    if (def) {
+      const id = `propio_vista${++vistaPrevia}`;
+      tarjeta = htmlFichaObjeto(ficha(srd, { id, def }), { compacta: true });
+      delete srd.objetos[id]; delete srd.objetos[`${id}__base`];
+    }
+    const nombreVacio = !form.elements.nombre.value.trim();
+    caja.innerHTML = `${tarjeta ? `<p class="nota">Así se verá:</p>${tarjeta}` : ""}
+      ${errores.length && !nombreVacio ? `<ul class="propio-errores">${errores.map(e => `<li>${esc(e)}</li>`).join("")}</ul>` : ""}
+      ${avisos.length ? `<ul class="propio-avisos">${avisos.map(e => `<li>${esc(e)}</li>`).join("")}</ul>` : ""}`;
+  };
+  form.addEventListener("input", actualizar);
+  form.addEventListener("change", actualizar);
+  form.addEventListener("reset", () => setTimeout(actualizar));
+  actualizar();
+}
 export function leerPropio(form) {
-  const d = new FormData(form);
-  const nombre = String(d.get("nombre") || "").trim();
-  if (!nombre) return "Escribe el nombre del objeto";
+  const datos = datosPropio(form);
+  const { def, errores } = construirDef(datos);
+  if (!def) return errores[0];
   const id = idPropio();
-  const descripcion = String(d.get("descripcion") || "").trim();
-  const peso = Math.max(0, Number(d.get("peso")) || 0);
-  return { clave: id, id, nombre, ...(descripcion ? { descripcion } : {}), peso, ...(d.get("consumible") ? { consumible: true } : {}),
-    cantidadInicial: Math.max(1, Math.floor(Number(d.get("cantidad")) || 1)), detalle: "Objeto propio" };
+  return { clave: id, id, nombre: def.nombre, def, ...(def.resumen ? { descripcion: def.resumen } : {}), peso: def.peso || 0,
+    ...(def.consumible ? { consumible: true } : {}), cantidadInicial: Math.max(1, Math.min(99, Math.floor(Number(datos.cantidad)) || 1)), detalle: "Objeto propio" };
 }
 
 // An object as it goes out of the basket ({id, nombre, cantidad, descripcion?, consumible?, peso?}).
 export const objetoDeCesta = (srd, { el, cantidad }) => ({
   id: el.id, nombre: srd.objetos[el.id]?.nombre || el.nombre || el.id, cantidad,
   ...(el.descripcion ? { descripcion: el.descripcion } : {}), ...(el.consumible !== undefined ? { consumible: el.consumible } : {}),
-  ...(el.base ? { base: el.base } : {}), peso: pesoObjeto(srd, el)
+  ...(el.base ? { base: el.base } : {}), ...(el.def ? { def: el.def } : {}), peso: pesoObjeto(srd, el)
 });
 
 // Opens the object catalog. `fuente`: objects that exist somewhere (convoy, an inventory: [{id, cantidad, …}], the
@@ -116,7 +232,7 @@ export function abrirCatalogoObjetos(srd, { fuente = null, para = () => null, pr
     valor: (el) => srd.objetos[el.id]?.precio ?? 0,
     tarjeta: (el, lado) => htmlFichaObjeto(fichaDe(el), { lado, clave: `cat:${el.clave}` }),
     alDibujar: (caja) => activarFichas(caja),
-    ...(propio ? { propio: { html: camposPropio(propioConsumible), leer: leerPropio } } : {}),
+    ...(propio ? { propio: { html: camposPropio(srd, propioConsumible), leer: leerPropio, activar: (form) => activarPropio(srd, form) } } : {}),
     ...resto
   });
 }
