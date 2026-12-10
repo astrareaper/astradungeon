@@ -4,6 +4,7 @@
 import { esc } from "../ui.js?v=202612092018";
 import { misCampanasDM, misCampanasJugador } from "../datos.js?v=202612092018";
 import { misPersonajes } from "../personajes.js?v=202612092018";
+import { htmlBarra } from "./campana.js?v=202612092018";
 
 export const NOMBRE_SECCION = {
   hoja: "Hoja", grupo: "Grupo", convoy: "Convoy", comercio: "Comercio", combate: "Combate", avisos: "Avisos", ajustes: "Ajustes"
@@ -80,4 +81,34 @@ export async function cambiarPersonaje(actual, perfil = "player") {
       href: base + p.id, actual: p.id === actual
     })), "Cambiar de personaje");
   } catch (e) { console.warn(e); return ""; }
+}
+
+// ---------- Sections (A3): Inicio · Personajes · Campañas · Biblioteca, for the player and the DM ----------
+export const baseDe = (perfil) => perfil === "dm" ? "#/dm" : "#/jugador";
+export function rutasSecciones(perfil) {
+  const b = baseDe(perfil);
+  return { inicio: b, personajes: `${b}/personajes`, campanas: `${b}/campanas`, biblioteca: `${b}/biblioteca` };
+}
+// The bottom bar of the homes and section pages (inside a campaign the bar holds the play tabs instead).
+export function htmlBarraSecciones(perfil, activa, cuentas = {}) {
+  const r = rutasSecciones(perfil);
+  return htmlBarra([
+    { id: "inicio", texto: "Inicio", icono: "campana", href: r.inicio },
+    { id: "personajes", texto: "Personajes", icono: "personajes", href: r.personajes, cuenta: cuentas.personajes },
+    { id: "campanas", texto: "Campañas", icono: "bandera", href: r.campanas, cuenta: cuentas.campanas },
+    { id: "biblioteca", texto: "Biblioteca", icono: "biblioteca", href: r.biblioteca }
+  ], activa, "Secciones");
+}
+
+// "Continuar donde lo dejaste": the last inner screen visited, per profile (this device only).
+const CLAVE_VISITA = "astra:ultimaVisita";
+export function recordarVisita(perfil, href, texto, detalle = "") {
+  try {
+    const todo = JSON.parse(localStorage.getItem(CLAVE_VISITA) || "{}");
+    todo[perfil] = { href, texto, detalle, t: Date.now() };
+    localStorage.setItem(CLAVE_VISITA, JSON.stringify(todo));
+  } catch { /* private mode */ }
+}
+export function ultimaVisita(perfil) {
+  try { return JSON.parse(localStorage.getItem(CLAVE_VISITA) || "{}")[perfil] || null; } catch { return null; }
 }

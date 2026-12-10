@@ -1,4 +1,4 @@
-// SRD bestiary for the DM: search, filters and the stat block in Spanish (#/dm/bestiario).
+// SRD bestiary (Biblioteca › Bestiario, both profiles): search, filters and the stat block in Spanish.
 // `htmlFichaMonstruo` is reused by encounters.
 import { esc, cargando, mensajeError } from "../ui.js?v=202612092018";
 import { htmlNav } from "./navegacion.js?v=202612092018";
@@ -59,16 +59,17 @@ export function htmlFichaMonstruo(m) {
   </article>`;
 }
 
-export async function vistaBestiario(vista) {
+export async function vistaBestiario(vista, perfil = "dm") {
+  const base = perfil === "dm" ? "#/dm" : "#/jugador";
   cargando(vista, "Abriendo el bestiario…");
   let b;
   try { b = await cargarMonstruos(); } catch (e) {
-    vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p><a href="#/dm" class="btn">Volver</a>`;
+    vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p><a href="${base}/biblioteca" class="btn">Volver</a>`;
     return;
   }
   const tipos = [...new Set(b.lista.map(m => m.tipo.replace(/ \(.*\)/, "")))].sort();
   const vds = [...new Set(b.lista.map(m => m.vd))].sort((x, y) => VD_NUM(x) - VD_NUM(y));
-  vista.innerHTML = `${htmlNav({ atras: { href: "#/dm", texto: "Inicio" }, ruta: [{ texto: "Inicio", href: "#/dm" }, { texto: "Bestiario" }] })}
+  vista.innerHTML = `${htmlNav({ atras: { href: `${base}/biblioteca`, texto: "Biblioteca" }, ruta: [{ texto: "Biblioteca", href: `${base}/biblioteca` }, { texto: "Bestiario" }] })}
     <section class="tarjeta">
       <header class="encabezado"><h1>Bestiario</h1><small class="nota">${b.lista.length} criaturas del SRD</small></header>
       <div class="filtros-bestiario formulario">

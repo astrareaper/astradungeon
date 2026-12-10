@@ -26,6 +26,12 @@ Product decisions, user flows, data model and visual identity live in the claude
 - `js/app.js` router (`#/jugador`, `#/jugador/crear`, `#/jugador/p/{id}`, `#/jugador/c/{cid}/h/{sid}[/grupo|/convoy|/comercio|/combate|/avisos]`,
   `#/dm`, `#/dm/bestiario`, `#/dm/c/{id}[/jugadores|/convoy|/comercio|/combate[/{eid}]|/avisos|/campana]`, `#/dm/c/{cid}/h/{sid}`, `#/unirse/{code}`); calls `soltarEscuchas()`
   before each render. A second `#` is an in-page anchor (`#/dm/c/x/h/y#quien`), not part of the route.
+- Homes and sections (A3): each profile's home (`#/dm`, `#/jugador`) is `vistaInicioPerfil` in `js/vistas/inicioPerfil.js`
+  ("Continuar donde lo dejaste" from `recordarVisita`/`ultimaVisita`, three doors with context, "Pendiente" list: yellow dot
+  = for you, blue = campaign). Section pages: `#/{dm|jugador}/personajes` and `/campanas` (`vistaInicioDM(vista, seccion)` /
+  `vistaInicioJugador(vista, seccion)`, the old homes split in two) and `/biblioteca[/hechizos|/objetos|/bestiario]`
+  (`js/vistas/biblioteca.js`, both profiles; "Mis bibliotecas" shows as pronto; old `#/dm/bestiario` still works).
+  The bottom bar there is `htmlBarraSecciones(perfil, activa)` (Inicio · Personajes · Campañas · Biblioteca).
 - Navigation shell (A2): `js/vistas/navegacion.js` — `htmlNav({atras, ruta, extra})` (44 px ‹ = one level up, tappable
   breadcrumb), `htmlCambiar` (⇄ menu), `cambiarCampanaDM` / `cambiarCampanaJugador` / `cambiarPersonaje` (⇄ lists, cached 2 min,
   keep the current tab). Used on every screen below a home (the old "← …" `.migas` links are gone, except inside the

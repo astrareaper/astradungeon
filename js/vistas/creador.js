@@ -14,7 +14,7 @@ import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=2026120
 let perfil = "player";
 const CLAVE_BASE = "astradungeon.borrador";
 let CLAVE = CLAVE_BASE;
-const inicio = () => (perfil === "dm" ? "#/dm" : "#/jugador");
+const inicio = () => (perfil === "dm" ? "#/dm/personajes" : "#/jugador/personajes");
 let srd, b, vista;
 
 function guardarBorrador() {

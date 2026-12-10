@@ -8,7 +8,7 @@ import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, esta
 import { misCampanasJugador, leerCampana, salirDeCampana } from "../datos.js?v=202612092018";
 import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612092018";
 import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612092018";
-import { htmlNav, NOMBRE_SECCION, cambiarCampanaJugador, cambiarPersonaje } from "./navegacion.js?v=202612092018";
+import { htmlNav, NOMBRE_SECCION, cambiarCampanaJugador, cambiarPersonaje, recordarVisita } from "./navegacion.js?v=202612092018";
 import { montarConvoy } from "./convoy.js?v=202612092018";
 import { tratos, pedirVenta } from "../convoy.js?v=202612092018";
 import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612092018";
@@ -44,7 +44,7 @@ export async function vistaPersonaje(vista, id) {
   // Campaign sheets the DM levelled up that still have choices to make (the assistant lives on the campaign sheet).
   const conSubida = enCampanas.filter(c => c.status === "activo" && c.sheet).map(c => ({ ...c, pend: nivelesPendientes(srd, c.sheet) })).filter(c => c.pend.length);
   vista.innerHTML = `
-    ${htmlNav({ atras: { href: "#/jugador", texto: "Personajes" }, ruta: [{ texto: "Personajes", href: "#/jugador" }, { texto: p.name || p.sheet?.historia?.nombre || "Personaje" }], extra: await cambiarPersonaje(p.id, "player") })}
+    ${(recordarVisita("player", location.hash, p.name || p.sheet?.historia?.nombre || "Personaje"), "")}${htmlNav({ atras: { href: "#/jugador/personajes", texto: "Personajes" }, ruta: [{ texto: "Personajes", href: "#/jugador/personajes" }, { texto: p.name || p.sheet?.historia?.nombre || "Personaje" }], extra: await cambiarPersonaje(p.id, "player") })}
     <header class="cabecera-campana"><span class="etiqueta etiqueta-personal">Personal</span><span class="sub">Tu original. Envíalo a una campaña, cópialo o edítalo con libertad.</span></header>
     ${conSubida.map(c => `<section class="tarjeta aviso-subida">
       <p><strong>¡Subiste de nivel en ${esc(c.campaignName)}!</strong> Tienes elecciones pendientes del nivel ${c.pend.join(", ")}.</p>
@@ -135,7 +135,7 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
     const otra = mias[0];
     vista.innerHTML = `<section class="tarjeta angosta"><h1>Este personaje ya no está contigo</h1>
       <p>${esc(h.name)} volvió con ${h.mode === "pnj" ? "el DM" : esc(h.ownerName || "su dueño")}.</p>
-      <div class="acciones">${otra ? `<a class="btn btn-primario" href="#/jugador/c/${esc(cid)}/h/${esc(otra.id)}">Ir a ${esc(otra.name)}</a>` : ""}<a href="#/jugador" class="btn">Mis personajes</a></div></section>`;
+      <div class="acciones">${otra ? `<a class="btn btn-primario" href="#/jugador/c/${esc(cid)}/h/${esc(otra.id)}">Ir a ${esc(otra.name)}</a>` : ""}<a href="#/jugador/personajes" class="btn">Mis personajes</a></div></section>`;
     escuchar(doc(db, "campaigns", cid, "sheets", sid), () => refrescarVista(vista), (x) => x?.jugadorUid ?? null);
     return;
   }
@@ -147,9 +147,10 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
   const enAjustes = seccion === "ajustes";
   const base = `#/jugador/c/${cid}/h/${sid}`;
   const cabecera = `${htmlCabeceraCampana({ etiqueta: "Campaña", nombre: c.name, ajustes: `${base}/ajustes`, activo: enAjustes, tituloAjustes: "Mi personaje en esta campaña",
-    atras: enAjustes ? { href: base, texto: c.name } : { href: "#/jugador", texto: "Campañas" },
-    ruta: [{ texto: "Campañas", href: "#/jugador" }, { texto: c.name, href: base }, { texto: NOMBRE_SECCION[seccion] || "Hoja" }],
+    atras: enAjustes ? { href: base, texto: c.name } : { href: "#/jugador/campanas", texto: "Campañas" },
+    ruta: [{ texto: "Campañas", href: "#/jugador/campanas" }, { texto: c.name, href: base }, { texto: NOMBRE_SECCION[seccion] || "Hoja" }],
     cambiar: await cambiarCampanaJugador(cid, seccion) })}${selector}`;
+  recordarVisita("player", location.hash, `${c.name} · ${h.name} · ${NOMBRE_SECCION[seccion] || "Hoja"}`);
   // Loans, companions or a new character given to me change the switch.
   escuchar(collection(db, "campaigns", cid, "sheets"), () => refrescarVista(vista),
     (l) => l.filter(x => x.status === "activo" && (loJuega(x, yo) || cubierta(x))).map(x => [x.id, x.asignacion || "", x.name]).sort().join("|"));

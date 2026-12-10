@@ -10,7 +10,8 @@ import { vistaCreador } from "./vistas/creador.js?v=202612092018";
 import { vistaPersonaje, vistaHojaCampanaJugador } from "./vistas/personajes.js?v=202612092018";
 import { vistaHojaDM, vistaPersonajeDM } from "./vistas/dm.js?v=202612092018";
 import { soltarEscuchas } from "./vivo.js?v=202612092018";
-import { vistaBestiario } from "./vistas/bestiario.js?v=202612092018";
+import { vistaBiblioteca } from "./vistas/biblioteca.js?v=202612092018";
+import { vistaInicioPerfil } from "./vistas/inicioPerfil.js?v=202612092018";
 import { irACampanaJugador } from "./vistas/campana.js?v=202612092018";
 
 const MARCA = (ruta) => `<a href="${ruta}" class="marca" aria-label="Astra Dungeon, inicio"><img src="img/astra-estrella.png" alt=""><span>Dungeon</span></a>`;
@@ -99,10 +100,12 @@ async function render() {
       if (!(await asegurarPerfil("dm"))) return;
       if (partes[1] === "c" && partes[2] && partes[3] === "h" && partes[4]) return await vistaHojaDM(vista, partes[2], partes[4]);
       if (partes[1] === "crear") return await vistaCreador(vista, { perfil: "dm" });
-      if (partes[1] === "bestiario") return await vistaBestiario(vista);
+      if (partes[1] === "bestiario") return await vistaBiblioteca(vista, "dm", "bestiario");
+      if (partes[1] === "biblioteca") return await vistaBiblioteca(vista, "dm", partes[2] || "");
+      if (partes[1] === "campanas" || partes[1] === "personajes") return await vistaInicioDM(vista, partes[1]);
       if (partes[1] === "p" && partes[2]) return await vistaPersonajeDM(vista, partes[2]);
       if (partes[1] === "c" && partes[2]) return await vistaCampanaDM(vista, partes[2], partes[3] || "grupo", partes[4]);
-      return await vistaInicioDM(vista);
+      return await vistaInicioPerfil(vista, "dm");
     }
     if (partes[0] === "jugador") {
       if (!(await asegurarPerfil("player"))) return;
@@ -110,7 +113,9 @@ async function render() {
       if (partes[1] === "p" && partes[2]) return await vistaPersonaje(vista, partes[2]);
       if (partes[1] === "c" && partes[2] && partes[3] === "h" && partes[4]) return await vistaHojaCampanaJugador(vista, partes[2], partes[4], partes[5] || "hoja");
       if (partes[1] === "c" && partes[2] && (!partes[3] || partes[3] === "ir")) return await irACampanaJugador(vista, partes[2], partes[4] || "hoja");
-      return await vistaInicioJugador(vista);
+      if (partes[1] === "biblioteca") return await vistaBiblioteca(vista, "player", partes[2] || "");
+      if (partes[1] === "campanas" || partes[1] === "personajes") return await vistaInicioJugador(vista, partes[1]);
+      return await vistaInicioPerfil(vista, "player");
     }
     // Any other route: go to the active profile's home.
     location.replace(PERFILES[perfilActivo()].ruta);

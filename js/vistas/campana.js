@@ -21,13 +21,16 @@ const ICONOS = {
   campana: `<path d="M20 4.5 L29.11 32.5 L5.26 15.2 L34.74 15.2 L10.89 32.5 Z"/>`,
   comercio: `<path d="M9 14 H31 L29 34 H11 Z M15 14 V11 A5 5 0 0 1 25 11 V14 M16 21 A4 4 0 0 0 24 21"/>`,
   ajustes: `<path d="M20 9 A11 11 0 1 0 20.01 9 Z M20 16 A4 4 0 1 0 20.01 16 Z M20 3 V9 M20 31 V37 M3 20 H9 M31 20 H37 M8 8 L12.2 12.2 M27.8 27.8 L32 32 M32 8 L27.8 12.2 M12.2 27.8 L8 32"/>`,
+  personajes: `<path d="M20 19 A6.5 6.5 0 1 1 20.01 19 Z M8 35 C9 28 14 24.5 20 24.5 C26 24.5 31 28 32 35"/>`,
+  bandera: `<path d="M9 35 V6 M9 7 H28 L24 13 L28 19 H9"/>`,
+  biblioteca: `<path d="M7 7 H14 V34 H7 Z M16 7 H23 V34 H16 Z M25.5 8.5 L31.5 7 L35.5 32.5 L29.5 34 Z M7 13 H14 M16 13 H23"/>`,
   combate: `<path d="M8 8 L26 26 M8 8 H13 M8 8 V13 M23 29 L29 23 M26 26 L32 32 M32 8 L14 26 M32 8 H27 M32 8 V13 M11 23 L17 29 M14 26 L8 32"/>`
 };
-const icono = (n) => `<svg viewBox="0 0 40 40" aria-hidden="true">${ICONOS[n]}</svg>`;
+export const icono = (n) => `<svg viewBox="0 0 40 40" aria-hidden="true">${ICONOS[n]}</svg>`;
 
 // Bottom bar. `pestanas`: [{ id, texto, icono, href, cuenta }]; `activa`: the id of the current one.
-export function htmlBarra(pestanas, activa) {
-  return `<nav class="barra-campana" aria-label="Secciones de la campaña">${pestanas.map(p => `
+export function htmlBarra(pestanas, activa, etiqueta = "Secciones de la campaña") {
+  return `<nav class="barra-campana" aria-label="${esc(etiqueta)}">${pestanas.map(p => `
     <a href="${esc(p.href)}" class="${p.id === activa ? "activa" : ""}" ${p.id === activa ? 'aria-current="page"' : ""} data-pestana-campana="${esc(p.id)}">
       <span class="icono-barra">${icono(p.icono)}<span class="cuenta-barra" ${p.cuenta ? "" : "hidden"}>${p.cuenta || ""}</span></span>
       <span>${esc(p.texto)}</span>

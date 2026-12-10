@@ -1010,3 +1010,58 @@ body.con-catalogo .avisos { bottom: 5.5rem; }
 .cambiar-menu a small { color: var(--tenue); }
 .cambiar-menu a:hover { background: var(--panel-2); }
 .cambiar-menu a.actual { color: var(--acento); background: var(--acento-fondo); }
+
+/* ---------- Homes and section pages (A3) ---------- */
+.titulo-pagina { font-family: var(--fuente-titulo); font-weight: 400; font-size: 2.3rem; line-height: 1.05; margin: 0 0 .8rem; }
+.titulo-pagina small { font: 500 .85rem var(--fuente-texto); color: var(--tenue); margin-left: .4rem; }
+.inicio-perfil { display: grid; gap: .9rem; max-width: 560px; margin: 0 auto; }
+.inicio-perfil .saludo { margin: 0; color: var(--tenue); font-size: .9rem; }
+.inicio-perfil h1 { margin: -.6rem 0 0; font-size: 2.3rem; }
+.continuar { display: flex; align-items: center; gap: .8rem; padding: .75rem .9rem; border-radius: 14px; text-decoration: none; color: var(--texto);
+  background: var(--acento-fondo); border: 1px solid var(--acento-oscuro); min-height: 56px; }
+.continuar:hover { border-color: var(--acento); }
+.punto-vivo { width: 9px; height: 9px; border-radius: 99px; background: var(--acento); box-shadow: 0 0 10px var(--brillo); flex-shrink: 0; }
+.continuar-texto { flex: 1; display: grid; min-width: 0; }
+.continuar-texto small { color: var(--tenue); font-size: .75rem; }
+.continuar-texto strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.continuar-flecha { color: var(--acento); font-size: 1.4rem; }
+.puerta { display: grid; gap: .45rem; padding: 1rem; border-radius: 18px; background: var(--panel); border: 1px solid var(--borde);
+  color: var(--texto); text-decoration: none; min-height: 120px; align-content: start; }
+.puerta:hover, .puerta:focus-visible { border-color: var(--acento-oscuro); }
+.puerta-cabeza { display: flex; align-items: center; gap: .55rem; }
+.puerta-icono svg { width: 28px; height: 28px; display: block; }
+.puerta-icono path { fill: none; stroke: var(--acento); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.puerta-titulo { font-family: var(--fuente-titulo); font-size: 1.65rem; line-height: 1; }
+.puerta-grande .puerta-titulo { font-size: 1.95rem; }
+.puerta-cuenta { margin-left: auto; min-width: 24px; padding: .1rem .45rem; border-radius: 99px; background: var(--aviso); color: var(--sobre-acento);
+  font: 700 .78rem var(--fuente-encabezado); text-align: center; }
+.puerta-detalle { color: var(--tenue); font-size: .85rem; }
+.puerta-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+.puerta-chips span { background: var(--panel-2); border-radius: 99px; padding: .2rem .6rem; font-size: .78rem; }
+.puertas-dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.pendiente { display: grid; gap: .45rem; }
+.pendiente h2 { margin: .3rem 0 0; }
+.fila-pendiente { display: flex; justify-content: space-between; align-items: center; gap: .6rem; min-height: 46px; padding: .55rem .9rem;
+  border-radius: 12px; background: var(--panel); border: 1px solid var(--borde); color: var(--texto); text-decoration: none; font-size: .9rem; }
+.fila-pendiente::before { content: ""; width: 8px; height: 8px; border-radius: 99px; background: var(--tenue); flex-shrink: 0; }
+.fila-pendiente > span:first-child { flex: 1; }
+.fila-pendiente.para-ti::before { background: var(--aviso); }
+.fila-pendiente.de-campana::before { background: var(--campana); }
+.fila-pendiente:hover { border-color: var(--borde-fuerte); }
+
+/* Biblioteca */
+.mosaico-biblioteca { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.mosaico-biblioteca a { display: grid; gap: .2rem; padding: .8rem; border-radius: 12px; background: var(--panel-2); color: var(--texto); text-decoration: none; }
+.mosaico-biblioteca a:hover { outline: 1px solid var(--acento-oscuro); }
+.mosaico-biblioteca svg { width: 22px; height: 22px; }
+.mosaico-biblioteca path { fill: none; stroke: var(--acento); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.mosaico-biblioteca span { color: var(--tenue); font-size: .78rem; }
+.mosaico-biblioteca .numero-grande { font-size: 1.6rem; }
+.biblioteca-srd .encabezado { align-items: center; }
+.tarjeta.pronto { opacity: .7; border-style: dashed; }
+.etiqueta-pronto { font: 600 .7rem var(--fuente-encabezado); letter-spacing: .06em; text-transform: uppercase; color: var(--tenue);
+  border: 1px dashed var(--borde-fuerte); border-radius: 99px; padding: .1rem .5rem; vertical-align: middle; }
+.lista-biblioteca { display: grid; gap: .5rem; }
+.lista-biblioteca .conjuro > summary small { color: var(--sig, var(--tenue)); }
+@media (max-width: 400px) { .mosaico-biblioteca .numero-grande { font-size: 1.3rem; } }
+.puertas-dos .puerta-titulo { font-size: 1.45rem; }

@@ -55,10 +55,10 @@ with sync_playwright() as p:
     pag.goto(URL)
     pag.click("#entrar"); paso("sign-in")
     pag.fill("input[name=nombre]", "Erik"); pag.click("#form-bienvenida button[type=submit]")
-    pag.wait_for_selector("text=Mis personajes"); paso("welcome → player home")
+    pag.wait_for_selector(".inicio-perfil"); paso("welcome → player home")
 
     # ---- builder with survey
-    pag.click("text=+ Crear personaje"); pag.click("#con-encuesta")
+    pag.goto(URL + "#/jugador/personajes"); pag.click("text=+ Crear personaje"); pag.click("#con-encuesta")
     for i in range(8):
         pag.locator(".respuesta").first.click()
     pag.wait_for_selector("text=Tus clases recomendadas"); paso("survey → results")
@@ -187,7 +187,7 @@ with sync_playwright() as p:
 
     # ---- DM: create campaign, invite code
     pag.goto(URL + "#/dm"); pag.wait_for_selector("#activar")
-    pag.click("#activar"); pag.wait_for_selector("text=Mis campañas")
+    pag.click("#activar"); pag.wait_for_selector(".inicio-perfil"); pag.screenshot(path="/tmp/ad_dm_portada.png", full_page=True); pag.goto(URL + "#/dm/personajes"); pag.wait_for_selector("#pregenerar")
     # DM pregenerated character: class + level, opens in the player's characters
     pag.click("#pregenerar"); pag.wait_for_selector("#form-pregenerado select[name=clase] option[value=brujo]", state="attached")
     pag.select_option("#form-pregenerado select[name=clase]", "brujo"); pag.select_option("#form-pregenerado select[name=nivel]", "11")
@@ -205,7 +205,7 @@ with sync_playwright() as p:
     if not pag.locator("[data-recuperar-espacios='Astucia mágica'][disabled]").count(): errores.append("Magical Cunning still available after using it")
     paso("warlock: Astucia mágica recovers a spent pact slot, once per long rest")
     paso(f"DM pregenerated Brujo 11 (DM's own character): {cab.splitlines()[0]}")
-    pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Mis campañas")
+    pag.goto(URL + "#/dm/personajes"); pag.wait_for_selector("#pregenerar")
     pag.click("#pregenerar"); pag.wait_for_selector("#form-pregenerado select[name=clase] option[value=mago]", state="attached")
     pag.select_option("#form-pregenerado select[name=clase]", "mago"); pag.select_option("#form-pregenerado select[name=nivel]", "5")
     pag.click("#form-pregenerado button[type=submit]"); pag.wait_for_selector(".hoja-cabecera"); pag.click("[data-pestana=conjuros]")
@@ -223,7 +223,7 @@ with sync_playwright() as p:
     paso("wizard: Recuperación arcana gives a spent slot back")
     for clase_, nivel_, botones in [("druida", "20", ["[data-recuperar-espacios='Recuperación natural']", "[data-espacio-a=forma]", "[data-forma-a-espacio]", "[data-archidruida-btn]"]),
                                     ("bardo", "5", ["[data-espacio-a=inspiracion]"])]:
-        pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Mis campañas")
+        pag.goto(URL + "#/dm/personajes"); pag.wait_for_selector("#pregenerar")
         pag.click("#pregenerar"); pag.wait_for_selector(f"#form-pregenerado select[name=clase] option[value={clase_}]", state="attached")
         pag.select_option("#form-pregenerado select[name=clase]", clase_); pag.select_option("#form-pregenerado select[name=nivel]", nivel_)
         pag.click("#form-pregenerado button[type=submit]"); pag.wait_for_selector(".hoja-cabecera"); pag.click("[data-pestana=conjuros]")
@@ -246,7 +246,7 @@ with sync_playwright() as p:
     paso("proficiencies: per slot in Equipo, chips in Combate")
 
     # ---- polish: Font of Magic, item charges, Healer's Kit, Reacomodar equipo (on a DM's sorcerer 5)
-    pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Mis campañas")
+    pag.goto(URL + "#/dm/personajes"); pag.wait_for_selector("#pregenerar")
     pag.click("#pregenerar"); pag.wait_for_selector("#form-pregenerado select[name=clase] option[value=hechicero]", state="attached")
     pag.select_option("#form-pregenerado select[name=clase]", "hechicero"); pag.select_option("#form-pregenerado select[name=nivel]", "5")
     pag.click("#form-pregenerado button[type=submit]"); pag.wait_for_selector(".hoja-cabecera")
@@ -278,7 +278,7 @@ with sync_playwright() as p:
     paso("item charges: wand spends a charge, Healer's Kit used up after 10, long rest clears created slots")
     pag.evaluate("""(id) => { const o = window.__db.get('characters/' + id).sheet.inventario.objetos;
       o.push({ id: 'arco_largo', cantidad: 1, equipado: true }, { id: 'arco_corto', cantidad: 1, equipado: true }, { id: 'mandoble', cantidad: 1, equipado: true }); }""", hechi)
-    pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Mis campañas"); pag.goto(URL + f"#/dm/p/{hechi}")
+    pag.goto(URL + "#/dm/personajes"); pag.wait_for_selector("#pregenerar"); pag.goto(URL + f"#/dm/p/{hechi}")
     pag.wait_for_selector(".hoja-cabecera"); pag.click("[data-pestana=equipo]"); pag.wait_for_selector("#reacomodar")
     pag.click("#reacomodar"); pag.wait_for_timeout(900)
     if pag.locator("#reacomodar").count() or "no cabe" in pag.inner_text(".panel-pestana[data-panel=equipo]"): errores.append("Reacomodar equipo left conflicts")
@@ -299,11 +299,11 @@ with sync_playwright() as p:
     pag.click("[data-segmento-boton=editar]"); pag.click("[data-salir=volver]"); pag.wait_for_timeout(700)
     if doc_h().get("modoLibre") or doc_h()["sheet"]["identidad"]["nivel"] != n0: errores.append("leaving the playground did not go back")
     paso(f"playground: level {n0} → {n0 + 1} → {n0 - 1}, checkpoint, back to level {n0}")
-    pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Mis campañas")
+    pag.goto(URL + "#/dm/personajes"); pag.wait_for_selector("#pregenerar")
     pag.click("text=+ Crear personaje"); pag.wait_for_selector("text=Nuevo personaje"); paso("DM opens the character builder")
-    pag.goto(URL + "#/jugador"); pag.wait_for_selector("text=Mis personajes")
+    pag.goto(URL + "#/jugador/personajes"); pag.wait_for_selector("text=Mis personajes")
     assert cab.splitlines()[0].strip() not in pag.inner_text("#vista"), "DM character leaked into player home"
-    pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Mis campañas")
+    pag.goto(URL + "#/dm/campanas"); pag.wait_for_selector("#nueva")
     pag.click("#nueva"); pag.fill("#form-nueva input[name=nombre]", "Icewind Dale"); pag.click("#form-nueva button[type=submit]")
     pag.wait_for_selector(".barra-campana")
     if pag.locator("[data-pestana-campana=jugadores], [data-pestana-campana=campana]").count(): errores.append("settings still in the bottom bar")
@@ -314,7 +314,7 @@ with sync_playwright() as p:
     pag.goto(URL + f"#/unirse/{codigo}"); pag.wait_for_selector(".elegir-personaje")
     if pag.locator(".elegir-personaje input[name=con]").count() < 3: errores.append("join: no '¿Con quién juegas?' choices")
     pag.check(".elegir-personaje input[value=despues]"); pag.click("#enviar"); pag.wait_for_selector("text=Mis solicitudes"); paso("join request sent (¿Con quién juegas? → decidir después)")
-    pag.goto(URL + "#/dm"); pag.locator("a.campana").first.click(); pag.wait_for_selector(".barra-campana")
+    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.wait_for_selector(".barra-campana")
     if pag.inner_text('[data-ajustes] .cuenta-barra').strip() != "1": errores.append("no pending-request count on the ⚙")
     pag.click("[data-ajustes]"); pag.wait_for_selector(".aprobar"); pag.click(".aprobar")
     pag.wait_for_selector("text=Jugadores (1)"); paso("DM approved join")
@@ -323,7 +323,7 @@ with sync_playwright() as p:
     pag.goto(personaje_url); pag.wait_for_selector("[data-segmento-boton=campanas]")
     if pag.locator("#form-enviar").is_visible(): errores.append("character options visible under the sheet tabs")
     pag.click("[data-segmento-boton=campanas]"); pag.wait_for_selector("#form-enviar"); pag.click("#form-enviar button"); pag.wait_for_selector("text=Esperando al DM"); paso("character sent")
-    pag.goto(URL + "#/dm"); pag.locator("a.campana").first.click(); pag.click("[data-ajustes]"); pag.click("text=Revisar hoja")
+    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.click("[data-ajustes]"); pag.click("text=Revisar hoja")
     pag.wait_for_selector("[data-pestana=rasgos]")
     if pag.locator("#form-forzar").is_visible(): errores.append("DM tools visible on the Hoja segment")
     pag.click("[data-pestana=rasgos]"); pag.click(".anadir-rasgo summary")
@@ -372,7 +372,7 @@ with sync_playwright() as p:
     paso(f"live update on the player's sheet ({vida})")
 
     # ---- DM: checkpoint, level-up, history with alert, forced values, revert
-    pag.goto(URL + "#/dm"); pag.locator("a.campana").first.click(); pag.wait_for_selector("#form-punto")
+    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.wait_for_selector("#form-punto")
     pag.evaluate("""(n) => { for (const [k, v] of window.__db) if (/^campaigns\\/[^/]+\\/sheets\\/[^/]+$/.test(k)) v.sheet.estado = { ...(v.sheet.estado || {}), pg: n }; }""", 5)
     pag.wait_for_timeout(1200)
     if "5/" not in pag.inner_text(".rejilla-personajes"): errores.append("live update not shown in the DM party table")
@@ -403,17 +403,17 @@ with sync_playwright() as p:
     pag.wait_for_timeout(1200)
     if not pag.inner_text(".vida-texto strong").startswith("2 /"): errores.append("live update not shown on the DM's sheet view")
     paso("DM history, alert, forced value, revert")
-    pag.goto(URL + "#/dm"); pag.locator("a.campana").first.click(); pag.locator("[data-restaurar]").last.click(); pag.wait_for_timeout(800)
+    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.locator("[data-restaurar]").last.click(); pag.wait_for_timeout(800)
     paso("checkpoint restore")
 
     # DM adds their pregenerated character to the campaign as a PNJ
-    pag.goto(URL + "#/dm"); pag.wait_for_selector("a[href^='#/dm/p/']"); pag.screenshot(path="/tmp/ad_dm_inicio.png", full_page=True); pag.locator("a[href^='#/dm/p/']", has_text="Brujo 11").click()
+    pag.goto(URL + "#/dm/personajes"); pag.wait_for_selector("a[href^='#/dm/p/']"); pag.screenshot(path="/tmp/ad_dm_inicio.png", full_page=True); pag.locator("a[href^='#/dm/p/']", has_text="Brujo 11").click()
     pag.wait_for_selector("[data-segmento-boton=campanas]"); pag.click("[data-segmento-boton=campanas]")
     pag.wait_for_selector("#form-pnj"); pag.click("#form-pnj button"); pag.wait_for_selector(".hoja-cabecera", state="attached")
-    pag.goto(URL + "#/dm"); pag.locator("a.campana[href^='#/dm/c/']").first.click(); pag.wait_for_selector(".etiqueta-pnj")
+    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana[href^='#/dm/c/']").first.click(); pag.wait_for_selector(".etiqueta-pnj")
     paso("PNJ added to the campaign, shown in Grupo")
     # ---- level-up assistant: DM raises the party to level 3, the player picks the subclass and the new skill
-    pag.goto(URL + "#/dm"); pag.locator("a.campana").first.click(); pag.wait_for_selector("[data-subir]")
+    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.wait_for_selector("[data-subir]")
     for _ in range(2):
         pag.locator(".tarjeta-pj", has_text="Thalia").locator("[data-subir]").click(); pag.wait_for_timeout(900)
     # a PNJ levels up with the recommended picks straight away
@@ -423,7 +423,7 @@ with sync_playwright() as p:
     paso(f"PNJ levelled with recommended picks: {pnj}")
     # the test uses one account as DM and player: notices sent by "the DM" count as already read, so unmark them
     pag.evaluate("""() => { for (const [k, v] of window.__db) if (/\/avisos\//.test(k)) v.leidoPor = []; }""")
-    pag.goto(URL + "#/jugador"); pag.wait_for_selector("[data-vista=campana] a.tarjeta-pj:has(.etiqueta-campana)")
+    pag.goto(URL + "#/jugador/personajes"); pag.wait_for_selector("[data-vista=campana] a.tarjeta-pj:has(.etiqueta-campana)")
     tarjeta = pag.inner_text("[data-vista=campana] a.tarjeta-pj:has(.etiqueta-campana) >> nth=0")
     if "Mejoras de nivel pendientes" not in tarjeta: errores.append("no pending badge on the player home")
     if "aviso" not in tarjeta: errores.append("no unread notices on the campaign card: " + tarjeta)
@@ -442,7 +442,7 @@ with sync_playwright() as p:
     pag.screenshot(path="/tmp/ad_grupo.png", full_page=True)
     paso("campaign bar: notices tab and party tab")
     # A2 navigation shell: ‹ goes to the campaigns, the breadcrumb names the tab, a campaign link without sheet opens my character
-    if pag.get_attribute(".cabecera-campana .boton-atras", "href") != "#/jugador": errores.append("‹ in the campaign header doesn't lead to the campaigns")
+    if pag.get_attribute(".cabecera-campana .boton-atras", "href") != "#/jugador/campanas": errores.append("‹ in the campaign header doesn't lead to the campaigns")
     if "Grupo" not in pag.inner_text(".cabecera-campana .ruta"): errores.append("breadcrumb without the current tab")
     cid_jug = re.search(r"#/jugador/c/([^/]+)/h/", pag.url).group(1)
     pag.goto(URL + f"#/jugador/c/{cid_jug}/ir/convoy"); pag.wait_for_timeout(400); pag.wait_for_selector(".barra-campana")
@@ -467,7 +467,7 @@ with sync_playwright() as p:
     paso(f"level-up assistant: Berserker + {elegido.get('conocimiento_primigenio') if elegido else '?'}")
     pag.screenshot(path="/tmp/ad_subida.png", full_page=True)
     # level 4: Ability Score Improvement split by hand (+1 / +1)
-    pag.goto(URL + "#/dm"); pag.locator("a.campana").first.click(); pag.wait_for_selector("[data-subir]")
+    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.wait_for_selector("[data-subir]")
     pag.locator(".tarjeta-pj", has_text="Thalia").locator("[data-subir]").click(); pag.wait_for_timeout(900)
     pag.goto(personaje_url); pag.click("[data-segmento-boton=campanas]"); pag.click(".lista li[data-cid] a"); pag.wait_for_selector(".aviso-subida")
     pag.click("[data-abrir-subida]"); pag.wait_for_selector(".subida")
@@ -741,7 +741,7 @@ with sync_playwright() as p:
     if pnj not in pag.url: errores.append("switch didn't open the lent PNJ")
     pag.click("[data-pestana-campana=convoy]"); pag.wait_for_selector(".convoy-cabeza")
     if pnj not in pag.url or not pag.locator(".selector-pj").count(): errores.append("switch not kept in the Convoy tab")
-    pag.goto(URL + "#/jugador"); pag.wait_for_selector("[data-vista=campana] a.tarjeta-pj:has(.etiqueta-prestamo)")
+    pag.goto(URL + "#/jugador/personajes"); pag.wait_for_selector("[data-vista=campana] a.tarjeta-pj:has(.etiqueta-prestamo)")
     pag.screenshot(path="/tmp/ad_prestamo_inicio.png", full_page=True)
     pag.goto(URL + f"#/jugador/c/{cid}/h/{pnj}"); pag.wait_for_selector("#devolver"); pag.screenshot(path="/tmp/ad_prestamo_hoja.png", full_page=True)
     pag.click("#devolver"); pag.wait_for_timeout(800)
@@ -791,19 +791,19 @@ with sync_playwright() as p:
     paso("absent player: Cúbranme, the DM lends it, 'Juego yo' takes it back")
 
     como(None, "Erik"); dar(pnj, "principal", "u_bea")
-    como("u_bea", "Bea"); pag.goto(URL + "#/jugador"); pag.wait_for_selector("[data-aceptar-entrega]")
+    como("u_bea", "Bea"); pag.goto(URL + "#/jugador/personajes"); pag.wait_for_selector("[data-aceptar-entrega]")
     pag.click("[data-aceptar-entrega]"); pag.wait_for_selector(".barra-campana")
     d = hoja_doc(pnj)
     if d["o"] != "u_bea" or d["m"] != "principal": errores.append(f"handed-over PNJ not Bea's Principal: {d}")
     if not pag.evaluate("(sid) => [...window.__db.entries()].some(([k, v]) => k.startsWith('characters/') && v.ownerUid === 'u_bea' && v.campaigns?.[0]?.sheetId === sid)", pnj):
         errores.append("no personal original for the handed-over character")
-    como(None, "Erik"); pag.goto(URL + "#/dm"); pag.locator("a[href^='#/dm/p/']", has_text="Brujo").first.click(); pag.wait_for_selector("#hoja")
+    como(None, "Erik"); pag.goto(URL + "#/dm/personajes"); pag.locator("a[href^='#/dm/p/']", has_text="Brujo").first.click(); pag.wait_for_selector("#hoja")
     pag.wait_for_timeout(500)
     if pag.locator("a[href*='#quien']").count(): errores.append("handed-over campaign still in the DM character's list")
     paso("PNJ handed over for good: Bea accepts, it becomes her Principal")
 
     # ---- import / export a character as JSON (DM home)
-    como(None, "Erik"); pag.goto(URL + "#/dm"); pag.wait_for_selector("#abrir-importar")
+    como(None, "Erik"); pag.goto(URL + "#/dm/personajes"); pag.wait_for_selector("#abrir-importar")
     pag.click("#abrir-importar"); pag.fill("#importar-texto", "{ esto no es json")
     pag.click("#importar-revisar"); pag.wait_for_selector(".lista-importar.errores")
     alberich = open("/home/claude/notion/Alberich.json", encoding="utf-8").read() if os.path.exists("/home/claude/notion/Alberich.json") else None
@@ -819,7 +819,7 @@ with sync_playwright() as p:
         paso("import: bad JSON refused, Alberich (from Notion) imported with a custom species, exported back")
 
     # ---- SRD bestiary (DM)
-    como(None, "Erik"); pag.goto(URL + "#/dm"); pag.click("a[href='#/dm/bestiario']"); pag.wait_for_selector("#lista-monstruos .fila-monstruo")
+    como(None, "Erik"); pag.goto(URL + "#/dm/biblioteca"); pag.click("a[href='#/dm/biblioteca/bestiario']"); pag.wait_for_selector("#lista-monstruos .fila-monstruo")
     pag.fill("#buscar-monstruo", "lobo"); pag.wait_for_timeout(200)
     pag.locator(".fila-monstruo strong", has_text=re.compile(r"^Lobo$")).first.click(); pag.wait_for_selector(".ficha-monstruo")
     ficha = pag.inner_text(".ficha-monstruo")
@@ -831,6 +831,22 @@ with sync_playwright() as p:
     pag.locator(".fila-monstruo").first.click(); pag.wait_for_selector(".ficha-monstruo")
     pag.locator(".ficha-monstruo").first.screenshot(path="/tmp/ad_ficha.png")
     paso("bestiary: search, CR filter, Spanish stat block (wolf, adult red dragon)")
+    # A3: homes with three doors and the section bar; the library lists SRD spells and objects
+    pag.goto(URL + "#/dm"); pag.wait_for_selector(".inicio-perfil")
+    if pag.locator(".inicio-perfil .puerta").count() != 3: errores.append("DM home without its three doors")
+    if pag.locator(".barra-campana [data-pestana-campana]").count() != 4: errores.append("section bar without its four sections")
+    if not pag.locator(".continuar").count(): errores.append("no 'Continuar donde lo dejaste' after visiting a campaign")
+    pag.screenshot(path="/tmp/ad_dm_portada2.png", full_page=True)
+    pag.goto(URL + "#/dm/biblioteca"); pag.wait_for_selector(".mosaico-biblioteca"); pag.screenshot(path="/tmp/ad_biblioteca.png", full_page=True)
+    pag.goto(URL + "#/dm/biblioteca/hechizos"); pag.wait_for_selector(".lista-biblioteca .conjuro")
+    if pag.locator(".lista-biblioteca .conjuro").count() < 300: errores.append("library spells: list too short")
+    pag.click("[data-filtros=conj] [data-filtro=n0]"); pag.wait_for_timeout(100)
+    vis = pag.locator(".lista-biblioteca [data-filtrable=conj]:not([hidden])").count()
+    if not (10 < vis < 60): errores.append(f"cantrip filter shows {vis}")
+    pag.goto(URL + "#/dm/biblioteca/objetos"); pag.wait_for_selector(".lista-biblioteca .ficha-objeto")
+    pag.fill("[data-filtros=obj] [data-buscar]", "bolsa de contencion"); pag.wait_for_timeout(100)
+    if pag.locator(".lista-biblioteca [data-filtrable=obj]:not([hidden])").count() < 1: errores.append("library objects: search without accents finds nothing")
+    paso("homes with doors + section bar; library browses SRD spells and objects")
 
     # ---- encounters: the DM runs it, players watch in real time
     como(None, "Erik"); pag.goto(URL + f"#/dm/c/{cid}/combate"); pag.wait_for_selector("#form-encuentro")

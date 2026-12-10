@@ -6,6 +6,7 @@ import {
 } from "../datos.js?v=202612092018";
 import { misPersonajes, enviarACampana, leerPersonaje, estadoEnCampanas, hojasAsignadasA, misEntregas, aceptarEntrega, rechazarEntrega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612092018";
 import { ultimosPj } from "./campana.js?v=202612092018";
+import { htmlBarraSecciones } from "./navegacion.js?v=202612092018";
 import { nivelesPendientes } from "../subida.js?v=202612092018";
 import { calcular } from "../reglas.js?v=202612092018";
 import { misAvisos, sinLeer } from "../avisos.js?v=202612092018";
@@ -21,7 +22,9 @@ const ESTADOS = {
   desconocido: { texto: "—", clase: "" }
 };
 
-export async function vistaInicioJugador(vista) {
+// Section pages of the player (A3): "personajes" (the character grid, create, import, PNJ offers) and "campanas"
+// (join with a code, my requests, my campaigns). The home itself is vistaInicioPerfil.
+export async function vistaInicioJugador(vista, seccion = "personajes") {
   cargando(vista);
   let campanas, solicitudes, personajes, srd, noLeidos = {}, asignadas = [], entregas = [];
   try {
@@ -63,7 +66,7 @@ export async function vistaInicioJugador(vista) {
   const idsMiembro = new Set(campanas.map(c => c.id));
   const visibles = solicitudes.filter(s => !(s.status === "aprobada" && (s.type === "nuevo_personaje" || idsMiembro.has(s.campaignId))));
 
-  vista.innerHTML = `
+  const personajesHtml = `
     <section class="tarjeta destacada">
       <header class="encabezado">
         <h2>Mis personajes</h2>
@@ -76,8 +79,8 @@ export async function vistaInicioJugador(vista) {
         <div class="acciones"><button class="btn btn-chico btn-primario" data-aceptar-entrega>Aceptar</button><button class="btn btn-chico" data-rechazar-entrega>Rechazar</button></div>
       </section>`).join("")}</div>` : ""}
       ${personajes.length || asignadas.length ? htmlCuadricula(srd, personajes, noLeidos, asignadas, campanas) : `<p>Aún no tienes personajes. El creador te guía paso a paso, aunque sea tu primera vez jugando.</p>`}
-    </section>
-
+    </section>`;
+  const campanasHtml = `
     <div class="columnas">
       <section class="tarjeta">
         <h2>Unirse a una campaña</h2>
@@ -112,9 +115,14 @@ export async function vistaInicioJugador(vista) {
         </ul>` : `<p class="nota">Aún no estás en ninguna campaña. Pídele a tu DM el código de invitación.</p>`}
       </section>
     </div>`;
+  const esPj = seccion === "personajes";
+  vista.innerHTML = `<div class="con-barra"><h1 class="titulo-pagina">${esPj ? "Personajes" : "Campañas"}</h1>${esPj ? personajesHtml : campanasHtml}</div>
+    ${htmlBarraSecciones("player", seccion)}`;
 
-  activarFiltros(vista);
-  montarImportar(vista, srd, { perfil: "player", abrir: vista.querySelector("#abrir-importar"), destino: (id) => `#/jugador/p/${id}` });
+  if (esPj) {
+    activarFiltros(vista);
+    montarImportar(vista, srd, { perfil: "player", abrir: vista.querySelector("#abrir-importar"), destino: (id) => `#/jugador/p/${id}` });
+  }
   vista.querySelectorAll("[data-entrega]").forEach(el => {
     const [cid, eid] = el.dataset.entrega.split("/");
     const e = entregas.find(x => x.campana.id === cid && x.id === eid);
@@ -130,7 +138,7 @@ export async function vistaInicioJugador(vista) {
     });
   });
   const form = vista.querySelector("#form-codigo");
-  form.onsubmit = (ev) => {
+  if (form) form.onsubmit = (ev) => {
     ev.preventDefault();
     const codigo = new FormData(form).get("codigo").trim().toUpperCase();
     location.hash = `#/unirse/${codigo}`;
@@ -206,18 +214,18 @@ export async function vistaUnirse(vista, codigo) {
       if (estado.usuario.activeProfile !== "player" || necesitaPerfil) await cambiarPerfil("player");
       const resultado = await enviarSolicitud(invitacion, personaje ? personaje.sheet.historia.nombre || "" : "");
       const campana = { id: invitacion.campaignId, name: invitacion.campaignName, dmName: invitacion.dmName || "" };
-      if (resultado === "ya_miembro" && !personaje && con !== "nuevo") { toast("Ya eres parte de esta campaña."); location.hash = "#/jugador"; return; }
+      if (resultado === "ya_miembro" && !personaje && con !== "nuevo") { toast("Ya eres parte de esta campaña."); location.hash = "#/jugador/campanas"; return; }
       if (personaje) {
         await enviarACampana(personaje, campana);
         toast(`Solicitud enviada con ${personaje.sheet.historia.nombre}. Tu DM revisará los dos.`);
-        location.hash = "#/jugador";
+        location.hash = "#/jugador/campanas";
       } else if (con === "nuevo") {
         sessionStorage.setItem("astra:crearPara", JSON.stringify(campana));
         toast("Solicitud enviada. Ahora crea a tu personaje: al guardarlo se enviará a la campaña.");
         location.hash = "#/jugador/crear";
       } else {
         toast({ enviada: "Solicitud enviada. Tu DM la verá en su bandeja.", ya_pendiente: "Ya tienes una solicitud pendiente para esta campaña.", ya_miembro: "Ya eres parte de esta campaña." }[resultado]);
-        location.hash = "#/jugador";
+        location.hash = "#/jugador/campanas";
       }
     });
   };

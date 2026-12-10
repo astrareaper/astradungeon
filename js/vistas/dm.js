@@ -24,7 +24,7 @@ import { db, doc, collection } from "../firebase.js?v=202612092018";
 import { escuchar, refrescarVista } from "../vivo.js?v=202612092018";
 import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612092018";
 import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612092018";
-import { htmlNav, NOMBRE_SECCION, cambiarCampanaDM, cambiarPersonaje } from "./navegacion.js?v=202612092018";
+import { htmlNav, NOMBRE_SECCION, cambiarCampanaDM, cambiarPersonaje, htmlBarraSecciones, recordarVisita } from "./navegacion.js?v=202612092018";
 import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612092018";
 import { configurarAlmacen, leerConvoy, cambiarModo, almacenes as listaAlmacenes, consumirProvisiones } from "../convoy.js?v=202612092018";
 import { generarPregenerado } from "../pregenerado.js?v=202612092018";
@@ -59,7 +59,9 @@ function leerReglas(d) {
     modo: d.get("modoConvoy") || "libre" };
 }
 
-export async function vistaInicioDM(vista) {
+// Section pages of the DM (A3): "campanas" (my campaigns, create one) and "personajes" (my PNJ: create, import,
+// pregenerated). The home itself is vistaInicioPerfil.
+export async function vistaInicioDM(vista, seccion = "campanas") {
   cargando(vista, "Cargando tus campañas…");
   let campanas, personajes, srd;
   try {
@@ -69,10 +71,9 @@ export async function vistaInicioDM(vista) {
     return;
   }
 
-  vista.innerHTML = `
+  const campanasHtml = `
     <header class="encabezado">
-      <h1>Mis campañas</h1>
-      <a href="#/dm/bestiario" class="btn">Bestiario</a>
+      <h1 class="titulo-pagina">Campañas</h1>
       <button id="nueva" class="btn btn-primario">+ Crear campaña</button>
     </header>
     <section id="form-nueva" class="tarjeta" hidden>
@@ -107,9 +108,10 @@ export async function vistaInicioDM(vista) {
           <p>Aún no tienes campañas.</p>
           <p>Crea la primera para obtener un código de invitación para tus jugadores.</p>
         </div>`}
-    </section>
-    <header class="encabezado encabezado-seccion">
-      <h1>Personajes</h1>
+    </section>`;
+  const personajesHtml = `
+    <header class="encabezado">
+      <h1 class="titulo-pagina">Personajes</h1>
       <div class="acciones">
         <button id="abrir-importar" class="btn">Importar</button>
         <button id="pregenerar" class="btn">Personaje pregenerado</button>
@@ -142,6 +144,8 @@ export async function vistaInicioDM(vista) {
         <div class="vacio"><p>Aún no tienes personajes de DM.</p>
           <p>Crea PNJ, acompañantes o personajes de reserva y añádelos a tus campañas.</p></div>`}
     </section>`;
+  vista.innerHTML = `<div class="con-barra">${seccion === "personajes" ? personajesHtml : campanasHtml}</div>${htmlBarraSecciones("dm", seccion)}`;
+  if (seccion === "personajes") {
 
   montarImportar(vista, srd, { perfil: "dm", abrir: vista.querySelector("#abrir-importar"), destino: (id) => `#/dm/p/${id}` });
   const pre = vista.querySelector("#form-pregenerado");
@@ -163,7 +167,9 @@ export async function vistaInicioDM(vista) {
     });
   };
 
+  }
   const panel = vista.querySelector("#form-nueva");
+  if (!panel) return;
   vista.querySelector("#nueva").onclick = () => { panel.hidden = false; panel.querySelector("input").focus(); };
   vista.querySelector("#cancelar").onclick = () => { panel.hidden = true; };
   const form = panel.querySelector("form");
@@ -215,9 +221,10 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
   const barra = htmlBarra(pestanasDM(id, seccion === "avisos" ? 0 : sinLeer(avisos).length), seccion);
   const enAjustes = seccion === "ajustes";
   const cabecera = htmlCabeceraCampana({ etiqueta: "Campaña · DM", nombre: c.name, ajustes: `#/dm/c/${id}/ajustes`, cuenta: solicitudesTotal, activo: enAjustes,
-    atras: enAjustes ? { href: `#/dm/c/${id}`, texto: c.name } : { href: "#/dm", texto: "Campañas" },
-    ruta: [{ texto: "Campañas", href: "#/dm" }, { texto: c.name, href: `#/dm/c/${id}` }, { texto: NOMBRE_SECCION[seccion] || "Grupo" }],
+    atras: enAjustes ? { href: `#/dm/c/${id}`, texto: c.name } : { href: "#/dm/campanas", texto: "Campañas" },
+    ruta: [{ texto: "Campañas", href: "#/dm/campanas" }, { texto: c.name, href: `#/dm/c/${id}` }, { texto: NOMBRE_SECCION[seccion] || "Grupo" }],
     cambiar: await cambiarCampanaDM(id, enAjustes ? "ajustes" : seccion) });
+  recordarVisita("dm", location.hash, `${c.name} · ${NOMBRE_SECCION[seccion] || "Grupo"}`);
 
   const SECCIONES = {
     combate: () => htmlCombateDM(id, extra),
@@ -681,7 +688,7 @@ export async function vistaHojaDM(vista, cid, sid) {
   }
 
   vista.innerHTML = `
-    ${htmlNav({ atras: { href: `#/dm/c/${cid}`, texto: `el grupo de ${c.name}` }, ruta: [{ texto: "Campañas", href: "#/dm" }, { texto: c.name, href: `#/dm/c/${cid}` }, { texto: h.name || "Personaje" }] })}
+    ${htmlNav({ atras: { href: `#/dm/c/${cid}`, texto: `el grupo de ${c.name}` }, ruta: [{ texto: "Campañas", href: "#/dm/campanas" }, { texto: c.name, href: `#/dm/c/${cid}` }, { texto: h.name || "Personaje" }] })}
     ${pendiente ? `<section class="tarjeta destacada">
       <h2>Revisión de personaje</h2>
       <p><strong>${esc(h.ownerName || "Un jugador")}</strong> quiere jugar con este personaje en tu campaña. Revisa la hoja, añade rasgos por su historia si quieres, y apruébalo.</p>
@@ -825,7 +832,7 @@ export async function vistaPersonajeDM(vista, id) {
   p = await limpiarEntregados(p); // campaigns where it was handed over to a player for good leave its list
   const disponibles = campanas.filter(c => !(p.campaigns || []).some(x => x.campaignId === c.id));
   vista.innerHTML = `
-    ${htmlNav({ atras: { href: "#/dm", texto: "Personajes" }, ruta: [{ texto: "Personajes", href: "#/dm" }, { texto: p.name || "Personaje" }], extra: await cambiarPersonaje(p.id, "dm") })}
+    ${(recordarVisita("dm", location.hash, p.name || "Personaje"), "")}${htmlNav({ atras: { href: "#/dm/personajes", texto: "Personajes" }, ruta: [{ texto: "Personajes", href: "#/dm/personajes" }, { texto: p.name || "Personaje" }], extra: await cambiarPersonaje(p.id, "dm") })}
     <header class="cabecera-campana"><span class="etiqueta etiqueta-pnj">Personaje del DM</span>
       <span class="sub">Tu original: edítalo con libertad. En cada campaña juega una copia como PNJ.</span></header>
     ${htmlSegmentos([["hoja", "Hoja"], ["editar", "Editar"], ["campanas", "Campañas"]])}
