@@ -2,14 +2,14 @@
 // from the library; the campaign keeps its own copy, so selling lowers the stock here only), closes it, and answers
 // purchase requests with an offer (the usual trade: the player accepts, pays and receives in one transaction).
 // Players see the open shops, ask to buy, and can cancel a request.
-import { esc, toast, conCarga } from "../ui.js?v=202612100150";
-import { estado, nombreEnPerfil } from "../estado.js?v=202612100150";
-import { fichaObjeto } from "../objetos.js?v=202612100150";
-import { htmlFichaObjeto, activarFichas } from "./objetos.js?v=202612100150";
-import { enviarAviso } from "../avisos.js?v=202612100150";
-import { ofrecerCompra } from "../convoy.js?v=202612100150";
-import { tiendasDe, abrirTienda, editarTienda, pedirEnTienda, pedidosDe, resolverPedido } from "../bibliotecas.js?v=202612100150";
-import { prepararBibliotecas, tiendasDeCampana, revelarObjetos } from "./bibliotecaCampana.js?v=202612100150";
+import { esc, toast, conCarga } from "../ui.js?v=202612100300";
+import { estado, nombreEnPerfil } from "../estado.js?v=202612100300";
+import { fichaObjeto } from "../objetos.js?v=202612100300";
+import { htmlFichaObjeto, activarFichas } from "./objetos.js?v=202612100300";
+import { enviarAviso } from "../avisos.js?v=202612100300";
+import { ofrecerCompra } from "../convoy.js?v=202612100300";
+import { tiendasDe, abrirTienda, editarTienda, pedirEnTienda, pedidosDe, resolverPedido } from "../bibliotecas.js?v=202612100300";
+import { prepararBibliotecas, tiendasDeCampana, revelarObjetos } from "./bibliotecaCampana.js?v=202612100300";
 
 const objetoDe = (o, cantidad = 1) => ({ id: o.id, nombre: o.nombre, cantidad, ...(o.def ? { def: o.def } : {}),
   ...(o.descripcion ? { descripcion: o.descripcion } : {}), ...(o.consumible ? { consumible: true } : {}) });

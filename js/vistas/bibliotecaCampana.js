@@ -2,13 +2,13 @@
 // (Oculta / Solo lo revelado / Consultable), the DM's ⚙ → Bibliotecas screen (activation, reveal, player proposals),
 // and the helpers the DM's tools use: library objects in the catalogs, library monsters in encounters, and revealing
 // what reached the table.
-import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612100150";
-import { estado } from "../estado.js?v=202612100150";
-import { cargarSrd } from "../srd.js?v=202612100150";
-import { enviarAviso } from "../avisos.js?v=202612100150";
-import { TIPOS_ELEMENTO, TIPOS_CON_VISIBILIDAD, VISIBILIDADES, visDe, nombreTipoElemento, objetoDeElemento, eidDeObjeto, resumenCuentas } from "../homebrew.js?v=202612100150";
-import { LIBRO, misBibliotecas, elementosDe, activarEnCampana, copiasDeCampana, publicarEnCampana, quitarDeCampana, propuestasDe, resolverPropuesta, guardarElemento } from "../bibliotecas.js?v=202612100150";
-import { htmlElemento } from "./misBibliotecas.js?v=202612100150";
+import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612100300";
+import { estado } from "../estado.js?v=202612100300";
+import { cargarSrd } from "../srd.js?v=202612100300";
+import { enviarAviso } from "../avisos.js?v=202612100300";
+import { TIPOS_ELEMENTO, TIPOS_CON_VISIBILIDAD, VISIBILIDADES, visDe, nombreTipoElemento, objetoDeElemento, eidDeObjeto, resumenCuentas } from "../homebrew.js?v=202612100300";
+import { LIBRO, misBibliotecas, elementosDe, activarEnCampana, copiasDeCampana, publicarEnCampana, quitarDeCampana, propuestasDe, resolverPropuesta, guardarElemento } from "../bibliotecas.js?v=202612100300";
+import { htmlElemento } from "./misBibliotecas.js?v=202612100300";
 
 // ---------- What the DM's tools can use (cached per campaign for a couple of minutes) ----------
 const cache = new Map(); // cid → { en, elementos }
@@ -93,7 +93,7 @@ export async function montarAjustesBibliotecas(contenedor, c, soyDmDe = () => tr
       <p class="nota">Los jugadores ven ${copias.length} ${copias.length === 1 ? "elemento" : "elementos"} de tus bibliotecas en Biblioteca › De tus campañas.</p>
     </section>`;
 
-  const recargar = async () => { const { leerCampana } = await import("../datos.js?v=202612100150"); const nueva = await leerCampana(c.id); Object.assign(c, nueva); cache.delete(c.id); montarAjustesBibliotecas(contenedor, c); };
+  const recargar = async () => { const { leerCampana } = await import("../datos.js?v=202612100300"); const nueva = await leerCampana(c.id); Object.assign(c, nueva); cache.delete(c.id); montarAjustesBibliotecas(contenedor, c); };
   // Applying a kind's visibility: consultable copies everything of that kind; oculta removes it; revelado keeps what was revealed.
   async function aplicar(bid, a, antes) {
     const els = elementos.get(bid) || await elementosDe(bid);

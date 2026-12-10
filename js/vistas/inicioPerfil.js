@@ -1,17 +1,17 @@
 // The home of each profile (block A3): "Continuar donde lo dejaste", one big door to the main section (DM: Campañas,
 // Jugador: Personajes), two smaller ones, and a "Pendiente" list of what waits for you. The section pages
 // (Personajes, Campañas, Biblioteca) hold the full lists; the bottom bar moves between them.
-import { esc, cargando, mensajeError } from "../ui.js?v=202612100150";
-import { nombreEnPerfil } from "../estado.js?v=202612100150";
-import { misCampanasDM, misCampanasJugador, misSolicitudes, solicitudesPendientes } from "../datos.js?v=202612100150";
-import { misPersonajes, estadoEnCampanas, misEntregas } from "../personajes.js?v=202612100150";
-import { misAvisos, sinLeer } from "../avisos.js?v=202612100150";
-import { nivelesPendientes } from "../subida.js?v=202612100150";
-import { cargarSrd } from "../srd.js?v=202612100150";
-import { db, collection } from "../firebase.js?v=202612100150";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612100150";
-import { icono } from "./campana.js?v=202612100150";
-import { htmlBarraSecciones, rutasSecciones, ultimaVisita } from "./navegacion.js?v=202612100150";
+import { esc, cargando, mensajeError } from "../ui.js?v=202612100300";
+import { nombreEnPerfil } from "../estado.js?v=202612100300";
+import { misCampanasDM, misCampanasJugador, misSolicitudes, solicitudesPendientes } from "../datos.js?v=202612100300";
+import { misPersonajes, estadoEnCampanas, misEntregas } from "../personajes.js?v=202612100300";
+import { misAvisos, sinLeer } from "../avisos.js?v=202612100300";
+import { nivelesPendientes } from "../subida.js?v=202612100300";
+import { cargarSrd } from "../srd.js?v=202612100300";
+import { db, collection } from "../firebase.js?v=202612100300";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612100300";
+import { icono } from "./campana.js?v=202612100300";
+import { htmlBarraSecciones, rutasSecciones, ultimaVisita } from "./navegacion.js?v=202612100300";
 
 const saludo = () => { const h = new Date().getHours(); return h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"; };
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;

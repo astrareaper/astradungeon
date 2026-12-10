@@ -1,20 +1,20 @@
 // Entry point: auth state, top bar with the profile switch, and hash routing.
-import { auth, signOut, onAuthStateChanged } from "./firebase.js?v=202612100150";
-import { estado, PERFILES, perfilActivo, tienePerfil, nombreEnPerfil } from "./estado.js?v=202612100150";
-import { leerUsuario, cambiarPerfil } from "./datos.js?v=202612100150";
-import { esc, toast, cargando, mensajeError } from "./ui.js?v=202612100150";
-import { vistaLogin, vistaBienvenida } from "./vistas/inicio.js?v=202612100150";
-import { vistaInicioDM, vistaCampanaDM } from "./vistas/dm.js?v=202612100150";
-import { vistaInicioJugador, vistaUnirse } from "./vistas/jugador.js?v=202612100150";
-import { vistaCreador } from "./vistas/creador.js?v=202612100150";
-import { vistaPersonaje, vistaHojaCampanaJugador } from "./vistas/personajes.js?v=202612100150";
-import { vistaHojaDM, vistaPersonajeDM } from "./vistas/dm.js?v=202612100150";
-import { soltarEscuchas } from "./vivo.js?v=202612100150";
-import { vistaBiblioteca } from "./vistas/biblioteca.js?v=202612100150";
-import { vistaInicioPerfil } from "./vistas/inicioPerfil.js?v=202612100150";
-import { vistaNotificaciones } from "./vistas/notificaciones.js?v=202612100150";
-import { iniciarCampana, pararCampana } from "./notificaciones.js?v=202612100150";
-import { irACampanaJugador } from "./vistas/campana.js?v=202612100150";
+import { auth, signOut, onAuthStateChanged } from "./firebase.js?v=202612100300";
+import { estado, PERFILES, perfilActivo, tienePerfil, nombreEnPerfil } from "./estado.js?v=202612100300";
+import { leerUsuario, cambiarPerfil } from "./datos.js?v=202612100300";
+import { esc, toast, cargando, mensajeError } from "./ui.js?v=202612100300";
+import { vistaLogin, vistaBienvenida } from "./vistas/inicio.js?v=202612100300";
+import { vistaInicioDM, vistaCampanaDM } from "./vistas/dm.js?v=202612100300";
+import { vistaInicioJugador, vistaUnirse } from "./vistas/jugador.js?v=202612100300";
+import { vistaCreador } from "./vistas/creador.js?v=202612100300";
+import { vistaPersonaje, vistaHojaCampanaJugador } from "./vistas/personajes.js?v=202612100300";
+import { vistaHojaDM, vistaPersonajeDM } from "./vistas/dm.js?v=202612100300";
+import { soltarEscuchas } from "./vivo.js?v=202612100300";
+import { vistaBiblioteca } from "./vistas/biblioteca.js?v=202612100300";
+import { vistaInicioPerfil } from "./vistas/inicioPerfil.js?v=202612100300";
+import { vistaNotificaciones } from "./vistas/notificaciones.js?v=202612100300";
+import { iniciarCampana, pararCampana } from "./notificaciones.js?v=202612100300";
+import { irACampanaJugador } from "./vistas/campana.js?v=202612100300";
 
 const MARCA = (ruta) => `<a href="${ruta}" class="marca" aria-label="Astra Dungeon, inicio"><img src="img/astra-estrella.png" alt=""><span>Dungeon</span></a>`;
 const vista = document.getElementById("vista");

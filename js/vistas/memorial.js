@@ -1,12 +1,12 @@
 // Memorial (phase C): the Crónica's third segment. The DM records memorable moments (kind, session, characters,
 // optional secret to reveal later, highlight for the front page); players read the public ones, filtered by kind.
 // A public "Caído" moment marks its characters as fallen (a tag on the party cards; the DM can bring them back).
-import { esc, toast, conCarga } from "../ui.js?v=202612100150";
-import { estado } from "../estado.js?v=202612100150";
-import { crearMomento, editarMomento, borrarMomento, marcarCaido } from "../datos.js?v=202612100150";
-import { enviarAviso } from "../avisos.js?v=202612100150";
-import { TIPOS_MOMENTO, nombreTipo, ordenarMomentos, visibles, destacado, porTipo, caidosPorMarcar } from "../momentos.js?v=202612100150";
-import { htmlFiltros, atributosFiltro, activarFiltros } from "./filtros.js?v=202612100150";
+import { esc, toast, conCarga } from "../ui.js?v=202612100300";
+import { estado } from "../estado.js?v=202612100300";
+import { crearMomento, editarMomento, borrarMomento, marcarCaido } from "../datos.js?v=202612100300";
+import { enviarAviso } from "../avisos.js?v=202612100300";
+import { TIPOS_MOMENTO, nombreTipo, ordenarMomentos, visibles, destacado, porTipo, caidosPorMarcar } from "../momentos.js?v=202612100300";
+import { htmlFiltros, atributosFiltro, activarFiltros } from "./filtros.js?v=202612100300";
 
 const parrafos = (t) => esc(t || "").split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
 const filtros = {};

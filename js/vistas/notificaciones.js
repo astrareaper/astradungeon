@@ -3,20 +3,20 @@
 // Every row names its campaign. Actionable rows (a request you can approve) keep their button and stay unread until
 // resolved; the rest are marked read when shown. With a campaign in the route the list shows only that one and the DM
 // can write to the party from here (this replaces the old Avisos tab).
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612100150";
-import { estado } from "../estado.js?v=202612100150";
-import { misCampanasDM, misCampanasJugador, sesionesDe } from "../datos.js?v=202612100150";
-import { hojasDeCampana } from "../personajes.js?v=202612100150";
-import { responderSesion } from "./cronica.js?v=202612100150";
-import { RESPUESTAS } from "../sesiones.js?v=202612100150";
-import { misAvisos, marcarLeidos, enviarAviso } from "../avisos.js?v=202612100150";
-import { nivelAviso, recientes, novedadesSinVer } from "../clasificarAvisos.js?v=202612100150";
-import { leerNovedades, novedadVista, marcarNovedadesVistas, iniciarCampana } from "../notificaciones.js?v=202612100150";
-import { aprobables, activarAprobar } from "./campana.js?v=202612100150";
-import { htmlFiltros, atributosFiltro, activarFiltros } from "./filtros.js?v=202612100150";
-import { htmlNav, baseDe } from "./navegacion.js?v=202612100150";
-import { db, collection } from "../firebase.js?v=202612100150";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612100150";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612100300";
+import { estado } from "../estado.js?v=202612100300";
+import { misCampanasDM, misCampanasJugador, sesionesDe } from "../datos.js?v=202612100300";
+import { hojasDeCampana } from "../personajes.js?v=202612100300";
+import { responderSesion } from "./cronica.js?v=202612100300";
+import { RESPUESTAS } from "../sesiones.js?v=202612100300";
+import { misAvisos, marcarLeidos, enviarAviso } from "../avisos.js?v=202612100300";
+import { nivelAviso, recientes, novedadesSinVer } from "../clasificarAvisos.js?v=202612100300";
+import { leerNovedades, novedadVista, marcarNovedadesVistas, iniciarCampana } from "../notificaciones.js?v=202612100300";
+import { aprobables, activarAprobar } from "./campana.js?v=202612100300";
+import { htmlFiltros, atributosFiltro, activarFiltros } from "./filtros.js?v=202612100300";
+import { htmlNav, baseDe } from "./navegacion.js?v=202612100300";
+import { db, collection } from "../firebase.js?v=202612100300";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612100300";
 
 const TIPOS = { nivel: "Nivel", dm: "Del DM", personaje: "Personaje", oro: "Oro", objeto: "Objeto", descanso: "Descanso", comercio: "Comercio",
   convoy: "Convoy", recompensa: "Recompensa", sesion: "Sesión", momento: "Memorial", general: "Aviso" };

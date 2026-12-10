@@ -1,19 +1,19 @@
 // Player profile: home (characters placeholder, my campaigns, join with code, my requests) and the join page.
-import { htmlImportar, montarImportar } from "./importar.js?v=202612100150";
-import { estado, tienePerfil } from "../estado.js?v=202612100150";
+import { htmlImportar, montarImportar } from "./importar.js?v=202612100300";
+import { estado, tienePerfil } from "../estado.js?v=202612100300";
 import {
   misCampanasJugador, misSolicitudes, leerInvitacion, enviarSolicitud, salirDeCampana, cambiarPerfil
-} from "../datos.js?v=202612100150";
-import { misPersonajes, enviarACampana, leerPersonaje, estadoEnCampanas, hojasAsignadasA, misEntregas, aceptarEntrega, rechazarEntrega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612100150";
-import { ultimosPj } from "./campana.js?v=202612100150";
-import { htmlBarraSecciones } from "./navegacion.js?v=202612100150";
-import { nivelesPendientes } from "../subida.js?v=202612100150";
-import { calcular } from "../reglas.js?v=202612100150";
-import { misAvisos, sinLeer } from "../avisos.js?v=202612100150";
-import { db, doc, collection, query, where } from "../firebase.js?v=202612100150";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612100150";
-import { cargarSrd } from "../srd.js?v=202612100150";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612100150";
+} from "../datos.js?v=202612100300";
+import { misPersonajes, enviarACampana, leerPersonaje, estadoEnCampanas, hojasAsignadasA, misEntregas, aceptarEntrega, rechazarEntrega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612100300";
+import { ultimosPj } from "./campana.js?v=202612100300";
+import { htmlBarraSecciones } from "./navegacion.js?v=202612100300";
+import { nivelesPendientes } from "../subida.js?v=202612100300";
+import { calcular } from "../reglas.js?v=202612100300";
+import { misAvisos, sinLeer } from "../avisos.js?v=202612100300";
+import { db, doc, collection, query, where } from "../firebase.js?v=202612100300";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612100300";
+import { cargarSrd } from "../srd.js?v=202612100300";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612100300";
 
 const ESTADOS = {
   pendiente: { texto: "Pendiente", clase: "pendiente" },

@@ -2,9 +2,9 @@
 // Objects: one row per object; effects as "ca+1; salvaciones+1; resistencia fuego; car_fija fue 19".
 // Monsters: one row per monster; actions as "Mordisco: +5, 2d6+3 perforante | Aullido: los aliados tienen ventaja".
 // JSON: {formato: "astradungeon-biblioteca", version: 1, nombre, descripcion, elementos: [{tipo, nombre, datos, entrada?}]}.
-import { construirDef, EFECTOS_PROPIO } from "./objetosPropios.js?v=202612100150";
-import { construirMonstruo } from "./monstruosPropios.js?v=202612100150";
-import { copiaElemento } from "./homebrew.js?v=202612100150";
+import { construirDef, EFECTOS_PROPIO } from "./objetosPropios.js?v=202612100300";
+import { construirMonstruo } from "./monstruosPropios.js?v=202612100300";
+import { copiaElemento } from "./homebrew.js?v=202612100300";
 
 export const FORMATO = "astradungeon-biblioteca";
 
