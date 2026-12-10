@@ -1,15 +1,15 @@
 // Character sheet rendering (read-only view used by players and DMs).
-import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612091835";
-import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612091835";
-import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612091835";
-import { esc, mensajeError } from "../ui.js?v=202612091835";
-import { fichaObjeto, lineaDe } from "../objetos.js?v=202612091835";
-import { tarjetaConjuro } from "./conjuros.js?v=202612091835";
-import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612091835";
-import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612091835";
-import { firmaDe } from "../vivo.js?v=202612091835";
-import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612091835";
-import { nivelesPendientes } from "../subida.js?v=202612091835";
+import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612091840";
+import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612091840";
+import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612091840";
+import { esc, mensajeError } from "../ui.js?v=202612091840";
+import { fichaObjeto, lineaDe } from "../objetos.js?v=202612091840";
+import { tarjetaConjuro } from "./conjuros.js?v=202612091840";
+import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612091840";
+import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612091840";
+import { firmaDe } from "../vivo.js?v=202612091840";
+import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612091840";
+import { nivelesPendientes } from "../subida.js?v=202612091840";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],
@@ -349,7 +349,7 @@ function htmlEquipo(srd, hoja, r, jugable) {
 }
 
 // Inventory kinds for the filter pills (an object can be in several: a magic weapon is Armas and Mágicos).
-const CATEGORIAS_INV = [["equipado", "Equipado"], ["armas", "Armas"], ["armaduras", "Armaduras"], ["magicos", "Mágicos"], ["consumibles", "Consumibles"], ["otros", "Otros"]];
+const CATEGORIAS_INV = [["equipado", "Equipado"], ["armas", "Armas"], ["armaduras", "Armaduras"], ["magicos", "Mágicos"], ["consumibles", "Consumibles"], ["provisiones", "Provisiones"], ["otros", "Otros"]];
 function categoriasInventario(srd, o, consumible = esConsumible(srd, o)) {
   const d = srd.objetos[o.id] ? defDe(srd, o) : null;
   const c = [];
@@ -358,6 +358,7 @@ function categoriasInventario(srd, o, consumible = esConsumible(srd, o)) {
   if (d?.tipo === "armadura") c.push("armaduras");
   if (srd.objetos[o.id]?.tipo === "magico") c.push("magicos");
   if (consumible) c.push("consumibles");
+  if (srd.objetos[o.id]?.provision || o.def?.provision) c.push("provisiones");
   if (!c.some(x => x !== "equipado")) c.push("otros");
   return c;
 }

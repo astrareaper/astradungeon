@@ -1,28 +1,32 @@
 // DM profile: campaign list, create campaign, campaign detail (invite code, requests, players).
-import { coloresDeCampana, colorLibre, ocupados } from "../colores.js?v=202612091835";
-import { montarModoLibre } from "./modoLibre.js?v=202612091835";
-import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091835";
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091835";
-import { htmlCombateDM, activarCombateDM } from "./combate.js?v=202612091835";
-import { estado } from "../estado.js?v=202612091835";
+import { COSTE_DESCANSO, puntosProvision } from "../provisiones.js?v=202612091840";
+import { abrirCatalogo } from "./catalogo.js?v=202612091840";
+import { htmlFichaObjeto } from "./objetos.js?v=202612091840";
+import { fichaObjeto } from "../objetos.js?v=202612091840";
+import { coloresDeCampana, colorLibre, ocupados } from "../colores.js?v=202612091840";
+import { montarModoLibre } from "./modoLibre.js?v=202612091840";
+import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091840";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091840";
+import { htmlCombateDM, activarCombateDM } from "./combate.js?v=202612091840";
+import { estado } from "../estado.js?v=202612091840";
 import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, editarReglas, nuevoCodigo, desactivarCodigo,
   enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana
-} from "../datos.js?v=202612091835";
+} from "../datos.js?v=202612091840";
 import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, ponerColor, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl,
-  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612091835";
-import { cargarSrd } from "../srd.js?v=202612091835";
-import { calcular, conSigno, CARS, especieDe } from "../reglas.js?v=202612091835";
-import { montarHojaJugable, descansar } from "./hoja.js?v=202612091835";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612091835";
-import { db, doc, collection } from "../firebase.js?v=202612091835";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612091835";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091835";
-import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612091835";
-import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612091835";
-import { configurarAlmacen, leerConvoy, cambiarModo } from "../convoy.js?v=202612091835";
-import { generarPregenerado } from "../pregenerado.js?v=202612091835";
-import { sugerir, aplicarNivel } from "../subida.js?v=202612091835";
+  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612091840";
+import { cargarSrd } from "../srd.js?v=202612091840";
+import { calcular, conSigno, CARS, especieDe } from "../reglas.js?v=202612091840";
+import { montarHojaJugable, descansar } from "./hoja.js?v=202612091840";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612091840";
+import { db, doc, collection } from "../firebase.js?v=202612091840";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612091840";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091840";
+import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612091840";
+import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612091840";
+import { configurarAlmacen, leerConvoy, cambiarModo, almacenes as listaAlmacenes, consumirProvisiones } from "../convoy.js?v=202612091840";
+import { generarPregenerado } from "../pregenerado.js?v=202612091840";
+import { sugerir, aplicarNivel } from "../subida.js?v=202612091840";
 
 // Campaign rules form fields (creation and the Campaña tab): carrying weight, coin weight, convoy capacities.
 const CARGA = [["libre", "Sin límite (casual): no se cuenta el peso"], ["srd", "Reglas del SRD: capacidad FUE × 15; si te pasas, velocidad 5 pies"],
@@ -35,6 +39,13 @@ function camposReglas(reglas = {}, convoy = { capacidadObjetos: null, capacidadO
       <small>0 = el convoy no guarda objetos (todo lo llevan los personajes); vacío = sin límite.</small></label>
     <label>Capacidad de oro del convoy (PO) <input name="capOro" type="number" min="0" step="1" value="${convoy.capacidadOro ?? ""}" placeholder="Sin límite">
       <small>Por defecto 1000, para guardar recompensas mientras deciden qué hacer; vacío = sin límite.</small></label>
+    <label>Descanso largo <select name="descansoLargo">
+      <option value="libre" ${(reglas.descansoLargo || "libre") === "libre" ? "selected" : ""}>Libre</option>
+      <option value="provisiones" ${reglas.descansoLargo === "provisiones" ? "selected" : ""}>Con provisiones (100 puntos para todo el grupo)</option></select></label>
+    <label>Descanso corto <select name="descansoCorto">
+      <option value="libre" ${(reglas.descansoCorto || "libre") === "libre" ? "selected" : ""}>Libre</option>
+      <option value="provisiones" ${reglas.descansoCorto === "provisiones" ? "selected" : ""}>Con provisiones (25 puntos para todo el grupo)</option></select>
+      <small>Con provisiones, al dar el descanso eliges qué comida se gasta (de los almacenes abiertos y de los inventarios). Siempre puedes descansar sin consumir si la historia lo pide.</small></label>
     <label>Cómo se usan los almacenes <select name="modoConvoy">
       <option value="libre" ${(convoy.modo || "libre") === "libre" ? "selected" : ""}>Libre: cada quien toma y deja</option>
       <option value="aprobacion" ${convoy.modo === "aprobacion" ? "selected" : ""}>Con aprobación: alguien más del grupo aprueba</option></select></label>
@@ -42,7 +53,7 @@ function camposReglas(reglas = {}, convoy = { capacidadObjetos: null, capacidadO
 }
 function leerReglas(d) {
   const num = (v) => v === "" || v == null ? null : Math.max(0, Math.floor(Number(v)));
-  return { reglas: { carga: d.get("carga"), pesoMonedas: !!d.get("pesoMonedas") }, capacidadObjetos: num(d.get("capObjetos")), capacidadOro: num(d.get("capOro")),
+  return { reglas: { carga: d.get("carga"), pesoMonedas: !!d.get("pesoMonedas"), descansoLargo: d.get("descansoLargo") || "libre", descansoCorto: d.get("descansoCorto") || "libre" }, capacidadObjetos: num(d.get("capObjetos")), capacidadOro: num(d.get("capOro")),
     modo: d.get("modoConvoy") || "libre" };
 }
 
@@ -441,16 +452,21 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
     b.onclick = () => {
       const tipo = b.dataset.descansoGrupo;
       const nombre = tipo === "largo" ? "Descanso largo" : "Descanso corto";
-      if (!confirm(`¿${nombre} para ${activas.length} personaje(s)?`)) return;
-      conCarga(b, async () => {
+      const descansarGrupo = async (texto = "") => {
         for (const h of activas) {
-          await guardarHojaCampana(id, h.id, { ...h.sheet, estado: descansar(srd, h.sheet, tipo) }, h.sheet, { rol: "dm", tipo: "edit", motivo: `${nombre} del grupo` });
+          await guardarHojaCampana(id, h.id, { ...h.sheet, estado: descansar(srd, h.sheet, tipo) }, h.sheet, { rol: "dm", tipo: "edit", motivo: `${nombre} del grupo${texto}` });
         }
         await enviarAviso(id, { tipo: "descanso", titulo: `${nombre} para el grupo`,
-          texto: tipo === "largo" ? "Recuperaron PG, espacios de conjuro y usos." : "Recuperaron sus usos de descanso corto." }).catch(e => console.warn(e));
+          texto: (tipo === "largo" ? "Recuperaron PG, espacios de conjuro y usos." : "Recuperaron sus usos de descanso corto.") + texto }).catch(e => console.warn(e));
         toast(`${nombre} para el grupo`);
         estado.render();
-      });
+      };
+      // the campaign asks for provisions: the DM picks the food (open storages + inventories) until the cost is covered
+      if ((c.reglas || {})[tipo === "largo" ? "descansoLargo" : "descansoCorto"] === "provisiones") {
+        return abrirDescansoProvisiones({ cid: id, srd, activas, tipo, nombre, descansarGrupo });
+      }
+      if (!confirm(`¿${nombre} para ${activas.length} personaje(s)?`)) return;
+      conCarga(b, () => descansarGrupo());
     };
   });
   vista.querySelector("#subir-grupo")?.addEventListener("click", (ev) => {
@@ -859,4 +875,65 @@ export async function vistaPersonajeDM(vista, id) {
       location.hash = "#/dm";
     });
   };
+}
+
+// Rest with provisions: a catalog of the food the party can reach now (open storages and everyone's inventory), with a
+// counter of points (long rest 100, short 25). Not enough: no rest, unless the DM rests without eating (it's noted).
+async function abrirDescansoProvisiones({ cid, srd, activas, tipo, nombre, descansarGrupo }) {
+  const coste = COSTE_DESCANSO[tipo];
+  const almacenes = (await listaAlmacenes(cid)).filter(a => a.aid === "estado" || a.abierto);
+  const elementos = [];
+  for (const a of almacenes) for (const o of a.contenido.objetos) {
+    const pts = puntosProvision(srd, o);
+    if (pts && o.cantidad > 0) elementos.push({ ...o, clave: `a:${a.aid}:${o.id}`, nombre: srd.objetos[o.id]?.nombre || o.nombre, max: o.cantidad, pts, origen: { aid: a.aid }, donde: a.nombre, detalle: `${a.nombre} · ${pts} pts` });
+  }
+  for (const h of activas) for (const o of h.sheet.inventario?.objetos || []) {
+    const pts = puntosProvision(srd, o);
+    if (pts && o.cantidad > 0) elementos.push({ ...o, clave: `h:${h.id}:${o.id}`, nombre: srd.objetos[o.id]?.nombre || o.nombre, max: o.cantidad, pts, origen: { sid: h.id }, donde: h.name, detalle: `${h.name} · ${pts} pts` });
+  }
+  const puntos = (cesta) => cesta.reduce((t, x) => t + x.el.pts * x.cantidad, 0);
+  const lugares = [...new Set(elementos.map(e => e.donde))];
+  const catalogo = abrirCatalogo({
+    titulo: `${nombre}: provisiones`, unidad: ["provisión", "provisiones"], buscar: "Buscar: pan, carne, provisiones…", vacioPermitido: true,
+    elementos, max: (el) => el.max, mostrarHay: true,
+    filtrosFijos: lugares.length > 1 ? [["donde", "Dónde", lugares.map(l => [l, l])]] : [],
+    ordenes: [["pts", "Más puntos"], ["nombre", "Nombre"]],
+    filtrar: (lista, f) => {
+      const q = f.texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      return lista.filter(e => (!f.sub.donde || e.donde === f.sub.donde) && (!q || e.nombre.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(q)))
+        .sort(f.orden === "nombre" ? (a, b) => a.nombre.localeCompare(b.nombre, "es") : (a, b) => b.pts - a.pts);
+    },
+    tarjeta: (el, lado) => htmlFichaObjeto(fichaObjeto(srd, el), { lado, cantidad: el.cantidad, compacta: true, chipsExtra: [{ t: el.donde, clase: "equipado" }] }),
+    resumenCesta: (cesta) => { const p = puntos(cesta); return `<strong>${p} / ${coste} pts</strong>${p >= coste ? " · alcanza" : ` · faltan ${coste - p}`}`; },
+    revisar: {
+      boton: `${nombre} (consumir)`, ir: "Revisar",
+      html: (items) => {
+        const p = puntos(items);
+        return `<p class="${p >= coste ? "estado ok" : "aviso-texto"}">${p} de ${coste} puntos${p > coste ? ` · sobran ${p - coste} (se gasta lo elegido)` : p < coste ? ` · faltan ${coste - p}` : ""}</p>
+          ${elementos.length ? "" : `<p class="nota">El grupo no tiene provisiones a mano (en sus inventarios ni en almacenes abiertos).</p>`}
+          <button type="button" class="btn" id="sin-consumir">Descansar sin consumir (decisión del DM)</button>`;
+      },
+      activar: (form) => {
+        form.querySelector("#sin-consumir").onclick = (ev) => conCarga(ev.currentTarget, async () => {
+          catalogo.cerrar();
+          await descansarGrupo(" · sin consumir provisiones (decisión del DM)");
+        });
+      }
+    },
+    alConfirmar: async (cesta) => {
+      const p = puntos(cesta);
+      if (p < coste) return `Faltan ${coste - p} puntos de provisiones. Elige más comida o descansa sin consumir.`;
+      const porAlmacen = {}, porHoja = {};
+      for (const { el, cantidad } of cesta) {
+        const o = { id: el.id, nombre: el.nombre, cantidad };
+        if (el.origen.aid) (porAlmacen[el.origen.aid] ||= []).push(o); else (porHoja[el.origen.sid] ||= []).push(o);
+      }
+      const texto = `${nombre}: se comieron ${cesta.map(x => `${x.el.nombre}${x.cantidad > 1 ? ` ×${x.cantidad}` : ""}`).join(", ")}`;
+      await consumirProvisiones(cid, { almacenes: porAlmacen, hojas: porHoja }, texto);
+      // fresh sheets (the inventories just changed) before the rest itself
+      const frescas = await hojasDeCampana(cid);
+      for (const h of activas) { const f = frescas.find(x => x.id === h.id); if (f) h.sheet = f.sheet; }
+      await descansarGrupo(` · ${p} puntos de provisiones`);
+    }
+  });
 }

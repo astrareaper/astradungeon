@@ -2,7 +2,7 @@
 // group chips, subfilters and order, pick several things with quantities (− n +), add custom ones, then review and
 // confirm. The same panel serves rewards, adding objects to a sheet, trade offers, the convoy and encounter monsters;
 // each caller gives the cards, the filtering and what "confirm" does.
-import { esc, toast, conCarga } from "../ui.js?v=202612091835";
+import { esc, toast, conCarga } from "../ui.js?v=202612091840";
 
 const POR_PAGINA = 40;
 
@@ -126,6 +126,8 @@ export function abrirCatalogo(cfg) {
     const v = valorTotal();
     const aviso = avisoPendiente;
     avisoPendiente = "";
+    if (cfg.resumenCesta) return `<span class="cesta-resumen">${cfg.resumenCesta([...cesta.values()])}${aviso ? `<small class="cesta-aviso" role="status">${esc(aviso)}</small>` : ""}</span>
+      <button type="button" class="btn btn-primario" data-cat="revisar" ${cesta.size || cfg.vacioPermitido ? "" : "disabled"}>${esc(cfg.revisar?.ir || "Revisar y enviar")}</button>`;
     return `<span class="cesta-resumen"><strong>${cesta.size ? texto(total()) : `Ningún ${unidad[0]}`}</strong>${v ? ` · ${String(v).replace(".", ",")} PO` : ""}
         ${aviso ? `<small class="cesta-aviso" role="status">${esc(aviso)}</small>` : ""}</span>
       <button type="button" class="btn btn-primario" data-cat="revisar" ${cesta.size || cfg.vacioPermitido ? "" : "disabled"}>${esc(cfg.revisar?.ir || "Revisar y enviar")}</button>`;

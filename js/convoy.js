@@ -8,11 +8,11 @@
 // quantities, writes the sheet history (escribirCambioHoja) and a movement whose antes/despues match the stored convoy
 // exactly (firestore.rules checks it, like the sheet history).
 // Objects travel as { id, nombre, descripcion?, consumible?, cantidad }: SRD ids as they are, custom ones start with "propio_".
-import { db, doc, collection, getDoc, getDocs, setDoc, query, where, runTransaction, serverTimestamp } from "./firebase.js?v=202612091835";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612091835";
-import { limpiar, escribirCambioHoja } from "./personajes.js?v=202612091835";
-import { enviarAviso } from "./avisos.js?v=202612091835";
-import { ms } from "./ui.js?v=202612091835";
+import { db, doc, collection, getDoc, getDocs, setDoc, query, where, runTransaction, serverTimestamp } from "./firebase.js?v=202612091840";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612091840";
+import { limpiar, escribirCambioHoja } from "./personajes.js?v=202612091840";
+import { enviarAviso } from "./avisos.js?v=202612091840";
+import { ms } from "./ui.js?v=202612091840";
 
 const yo = () => estado.user.uid;
 const vacio = () => ({ oro: 0, objetos: [] });
@@ -523,4 +523,16 @@ export async function cerrarTrato(cid, t, estadoNuevo) {
     tx.update(ref.trato(cid, t.id), { estado: estadoNuevo, resueltoPor: yo(), resuelto: serverTimestamp() });
   });
   if (estadoNuevo === "rechazado") aviso(cid, { tipo: "comercio", titulo: `${t.nombrePj} rechazó ${t.precio} PO por ${textoObjetos([t.objeto])}`, para: "dm" });
+}
+
+// DM: provisions eaten in a rest, taken from open storages and from the party's inventories in one transaction.
+// almacenes: { aid: [{id, nombre, cantidad}] }, hojas: { sid: [{id, nombre, cantidad}] }.
+export async function consumirProvisiones(cid, { almacenes = {}, hojas = {} }, texto) {
+  const negar = (l) => l.map(o => ({ ...o, cantidad: -o.cantidad }));
+  await operar(cid, {
+    rol: "dm",
+    almacenes: Object.fromEntries(Object.entries(almacenes).filter(([, l]) => l.length).map(([a, l]) => [a, { objetos: negar(l) }])),
+    hojas: Object.fromEntries(Object.entries(hojas).filter(([, l]) => l.length).map(([sid, l]) => [sid, { objetos: negar(l) }])),
+    mov: { tipo: "consumir", texto, objetos: [...Object.values(almacenes).flat(), ...Object.values(hojas).flat()] }
+  });
 }

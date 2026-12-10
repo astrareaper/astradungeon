@@ -1,4 +1,5 @@
 // Loads the static SRD data files once and indexes them by id.
+import { PROVISIONES, PROVISION_SRD } from "./provisiones.js?v=202612091840";
 let cache = null;
 
 const ARCHIVOS = ["clases", "origenes", "conjuros", "equipo", "reglas", "niveles", "magicos"];
@@ -6,7 +7,7 @@ const ARCHIVOS = ["clases", "origenes", "conjuros", "equipo", "reglas", "niveles
 export async function cargarSrd(base = "datos/srd/") {
   if (cache) return cache;
   const leer = async (nombre) => {
-    const r = await fetch(`${base}${nombre}.json?v=202612091835`);
+    const r = await fetch(`${base}${nombre}.json?v=202612091840`);
     if (!r.ok) throw new Error(`No se pudo cargar ${nombre}.json`);
     return r.json();
   };
@@ -20,7 +21,7 @@ let bestiario = null;
 export async function cargarMonstruos(base = "datos/srd/") {
   if (bestiario) return bestiario;
   const nombre = "monstruos"; // same URL form as above, so versionar.py stamps it too
-  const r = await fetch(`${base}${nombre}.json?v=202612091835`);
+  const r = await fetch(`${base}${nombre}.json?v=202612091840`);
   if (!r.ok) throw new Error("No se pudo cargar monstruos.json");
   const { monstruos } = await r.json();
   bestiario = { lista: monstruos, porId: Object.fromEntries(monstruos.map(m => [m.id, m])) };
@@ -33,8 +34,10 @@ export function indexar({ clases, origenes, conjuros, equipo, reglas, niveles, m
   const porId = (lista) => Object.fromEntries(lista.map(x => [x.id, x]));
   if (niveles) clases = { ...clases, clases: clases.clases.map(c => fusionarNiveles(c, niveles.clases[c.id])) };
   if (magicos) equipo = { ...equipo, magicos: magicos.objetos };
+  // provisions (AstraDungeon's own list) join as the group "provisiones"; SRD rations count as provisions too
+  equipo = { ...equipo, provisiones: PROVISIONES, aventura: (equipo.aventura || []).map(o => PROVISION_SRD[o.id] ? { ...o, provision: PROVISION_SRD[o.id] } : o) };
   const objetos = {};
-  for (const grupo of ["armas", "armaduras", "paquetes", "aventura", "objetos", "herramientas", "magicos"]) {
+  for (const grupo of ["armas", "armaduras", "paquetes", "aventura", "objetos", "herramientas", "magicos", "provisiones"]) {
     for (const o of equipo[grupo] || []) objetos[o.id] = o;
   }
   return {

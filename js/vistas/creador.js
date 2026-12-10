@@ -1,14 +1,14 @@
 // Character builder: survey (or manual) → class → species → background → review → details → save.
-import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612091835";
-import { cargarSrd } from "../srd.js?v=202612091835";
-import { PREGUNTAS, puntuar, trasfondoSugerido, especieSugerida } from "../encuesta.js?v=202612091835";
+import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612091840";
+import { cargarSrd } from "../srd.js?v=202612091840";
+import { PREGUNTAS, puntuar, trasfondoSugerido, especieSugerida } from "../encuesta.js?v=202612091840";
 import {
   construirAutomatico, calcular, cambiarPaquete, conjurosDeLista, tirarCaracteristicas, costoCompraPuntos,
   conSigno, CARS, bonosAutomaticos, equiparAutomatico
-} from "../reglas.js?v=202612091835";
-import { crearPersonaje, enviarACampana, leerPersonaje, guardarPersonaje } from "../personajes.js?v=202612091835";
-import { tarjetaConjuro } from "./hoja.js?v=202612091835";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612091835";
+} from "../reglas.js?v=202612091840";
+import { crearPersonaje, enviarACampana, leerPersonaje, guardarPersonaje } from "../personajes.js?v=202612091840";
+import { tarjetaConjuro } from "./hoja.js?v=202612091840";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612091840";
 
 // perfil "dm": the DM creating one of their own characters (separate draft, saved to the DM's Personajes).
 let perfil = "player";

@@ -655,6 +655,26 @@ with sync_playwright() as p:
     if not pag.locator(".carga").count(): errores.append("no carry bar on the campaign sheet")
     carga_txt = pag.inner_text(".carga-cabeza strong") if pag.locator(".carga").count() else ""
     paso(f"campaign rules: detailed carrying, carry bar {carga_txt}")
+    # rests with provisions: long rest costs 100 points; Thalia carries a pack (100) and a bread (5)
+    pag.goto(URL + f"#/dm/c/{cid}/ajustes/reglas"); pag.wait_for_selector("#form-reglas")
+    pag.select_option("#form-reglas select[name=descansoLargo]", "provisiones"); pag.click("#form-reglas button[type=submit]"); pag.wait_for_timeout(700)
+    pag.evaluate("""([cid, sid]) => { const h = window.__db.get(`campaigns/${cid}/sheets/${sid}`).sheet;
+      h.inventario.objetos.push({ id: 'provisiones', cantidad: 1, equipado: false }, { id: 'prov_pan', cantidad: 2, equipado: false }); h.estado = { ...(h.estado || {}), pg: 3 }; }""", [cid, thalia])
+    pag.goto(URL + f"#/dm/c/{cid}"); pag.wait_for_selector("[data-descanso-grupo=largo]"); pag.click("[data-descanso-grupo=largo]"); pag.wait_for_selector(".catalogo-lista li")
+    pag.click(".catalogo-lista [data-sumar$=':prov_pan']"); pag.wait_for_timeout(100)
+    if "5 / 100" not in pag.inner_text(".cesta-resumen"): errores.append(f"provision points: {pag.inner_text('.cesta-resumen')}")
+    cat_confirmar(pag)
+    if not pag.locator(".catalogo-error").is_visible(): errores.append("a rest without enough provisions went through")
+    pag.click("[data-cat=seguir]"); pag.click(".catalogo-lista [data-sumar$=':provisiones']"); pag.wait_for_timeout(100)
+    pag.screenshot(path="/tmp/ad_provisiones.png")
+    cat_confirmar(pag); pag.wait_for_timeout(900)
+    th = hoja_de(thalia)
+    if cant(th, "provisiones") != 0 or cant(th, "prov_pan") != 1: errores.append(f"provisions not eaten: {th['objetos']}")
+    pg_th = pag.evaluate("([cid, sid]) => window.__db.get(`campaigns/${cid}/sheets/${sid}`).sheet.estado.pg", [cid, thalia])
+    if pg_th == 3: errores.append("long rest with provisions did not restore HP")
+    pag.goto(URL + f"#/dm/c/{cid}/ajustes/reglas"); pag.wait_for_selector("#form-reglas")
+    pag.select_option("#form-reglas select[name=descansoLargo]", "libre"); pag.click("#form-reglas button[type=submit]"); pag.wait_for_timeout(700)
+    paso("rest with provisions: not enough is refused, the pack (100) covers a long rest and is eaten")
 
     # ---- storages: the DM creates a bank (closed), players can't use it; opened, Thalia leaves gold there
     pag.goto(URL + f"#/dm/c/{cid}/ajustes/almacenes"); pag.wait_for_selector("#form-almacen")

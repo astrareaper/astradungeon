@@ -2,9 +2,9 @@
 // weapon properties and masteries, and the "para ti" lines (proficiency, what it changes on a given sheet, weight).
 // Used by the inventory, the Equipo tab and the catalogs (rewards, adding to a sheet, trade, convoy).
 // The texts are AstraDungeon's own short summaries of the SRD 5.2.1 rules.
-import { calcular, competenteConArma, pesoObjeto, conSigno } from "./reglas.js?v=202612091835";
-import { registrarPropio } from "./objetosPropios.js?v=202612091835";
-import { defDe, ranurasPara, equipar, NOMBRE_RANURA, MAX_SINTONIZADOS } from "./equipo.js?v=202612091835";
+import { calcular, competenteConArma, pesoObjeto, conSigno } from "./reglas.js?v=202612091840";
+import { registrarPropio } from "./objetosPropios.js?v=202612091840";
+import { defDe, ranurasPara, equipar, NOMBRE_RANURA, MAX_SINTONIZADOS } from "./equipo.js?v=202612091840";
 
 // Weapon properties, keyed by the start of the property text in equipo.json ("versátil (1d8)", "munición 80/320 (flecha)"…).
 export const PROPIEDADES = {
@@ -81,7 +81,7 @@ export function textoEfecto(e) {
 }
 
 // Catalog groups (the order the filters show them) and the group of each object.
-export const GRUPOS = [["armas", "Armas"], ["armaduras", "Armaduras"], ["aventura", "Aventura"], ["herramientas", "Herramientas"],
+export const GRUPOS = [["armas", "Armas"], ["armaduras", "Armaduras"], ["aventura", "Aventura"], ["provisiones", "Provisiones"], ["herramientas", "Herramientas"],
   ["paquetes", "Paquetes"], ["objetos", "Focos"], ["magicos", "Mágicos"]];
 export function grupoDe(srd, id) {
   for (const [g] of GRUPOS) if ((srd.equipo[g] || []).some(x => x.id === id)) return g;
@@ -159,6 +159,12 @@ export function fichaObjeto(srd, o, { hoja = null, r = null, indice = null, regl
       : base.consumible ? "Consumible" : "Equipo de aventura";
     f.resumen = base.resumen || "";
     if (base.lote) f.linea.push(`se vende de ${base.lote} en ${base.lote}`);
+  }
+  // provisions: their points for rests (100 = a long rest of the whole party, 25 = a short one)
+  const puntos = base?.provision || o.def?.provision;
+  if (puntos) {
+    if (!base || base.tipo !== "magico") f.tipo = base?.id === "raciones" ? "Consumible · comida · provisión" : "Provisión";
+    f.chips.unshift({ t: `${puntos} pts de descanso`, clase: "provision", explica: "Si la campaña pide provisiones para descansar: el descanso largo del grupo cuesta 100 puntos y el corto 25. El DM elige qué comida se gasta." });
   }
   if (base?.propio) { f.tipo = `${f.tipo} · propio`; f.grupo = "propio"; }
   if (f.consumible) f.chips.unshift({ t: "consumible", clase: "consumible", explica: "Se gasta al usarlo." });
