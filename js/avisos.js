@@ -10,10 +10,11 @@ const yo = () => estado.user.uid;
 
 // Sends a notice. `para`: "todos", "dm" or a list of player uids.
 // `enlace` "convoy" opens each person's own Convoy tab; `solicitudId` adds a quick "Aprobar" button.
-export async function enviarAviso(cid, { tipo = "general", titulo, texto = "", para = "todos", enlace = "", solicitudId = "" }) {
+// `sesionId` (phase B) adds the attendance buttons while the session is programmed and unanswered.
+export async function enviarAviso(cid, { tipo = "general", titulo, texto = "", para = "todos", enlace = "", solicitudId = "", sesionId = "" }) {
   const ref = doc(collection(db, "campaigns", cid, "avisos"));
   await setDoc(ref, {
-    tipo, titulo, texto, enlace, ...(solicitudId ? { solicitudId } : {}),
+    tipo, titulo, texto, enlace, ...(solicitudId ? { solicitudId } : {}), ...(sesionId ? { sesionId } : {}),
     para: Array.isArray(para) ? para : [para], nivel: nivelDePara(para),
     deUid: yo(), deNombre: nombreEnPerfil(),
     creado: serverTimestamp(), leidoPor: [yo()]

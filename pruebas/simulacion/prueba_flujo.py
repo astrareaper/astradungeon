@@ -940,6 +940,40 @@ with sync_playwright() as p:
     if "100 PX" not in pag.inner_text(".resumen-combate"): errores.append(f"encounter XP: {pag.inner_text('.resumen-combate')}")
     paso("encounter: player sees order, health state and conditions live (no turn prompts); finish with 100 XP and 'Dar recompensa'")
 
+    # ---- Phase B: sessions and attendance
+    ses_db = lambda: pag.evaluate("(cid) => JSON.parse(JSON.stringify([...window.__db.entries()].filter(([k]) => k.startsWith(`campaigns/${cid}/sesiones/`)).map(([k, v]) => ({ id: k.split('/')[3], ...v }))))", cid)
+    dispo = lambda sid: pag.evaluate("([c, s]) => window.__db.get(`campaigns/${c}/sheets/${s}`).disponibilidad || null", [cid, sid])
+    como(None, "Erik"); pag.goto(URL + f"#/dm/c/{cid}"); pag.wait_for_selector("#form-sesion")
+    pag.fill("#form-sesion input[name=fecha]", "2026-12-12T18:00"); pag.fill("#form-sesion input[name=lugar]", "Casa de Erik")
+    pag.click("#form-sesion button[type=submit]"); pag.wait_for_selector(".proxima-sesion[data-sesion]")
+    s1 = ses_db()[0]
+    if s1.get("estado") != "programada" or s1.get("fecha") != "2026-12-12T18:00": errores.append(f"session not programmed: {s1}")
+    if not pag.evaluate("([c, s]) => [...window.__db.entries()].some(([k, v]) => k.startsWith(`campaigns/${c}/avisos/`) && v.sesionId === s && (v.para || []).includes('u_bea'))", [cid, s1["id"]]):
+        errores.append("players got no attendance notice")
+    if "sábado 12 dic" not in pag.inner_text(".proxima-sesion").lower(): errores.append("next session without its date")
+    brom_antes = dispo("brom")
+    como("u_bea", "Bea"); pag.goto(URL + "#/jugador/notificaciones"); pag.wait_for_selector("[data-asistir=cubranme]")
+    pag.click("[data-asistir=cubranme]"); pag.wait_for_timeout(900)
+    a_bea = (ses_db()[0].get("asistencia") or {}).get("u_bea") or {}
+    if a_bea.get("r") != "cubranme": errores.append(f"Bea's answer not saved: {a_bea}")
+    if dispo("brom") != "cubranme": errores.append("'Que me cubran' didn't make Brom available for a loan")
+    if pag.locator(f"[data-sesion='{s1['id']}'][data-asistir]").count(): errores.append("attendance buttons still shown after answering")
+    como(None, "Erik"); pag.goto(URL + f"#/dm/c/{cid}"); pag.wait_for_selector(".proxima-sesion")
+    t = pag.inner_text(".proxima-sesion")
+    if "Que los cubran" not in t or "Brom" not in pag.inner_text(".cubrir"): errores.append("DM doesn't see who asked to be covered: " + t)
+    pag.screenshot(path="/tmp/ad_sesion.png", full_page=True)
+    pag.click("text=Cerrar como jugada"); pag.fill("#form-cerrar textarea[name=resumen]", "Vencieron a los lobos del bosque.")
+    pag.click("#form-cerrar button[type=submit]"); pag.wait_for_timeout(900)
+    if ses_db()[0].get("estado") != "jugada": errores.append("session not closed")
+    if "lobos del bosque" not in pag.inner_text(".ultima-vez"): errores.append("closing summary didn't become 'La última vez'")
+    if not pag.locator("#form-sesion").count(): errores.append("no form for the next session after closing")
+    pag.click("[data-segmento-boton=sesiones]")
+    if "Jugada" not in pag.inner_text(".lista-sesiones"): errores.append("session list without the played session")
+    como("u_bea", "Bea"); pag.goto(URL + f"#/jugador/c/{cid}/ir/cronica"); pag.wait_for_selector(".cronica"); pag.wait_for_timeout(1200)
+    if dispo("brom") != brom_antes: errores.append(f"Brom's availability not restored after the session: {dispo('brom')} (was {brom_antes})")
+    como(None, "Erik")
+    paso("sessions: DM programs, player answers 'Que me cubran' from the bell (character available), DM sees it, closes with summary, list, availability restored")
+
     # ---- A9: XP levelling — party XP by default, exceptions per sheet
     campana_doc = lambda: pag.evaluate("(cid) => window.__db.get(`campaigns/${cid}`)", cid)
     nivel_de = lambda sid: hoja_de(sid)["nivel"] if "nivel" in hoja_de(sid) else pag.evaluate("([c, s]) => window.__db.get(`campaigns/${c}/sheets/${s}`).sheet.identidad.nivel", [cid, sid])

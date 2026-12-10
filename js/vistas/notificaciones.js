@@ -5,7 +5,10 @@
 // can write to the party from here (this replaces the old Avisos tab).
 import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612100115";
 import { estado } from "../estado.js?v=202612100115";
-import { misCampanasDM, misCampanasJugador } from "../datos.js?v=202612100115";
+import { misCampanasDM, misCampanasJugador, sesionesDe } from "../datos.js?v=202612100115";
+import { hojasDeCampana } from "../personajes.js?v=202612100115";
+import { responderSesion } from "./cronica.js?v=202612100115";
+import { RESPUESTAS } from "../sesiones.js?v=202612100115";
 import { misAvisos, marcarLeidos, enviarAviso } from "../avisos.js?v=202612100115";
 import { nivelAviso, recientes, novedadesSinVer } from "../clasificarAvisos.js?v=202612100115";
 import { leerNovedades, novedadVista, marcarNovedadesVistas, iniciarCampana } from "../notificaciones.js?v=202612100115";
@@ -16,7 +19,7 @@ import { db, collection } from "../firebase.js?v=202612100115";
 import { escuchar, refrescarVista } from "../vivo.js?v=202612100115";
 
 const TIPOS = { nivel: "Nivel", dm: "Del DM", personaje: "Personaje", oro: "Oro", objeto: "Objeto", descanso: "Descanso", comercio: "Comercio",
-  convoy: "Convoy", recompensa: "Recompensa", general: "Aviso" };
+  convoy: "Convoy", recompensa: "Recompensa", sesion: "Sesión", general: "Aviso" };
 const filtros = {};
 
 // Where a notice's link leads for this person.
@@ -32,24 +35,32 @@ export async function vistaNotificaciones(vista, perfil, cidFiltro = "") {
   cargando(vista);
   const soyDm = perfil === "dm";
   const base = baseDe(perfil);
-  let campanas, avisos, aprob, novedades;
+  let campanas, avisos, aprob, novedades, sesiones;
   try {
     campanas = await (soyDm ? misCampanasDM() : misCampanasJugador());
     if (cidFiltro) campanas = campanas.filter(c => c.id === cidFiltro);
-    [avisos, aprob, novedades] = await Promise.all([
+    [avisos, aprob, novedades, sesiones] = await Promise.all([
       Promise.all(campanas.map(c => misAvisos(c.id, soyDm).then(l => recientes(l)).catch(() => []))),
       Promise.all(campanas.map(c => aprobables(c.id, soyDm).catch(() => new Set()))),
-      cidFiltro ? [] : leerNovedades()]);
+      cidFiltro ? [] : leerNovedades(),
+      // players answer attendance right from the notice
+      Promise.all(campanas.map(c => soyDm ? [] : sesionesDe(c.id).catch(() => [])))]);
   } catch (e) {
     vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p>`;
     return;
   }
   const yo = estado.user.uid;
+  // a session notice waits for my answer while the session is programmed and I haven't answered
+  const sesionAbierta = (i, a) => {
+    const ses = a.sesionId && sesiones[i].find(x => x.id === a.sesionId);
+    return ses && ses.estado === "programada" && !ses.asistencia?.[yo] ? ses : null;
+  };
+  const esperando = (i, a) => (a.solicitudId && aprob[i].has(a.solicitudId)) || !!sesionAbierta(i, a);
   const filas = [];
   campanas.forEach((c, i) => {
     for (const a of avisos[i]) {
-      const accion = a.solicitudId && aprob[i].has(a.solicitudId);
-      filas.push({ c, a, accion, nivel: accion ? "para_ti" : nivelAviso(a), nuevo: !(a.leidoPor || []).includes(yo) || accion });
+      const accion = esperando(i, a);
+      filas.push({ c, a, accion, sesion: sesionAbierta(i, a), nivel: accion ? "para_ti" : nivelAviso(a), nuevo: !(a.leidoPor || []).includes(yo) || accion });
     }
   });
   const sinVer = novedadesSinVer(novedades, novedadVista());
@@ -59,10 +70,11 @@ export async function vistaNotificaciones(vista, perfil, cidFiltro = "") {
   const nuevosC = deCampana.filter(f => f.nuevo).length;
   const unica = cidFiltro ? campanas[0] : null;
 
-  const tarjeta = ({ c, a, accion, nuevo }) => `<article class="notif tono-ti ${nuevo ? "nueva" : ""}" ${atributosFiltro("notif", ["para_ti"], `${c.name} ${a.titulo} ${a.texto || ""}`)}>
+  const tarjeta = ({ c, a, accion, nuevo, sesion }) => `<article class="notif tono-ti ${nuevo ? "nueva" : ""}" ${atributosFiltro("notif", ["para_ti"], `${c.name} ${a.titulo} ${a.texto || ""}`)}>
     <header><span class="notif-origen">${esc(c.name)} · ${esc(TIPOS[a.tipo] || "Aviso")}</span><small>${esc(fecha(a.creado))}</small></header>
     <p class="notif-titulo">${esc(a.titulo)}</p>${a.texto ? `<p class="notif-texto">${esc(a.texto)}</p>` : ""}
-    <div class="acciones">${accion ? `<button class="btn btn-chico btn-primario" data-aprobar-solicitud="${esc(a.solicitudId)}" data-cid="${esc(c.id)}">Aprobar</button>` : ""}
+    <div class="acciones">${sesion ? RESPUESTAS.map(([v, t]) => `<button class="btn btn-chico ${v === "si" ? "btn-primario" : ""}" data-asistir="${v}" data-cid="${esc(c.id)}" data-sesion="${esc(sesion.id)}">${t}</button>`).join("") : ""}
+      ${accion && a.solicitudId ? `<button class="btn btn-chico btn-primario" data-aprobar-solicitud="${esc(a.solicitudId)}" data-cid="${esc(c.id)}">Aprobar</button>` : ""}
       <a class="btn btn-chico" href="${esc(enlaceDe(a, c.id, soyDm))}">Abrir</a></div>
   </article>`;
   const fila = ({ c, a, nuevo }) => `<a class="notif tono-campana ${nuevo ? "nueva" : ""}" href="${esc(enlaceDe(a, c.id, soyDm))}" ${atributosFiltro("notif", ["campana"], `${c.name} ${a.titulo} ${a.texto || ""}`)}>
@@ -95,6 +107,16 @@ export async function vistaNotificaciones(vista, perfil, cidFiltro = "") {
 
   activarFiltros(vista, filtros);
   vista.querySelectorAll("[data-aprobar-solicitud]").forEach(b => activarAprobar(b.parentElement, b.dataset.cid, soyDm));
+  vista.querySelectorAll("[data-asistir]").forEach(b => {
+    b.onclick = () => conCarga(b, async () => {
+      const i = campanas.findIndex(c => c.id === b.dataset.cid);
+      const ses = sesiones[i].find(x => x.id === b.dataset.sesion);
+      const propias = (await hojasDeCampana(b.dataset.cid)).filter(h => h.status === "activo" && h.ownerUid === yo && h.mode !== "pnj");
+      await responderSesion(b.dataset.cid, ses, b.dataset.asistir, propias);
+      toast(b.dataset.asistir === "si" ? "¡Nos vemos en la mesa!" : "Respuesta enviada al DM");
+      estado.render();
+    });
+  });
   const form = vista.querySelector("#form-aviso");
   if (form) form.onsubmit = (ev) => {
     ev.preventDefault();
@@ -106,7 +128,7 @@ export async function vistaNotificaciones(vista, perfil, cidFiltro = "") {
     });
   };
   // Shown = read (except what still waits for an answer); news seen.
-  campanas.forEach((c, i) => marcarLeidos(c.id, avisos[i].filter(a => !(a.solicitudId && aprob[i].has(a.solicitudId)))).catch(e => console.warn(e)));
+  campanas.forEach((c, i) => marcarLeidos(c.id, avisos[i].filter(a => !esperando(i, a))).catch(e => console.warn(e)));
   if (sinVer.length) marcarNovedadesVistas(novedades);
   iniciarCampana(perfil);
   for (const c of campanas) escuchar(collection(db, "campaigns", c.id, "avisos"), () => refrescarVista(vista), (l) => l.map(a => a.id));

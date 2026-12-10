@@ -12,7 +12,7 @@ import { htmlCombateDM, activarCombateDM } from "./combate.js?v=202612100115";
 import { estado } from "../estado.js?v=202612100115";
 import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, editarReglas, nuevoCodigo, desactivarCodigo,
-  enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana
+  enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana, sesionesDe
 } from "../datos.js?v=202612100115";
 import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, ponerColor, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl,
   controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612100115";
@@ -25,7 +25,7 @@ import { escuchar, refrescarVista } from "../vivo.js?v=202612100115";
 import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612100115";
 import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612100115";
 import { htmlNav, NOMBRE_SECCION, cambiarCampanaDM, cambiarPersonaje, htmlBarraSecciones, recordarVisita } from "./navegacion.js?v=202612100115";
-import { htmlCronica, activarCronica } from "./cronica.js?v=202612100115";
+import { htmlCronica, activarCronica, firmaSesiones } from "./cronica.js?v=202612100115";
 import { porExperiencia, listaParaSubir, subenConElGrupo, companerosQueSiguen, umbral, PROGRESIONES, limiteNivel, difNivel, progresionDe, nivelGrupo, opcionesProgresion } from "../experiencia.js?v=202612100115";
 import { htmlExperienciaGrupo, htmlProgresionPj, grupoListo, darExperiencia, infoXp } from "./experiencia.js?v=202612100115";
 import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612100115";
@@ -338,9 +338,10 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
       <section class="tarjeta"><h2>Avisos</h2>${await htmlAvisos(id, avisos, { convoyHref: `#/dm/c/${id}/convoy`, porAprobar: await aprobables(id, true) })}</section>`,
     convoy: () => `<div id="convoy"></div>`,
     comercio: () => `<div id="convoy"></div>`,
-    cronica: () => htmlCronica(c, { soyDm: true }),
+    cronica: () => htmlCronica(c, { soyDm: true, sesiones, hojas }),
   };
   const convoyEstado = seccion === "ajustes" ? await leerConvoy(id) : null;
+  const sesiones = seccion === "cronica" ? await sesionesDe(id).catch(() => []) : [];
   vista.innerHTML = `${cabecera}<div class="con-barra">${await (SECCIONES[seccion] || SECCIONES.grupo)()}</div>${barra}`;
   if (seccion === "ajustes") {
     activarSegmentos(vista, `ajustes:${id}`, ["jugadores", "reglas", "almacenes", "objetos", "datos"].includes(extra) ? extra : null);
@@ -350,7 +351,10 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
   if (seccion === "convoy" || seccion === "comercio") await montarConvoy(vista, vista.querySelector("#convoy"), { cid: id, c, srd, soyDm: true, hojas: activas, comercio: seccion === "comercio" });
   if (seccion === "avisos") activarAprobar(vista, id, true);
   if (seccion === "combate") activarCombateDM(vista, id, { srd, hojas, c });
-  if (seccion === "cronica") activarCronica(vista, c, true);
+  if (seccion === "cronica") {
+    activarCronica(vista, c, true, { sesiones });
+    escuchar(collection(db, "campaigns", id, "sesiones"), () => refrescarVista(vista), firmaSesiones);
+  }
 
   // Edit name and description
   const formEditar = vista.querySelector("#form-editar");

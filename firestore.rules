@@ -234,6 +234,18 @@ service cloud.firestore {
         }
       }
 
+      // ---------- Sessions and attendance: the DM programs, closes or cancels; each player answers only for themselves ----------
+      match /sesiones/{sesId} {
+        allow read: if signedIn() && (isDm(cid) || isMember(cid));
+        allow create, delete: if signedIn() && isDm(cid);
+        allow update: if signedIn() && (
+          isDm(cid)
+          || (isMember(cid)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['asistencia'])
+            && request.resource.data.asistencia.diff(resource.data.asistencia).affectedKeys().hasOnly([me()])
+            && request.resource.data.asistencia[me()].r in ['si', 'no', 'cubranme']));
+      }
+
       // ---------- DM-only notes (custom objects' private notes, key objects) ----------
       match /dm/{docId} {
         allow read, write: if signedIn() && isDm(cid);

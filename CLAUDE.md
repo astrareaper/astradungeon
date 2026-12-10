@@ -44,6 +44,17 @@ Product decisions, user flows, data model and visual identity live in the claude
   (campaign doc `ultimaVez {texto, sesion, editado}`, DM publishes with `guardarUltimaVez` + optional blue notice) and
   "La mesa" (`mesa {horario, lugar, minimo, notas}`, `guardarMesa`); Sesiones · Memorial · Historia show as one "pronto" chip.
   Players' "Mis campañas" rows link to `#/jugador/c/{cid}/ir/cronica`.
+  Sessions (phase B): the Crónica has segments Portada · Sesiones (`htmlSegmentos`; Memorial · Historia still "pronto").
+  `campaigns/{cid}/sesiones/{id}` `{numero, fecha "YYYY-MM-DDTHH:MM" local, lugar, nota, estado programada|jugada|cancelada,
+  asistencia {uid: {r si|no|cubranme, nombre, en, cubrir?, previa?, limpio?}}, resumen?, motivo?}` (datos.js `sesionesDe`,
+  `crearSesion`, `editarSesion`, `borrarSesion`, `responderAsistencia`; rules: DM writes, a member only their own
+  `asistencia` key). Pure logic in `js/sesiones.js` (`proxima`, `siguienteNumero`, `conteo`, `minimo` vs `mesa.minimo` →
+  llega/puede/no_llega, `coberturasPendientes`, `fechaSesion`, `cuando`). Portada "Próxima sesión": DM programs (yellow
+  notice to every player with `sesionId`), edits, closes as played (summary → `ultimaVez` + blue notice) or cancels
+  (suggested when the minimum can't be reached); players answer Asisto / No asisto / Que me cubran there or straight from
+  the bell (`responderSesion`; answers other than a first "sí" notify the DM). "Que me cubran" sets `disponibilidad:
+  "cubranme"` on the player's own sheets (DM picks who covers via `#quien` links on the card); `limpiarCoberturas` puts the
+  previous value back from the player's app once the session is closed.
 - Navigation shell (A2): `js/vistas/navegacion.js` — `htmlNav({atras, ruta, extra})` (44 px ‹ = one level up, tappable
   breadcrumb), `htmlCambiar` (⇄ menu), `cambiarCampanaDM` / `cambiarCampanaJugador` / `cambiarPersonaje` (⇄ lists, cached 2 min,
   keep the current tab). Used on every screen below a home (the old "← …" `.migas` links are gone, except inside the
@@ -294,7 +305,7 @@ Product decisions, user flows, data model and visual identity live in the claude
 - `node pruebas/objetos.test.mjs` (object cards, "para ti", catalog filters, custom objects with rules),
   `node pruebas/combate.test.mjs` (initiative scale, table/timeline reorder rules, initials), `node pruebas/colores.test.mjs`
   `node pruebas/avisos.test.mjs` (notification levels, 90-day window, counts, news) and `node pruebas/experiencia.test.mjs` (XP table,
-  progression rules, who levels with the party).
+  progression rules, who levels with the party), `node pruebas/sesiones.test.mjs` (next session, numbering, attendance, minimum).
 - `node --check` misses some template-literal errors: the simulation (or loading the page) is the real syntax check.
 - `node pruebas/motor.test.mjs`: 432 class/species/background combinations through the engine, plus every class
   levelled 1→20 with the assistant's suggested picks.

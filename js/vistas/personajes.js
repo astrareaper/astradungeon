@@ -5,11 +5,11 @@ import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612100115";
 import { cargarSrd } from "../srd.js?v=202612100115";
 import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana,
   controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad, ponerColor } from "../personajes.js?v=202612100115";
-import { misCampanasJugador, leerCampana, salirDeCampana } from "../datos.js?v=202612100115";
+import { misCampanasJugador, leerCampana, salirDeCampana, sesionesDe } from "../datos.js?v=202612100115";
 import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612100115";
 import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612100115";
 import { htmlNav, NOMBRE_SECCION, cambiarCampanaJugador, cambiarPersonaje, recordarVisita } from "./navegacion.js?v=202612100115";
-import { htmlCronica } from "./cronica.js?v=202612100115";
+import { htmlCronica, activarCronica, limpiarCoberturas, firmaSesiones } from "./cronica.js?v=202612100115";
 import { infoXp } from "./experiencia.js?v=202612100115";
 import { montarConvoy } from "./convoy.js?v=202612100115";
 import { tratos, pedirVenta } from "../convoy.js?v=202612100115";
@@ -133,6 +133,9 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
   // my own characters someone covers for me while I'm absent stay in the switch (read-only until I come back)
   const cubierta = (x) => x.ownerUid === yo && x.mode !== "pnj" && x.jugadorUid && x.jugadorUid !== yo;
   const mias = activas.filter(x => loJuega(x, yo) || cubierta(x));
+  // my own characters here (not loans): "Que me cubran" marks them; after the session they go back as they were
+  const propias = activas.filter(x => x.ownerUid === yo && x.mode !== "pnj");
+  limpiarCoberturas(cid, () => sesionesDe(cid), propias).catch(e => console.warn(e));
   if (!loJuega(h, yo) && !cubierta(h)) {
     const otra = mias[0];
     vista.innerHTML = `<section class="tarjeta angosta"><h1>Este personaje ya no está contigo</h1>
@@ -190,8 +193,11 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
     return;
   }
   if (seccion === "cronica") {
-    vista.innerHTML = `${cabecera}<div class="con-barra">${htmlCronica(c, { soyDm: false })}</div>${barra}`;
+    const sesiones = await sesionesDe(cid).catch(() => []);
+    vista.innerHTML = `${cabecera}<div class="con-barra">${htmlCronica(c, { soyDm: false, sesiones })}</div>${barra}`;
+    activarCronica(vista, c, false, { sesiones, misHojas: propias });
     escuchar(doc(db, "campaigns", cid), () => refrescarVista(vista), (x) => x && { mesa: x.mesa, ultimaVez: x.ultimaVez?.texto, d: x.description });
+    escuchar(collection(db, "campaigns", cid, "sesiones"), () => refrescarVista(vista), firmaSesiones);
     vigilarConvoy(vista, cid, false);
     banda();
     return;

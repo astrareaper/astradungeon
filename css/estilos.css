@@ -1208,3 +1208,29 @@ details.conjuro > summary { display: flex; flex-wrap: wrap; align-items: center;
 .experiencia-grupo #form-xp label:nth-child(3), .experiencia-grupo #form-xp button { grid-column: 1 / -1; }
 .experiencia-grupo #form-xp input, .experiencia-grupo #form-xp select { width: 100%; }
 .etiqueta-atras { background: var(--peligro-fondo); color: var(--peligro); border: 1px solid var(--peligro-borde); }
+
+/* ---------- Sessions and attendance (phase B) ---------- */
+.cronica-pestanas .segmentos { flex: 1 1 14rem; margin: 0; }
+.cronica-pestanas .segmento small { color: var(--tenue); font-weight: 600; }
+.proxima-sesion { border-color: var(--acento-oscuro); }
+.proxima-sesion .encabezado { align-items: baseline; }
+.fecha-sesion { margin: .1rem 0 .2rem; font: 800 1.35rem/1.2 var(--fuente-texto); color: var(--texto); }
+.respuestas { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: .7rem 0; }
+.respuestas .btn { min-height: 44px; padding: .4rem .3rem; font-size: .9rem; }
+.asistencia { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .3rem; font-size: .92rem; color: var(--suave); }
+.asist-cuenta { display: inline-block; min-width: 1.6rem; text-align: center; font-weight: 800; color: var(--texto); }
+.asist-si .asist-cuenta { color: var(--ok); }
+.asist-no .asist-cuenta { color: var(--peligro); }
+.asist-cubranme .asist-cuenta { color: var(--aviso); }
+.aviso-minimo { margin: .4rem 0; padding: .5rem .7rem; border-radius: 10px; border: 1px solid var(--borde); color: var(--suave); font-size: .9rem; }
+.aviso-minimo.mal { background: var(--peligro-fondo); border-color: var(--peligro-borde); color: var(--peligro); }
+.aviso-minimo.bien { background: var(--ok-fondo); border-color: var(--ok-borde); color: var(--ok); }
+.cubrir { margin: .5rem 0; font-size: .92rem; }
+.cubrir ul { margin: .3rem 0 0; padding-left: 1.1rem; }
+.acciones-sesion { display: grid; gap: .4rem; margin-top: .6rem; }
+.lista-sesiones { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.sesion-fila { border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); padding: .6rem .8rem; }
+.sesion-fila summary { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; cursor: pointer; min-height: 36px; }
+.sesion-fila summary span:first-of-type { color: var(--suave); }
+.sesion-fila.estado-cancelada { opacity: .75; }
+.sesion-fila .texto-cronica { margin-top: .5rem; }

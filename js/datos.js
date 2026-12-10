@@ -256,6 +256,31 @@ export async function guardarUltimaVez(cid, { texto, sesion }) {
   await updateDoc(doc(db, "campaigns", cid), { ultimaVez: { texto, sesion: sesion || null, editado: serverTimestamp() } });
 }
 
+// ---------- Sessions and attendance (phase B) ----------
+// campaigns/{cid}/sesiones/{id}; the DM writes everything, each player only their own entry in `asistencia`.
+const colSesiones = (cid) => collection(db, "campaigns", cid, "sesiones");
+export async function sesionesDe(cid) {
+  const snap = await getDocs(colSesiones(cid));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+export async function crearSesion(cid, { numero, fecha, lugar, nota }) {
+  const ref = doc(colSesiones(cid));
+  await setDoc(ref, { numero, fecha, lugar: lugar || "", nota: nota || "", estado: "programada", asistencia: {},
+    creada: serverTimestamp(), creadaPor: uid() });
+  return ref.id;
+}
+// DM: date/place/note, closing (jugada + resumen) or cancelling (cancelada + motivo).
+export async function editarSesion(cid, id, campos) {
+  await updateDoc(doc(db, "campaigns", cid, "sesiones", id), { ...campos, editada: serverTimestamp() });
+}
+export async function borrarSesion(cid, id) {
+  const lote = writeBatch(db); lote.delete(doc(db, "campaigns", cid, "sesiones", id)); await lote.commit();
+}
+// A player's answer (only their own key; the rules check it).
+export async function responderAsistencia(cid, id, respuesta) {
+  await updateDoc(doc(db, "campaigns", cid, "sesiones", id), { [`asistencia.${uid()}`]: { ...respuesta, en: serverTimestamp() } });
+}
+
 // XP levelling (A9): the party's shared XP (each member's XP) lives on the campaign doc; only the DM writes it.
 export async function guardarXpGrupo(cid, xp) {
   await updateDoc(doc(db, "campaigns", cid), { xpGrupo: Math.max(0, Math.floor(xp)) });
