@@ -204,6 +204,11 @@ Product decisions, user flows, data model and visual identity live in the claude
   companions that follow them). Encounter results: "Dar experiencia" (share per character present → party pool and
   individual sheets; `e.xpDado`). Notices: blue "El grupo ganó N PX", yellow to the DM "puede subir a nivel N". Sheets in XP
   campaigns get `.barra-xp` at the top of the header (`infoXp`). Rules suggest, never block: nothing levels up by itself.
+  Who may use which rule: `opcionesProgresion(h)` ("fijo" only for the DM's characters: PNJ / companions; "dueno" only with
+  `acompanaA`). Approving a character in an XP campaign asks for its rule (applied after approval with `guardarHojaCampana`).
+  Gap safeguard `reglas.difNivel` (default 3, 0 = no limit; ⚙ → Reglas): `limiteNivel` = party level (`nivelGrupo`, highest
+  "grupo" sheet) + gap; own XP is capped under it (`xpConTope`, never lowering a sheet's XP), "Lista para subir" stops there,
+  a manual "Subir nivel" past it asks first, tags "N niveles detrás del grupo" (`nivelesDetras`) / "sobre el límite".
 - `js/subida.js` level-up logic: `pasosNivel` (what to choose at level n), `sugerir`, `aplicarNivel`,
   `nivelesPendientes`. `js/vistas/subida.js` the assistant screen, opened from a banner on the playable sheet.
 - `js/vistas/`: `inicio.js`, `jugador.js`, `creador.js` (wizard, draft in localStorage), `personajes.js`,

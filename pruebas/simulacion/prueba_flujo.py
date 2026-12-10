@@ -944,31 +944,37 @@ with sync_playwright() as p:
     campana_doc = lambda: pag.evaluate("(cid) => window.__db.get(`campaigns/${cid}`)", cid)
     nivel_de = lambda sid: hoja_de(sid)["nivel"] if "nivel" in hoja_de(sid) else pag.evaluate("([c, s]) => window.__db.get(`campaigns/${c}/sheets/${s}`).sheet.identidad.nivel", [cid, sid])
     pag.goto(URL + f"#/dm/c/{cid}/ajustes/reglas"); pag.wait_for_selector("#form-reglas")
-    pag.select_option("#form-reglas select[name=nivelacion]", "experiencia"); pag.click("#form-reglas button[type=submit]"); pag.wait_for_timeout(600)
+    pag.select_option("#form-reglas select[name=nivelacion]", "experiencia"); pag.fill("#form-reglas input[name=difNivel]", "2"); pag.click("#form-reglas button[type=submit]"); pag.wait_for_timeout(600)
+    if (campana_doc().get("reglas") or {}).get("difNivel") != 2: errores.append("level-gap safeguard not saved")
     if (campana_doc().get("reglas") or {}).get("nivelacion") != "experiencia": errores.append("XP mode not saved in the campaign rules")
+    activas_xp = pag.evaluate("(cid) => [...window.__db.entries()].filter(([k, v]) => k.startsWith(`campaigns/${cid}/sheets/`) && k.split('/').length === 4 && v.status === 'activo').map(([k, v]) => [k.split('/')[3], v.sheet.identidad.nivel, v.mode])", cid)
+    pag.goto(URL + f"#/dm/c/{cid}/grupo"); pag.wait_for_selector(".experiencia-grupo")
+    # every sheet here is a player's by now (the PNJ was handed over): "Nivel fijo" is only for the DM's characters
+    if pag.locator("[data-progresion] option[value=fijo]").count(): errores.append("'Nivel fijo' offered for a player's character")
+    if not pag.locator(".etiqueta-atras").count(): errores.append("no warning for characters far behind the party (gap 2)")
+    # the handed-over level-12 character goes its own way (own XP), so it stays out of the party level-up
+    fija = max(activas_xp, key=lambda x: x[1])[0]
+    pag.select_option(f"[data-progresion='{fija}']", "individual"); pag.wait_for_timeout(900)
+    if pag.evaluate("([c, s]) => window.__db.get(`campaigns/${c}/sheets/${s}`).sheet.identidad.progresion", [cid, fija]) != "individual": errores.append("own-XP rule not saved")
     pag.goto(URL + f"#/dm/c/{cid}/combate/{eid}"); pag.wait_for_selector("#dar-xp")
-    activas_xp = pag.evaluate("(cid) => [...window.__db.entries()].filter(([k, v]) => k.startsWith(`campaigns/${cid}/sheets/`) && k.split('/').length === 4 && v.status === 'activo').map(([k, v]) => [k.split('/')[3], v.sheet.identidad.nivel])", cid)
     pag.click("#dar-xp"); pag.wait_for_timeout(900)
     xp1 = campana_doc().get("xpGrupo") or 0
     if xp1 <= 0: errores.append(f"encounter XP not added to the party: {xp1}")
-    pag.goto(URL + f"#/dm/c/{cid}/grupo"); pag.wait_for_selector(".experiencia-grupo")
-    # one sheet stays at a fixed level; then enough XP for the next level
-    fija = activas_xp[-1][0]
-    pag.select_option(f"[data-progresion='{fija}']", "fijo"); pag.wait_for_timeout(900)
+    pag.goto(URL + f"#/dm/c/{cid}/grupo")
     pag.wait_for_selector(".experiencia-grupo")
     pag.fill("#form-xp input[name=cantidad]", "20000"); pag.fill("#form-xp input[name=motivo]", "Prueba"); pag.click("#form-xp button[type=submit]"); pag.wait_for_timeout(900)
     if not pag.evaluate("(cid) => [...window.__db.entries()].some(([k, v]) => k.startsWith(`campaigns/${cid}/avisos/`) && /puede subir a nivel/.test(v.titulo) && (v.para || []).includes('dm'))", cid):
         errores.append("no 'puede subir' notice for the DM after crossing the threshold")
     pag.wait_for_selector(".etiqueta-lista")
     pag.screenshot(path="/tmp/ad_xp_grupo.png", full_page=True)
-    antes = {sid: n for sid, n in activas_xp}
+    antes = {sid: n for sid, n, m in activas_xp}
     pag.click("#subir-grupo"); pag.wait_for_timeout(2500)
     despues = {sid: pag.evaluate("([c, s]) => window.__db.get(`campaigns/${c}/sheets/${s}`).sheet.identidad.nivel", [cid, sid]) for sid in antes}
-    if despues[fija] != antes[fija]: errores.append(f"fixed-level sheet went up with the group: {antes[fija]} → {despues[fija]}")
+    if despues[fija] != antes[fija]: errores.append(f"own-XP sheet went up with the group: {antes[fija]} → {despues[fija]}")
     if not any(despues[s] == antes[s] + 1 for s in antes if s != fija): errores.append(f"party level-up by XP did nothing: {antes} → {despues}")
     como(None, "Erik"); pag.goto(URL + f"#/jugador/c/{cid}/h/{thalia}"); pag.wait_for_selector(".hoja-cabecera")
     if not pag.locator(".hoja-cabecera .barra-xp").count() and thalia != fija: errores.append("no XP bar on the player's sheet in an XP campaign")
-    paso(f"XP levelling: encounter XP to the party ({xp1}), + PX, 'puede subir' notice, party level-up skips the fixed sheet")
+    paso(f"XP levelling: encounter XP to the party ({xp1}), + PX, 'puede subir' notice, gap setting and warning, party level-up skips the own-XP sheet")
 
     nav.close()
 srv.shutdown()

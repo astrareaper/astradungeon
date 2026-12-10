@@ -1207,3 +1207,4 @@ details.conjuro > summary { display: flex; flex-wrap: wrap; align-items: center;
 .experiencia-grupo #form-xp label { display: grid; gap: .3rem; min-width: 0; }
 .experiencia-grupo #form-xp label:nth-child(3), .experiencia-grupo #form-xp button { grid-column: 1 / -1; }
 .experiencia-grupo #form-xp input, .experiencia-grupo #form-xp select { width: 100%; }
+.etiqueta-atras { background: var(--peligro-fondo); color: var(--peligro); border: 1px solid var(--peligro-borde); }

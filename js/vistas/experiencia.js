@@ -4,7 +4,7 @@ import { esc } from "../ui.js?v=202612092346";
 import { guardarXpGrupo } from "../datos.js?v=202612092346";
 import { guardarHojaCampana, controlDe } from "../personajes.js?v=202612092346";
 import { enviarAviso } from "../avisos.js?v=202612092346";
-import { umbral, nivelPorXp, progreso, progresionDe, listaParaSubir, subenConElGrupo, PROGRESIONES, xpDe } from "../experiencia.js?v=202612092346";
+import { umbral, nivelPorXp, progreso, progresionDe, listaParaSubir, subenConElGrupo, PROGRESIONES, xpDe, opcionesProgresion, xpConTope, nivelesDetras, limiteNivel, nivelesSobreLimite } from "../experiencia.js?v=202612092346";
 
 const num = (n) => Number(n || 0).toLocaleString("es-MX");
 // Without a stored value the party starts at the threshold of its highest level (nobody loses anything).
@@ -38,11 +38,15 @@ export function htmlExperienciaGrupo(c, activas) {
 // Under each party card (DM): its XP or rule, "Lista para subir" and the rule picker.
 export function htmlProgresionPj(c, h, activas) {
   const p = progresionDe(h);
-  const opciones = PROGRESIONES.filter(([v]) => v !== "dueno" || h.acompanaA);
+  const opciones = opcionesProgresion(h);
+  if (!opciones.some(([v]) => v === p)) opciones.push(PROGRESIONES.find(([v]) => v === p));
+  const atras = nivelesDetras(c, h, activas), sobre = nivelesSobreLimite(c, h, activas);
   const xp = p === "individual" ? xpDe(c, h) : null;
   const dueno = p === "dueno" ? activas.find(x => x.id === h.acompanaA) : null;
   return `<div class="progresion-pj">
     ${listaParaSubir({ ...c, xpGrupo: xpGrupoDe(c, activas) }, h, activas) ? `<span class="etiqueta etiqueta-lista">Lista para subir</span>` : ""}
+    ${atras ? `<span class="etiqueta etiqueta-atras">${atras} niveles detrás del grupo</span>` : ""}
+    ${sobre ? `<span class="etiqueta etiqueta-atras">${sobre} ${sobre === 1 ? "nivel" : "niveles"} sobre el límite</span>` : ""}
     <small>${p === "individual" ? `${num(xp)} PX propios` : p === "fijo" ? "Nivel fijo" : dueno ? `Sube con ${esc(dueno.name)}` : ""}</small>
     <label class="sr-only" for="prog-${esc(h.id)}">Cómo sube de nivel</label>
     <select id="prog-${esc(h.id)}" data-progresion="${esc(h.id)}" class="select-chico">${opciones.map(([v, t]) => `<option value="${v}" ${v === p ? "selected" : ""}>${t}</option>`).join("")}</select>
@@ -66,8 +70,9 @@ export async function darExperiencia({ cid, c, activas, cantidad, destino = "gru
     if (!h || progresionDe(h) !== "individual") continue;
     const hoja = structuredClone(h.sheet);
     const antes = xpDe(c, h);
-    hoja.identidad.xp = antes + cantidad;
-    await guardarHojaCampana(cid, h.id, hoja, h.sheet, { rol: "dm", tipo: "edit", motivo: `+${cantidad} PX${texto}` });
+    hoja.identidad.xp = Math.max(antes, xpConTope(c, activas, antes + cantidad, hoja.identidad.nivel || 1)); // gap safeguard
+    const tope = hoja.identidad.xp < antes + cantidad ? ` (tope: nivel ${limiteNivel(c, activas)})` : "";
+    await guardarHojaCampana(cid, h.id, hoja, h.sheet, { rol: "dm", tipo: "edit", motivo: `+${cantidad} PX${texto}${tope}` });
     if (controlDe(h) !== c.dmUid) await enviarAviso(cid, { tipo: "nivel", titulo: `${h.name} ganó ${num(cantidad)} PX`, texto: `${num(hoja.identidad.xp)} PX${texto}`, para: [controlDe(h)] }).catch(e => console.warn(e));
     if (nivelPorXp(hoja.identidad.xp) > (hoja.identidad.nivel || 1) && nivelPorXp(antes) <= (hoja.identidad.nivel || 1))
       await enviarAviso(cid, { tipo: "nivel", titulo: `${h.name} puede subir a nivel ${(hoja.identidad.nivel || 1) + 1}`, texto: "Súbelo desde Grupo.", para: "dm", enlace: `#/dm/c/${cid}/grupo` }).catch(e => console.warn(e));

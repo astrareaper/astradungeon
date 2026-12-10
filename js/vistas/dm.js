@@ -26,7 +26,7 @@ import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612092346";
 import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612092346";
 import { htmlNav, NOMBRE_SECCION, cambiarCampanaDM, cambiarPersonaje, htmlBarraSecciones, recordarVisita } from "./navegacion.js?v=202612092346";
 import { htmlCronica, activarCronica } from "./cronica.js?v=202612092346";
-import { porExperiencia, listaParaSubir, subenConElGrupo, companerosQueSiguen, umbral, PROGRESIONES } from "../experiencia.js?v=202612092346";
+import { porExperiencia, listaParaSubir, subenConElGrupo, companerosQueSiguen, umbral, PROGRESIONES, limiteNivel, difNivel, progresionDe, nivelGrupo, opcionesProgresion } from "../experiencia.js?v=202612092346";
 import { htmlExperienciaGrupo, htmlProgresionPj, grupoListo, darExperiencia, infoXp } from "./experiencia.js?v=202612092346";
 import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612092346";
 import { configurarAlmacen, leerConvoy, cambiarModo, almacenes as listaAlmacenes, consumirProvisiones } from "../convoy.js?v=202612092346";
@@ -42,6 +42,8 @@ function camposReglas(reglas = {}, convoy = { capacidadObjetos: null, capacidadO
       <option value="hitos" ${(reglas.nivelacion || "hitos") === "hitos" ? "selected" : ""}>Hitos: el DM decide cuándo suben</option>
       <option value="experiencia" ${reglas.nivelacion === "experiencia" ? "selected" : ""}>Experiencia: PX del grupo (tabla del SRD)</option></select>
       <small>Con experiencia, el grupo comparte sus PX y sube junto; puedes marcar excepciones por personaje en Grupo.</small></label>
+    <label>Diferencia máxima de nivel con el grupo <input name="difNivel" type="number" min="0" max="19" inputmode="numeric" value="${reglas.difNivel === undefined ? 3 : (reglas.difNivel ?? 0)}">
+      <small>Para que nadie se despegue: un personaje con experiencia propia no pasa de este número de niveles sobre el grupo, y se avisa si alguien queda más atrás. 0 = sin límite.</small></label>
     <label>Peso y carga <select name="carga">${CARGA.map(([v, t]) => `<option value="${v}" ${(reglas.carga || "libre") === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
     <label class="opcion"><input type="checkbox" name="pesoMonedas" ${reglas.pesoMonedas ? "checked" : ""}> Contar el peso de las monedas (50 = 1 lb)</label>
     <label>Capacidad de objetos del convoy (lb) <input name="capObjetos" type="number" min="0" step="1" value="${convoy.capacidadObjetos ?? ""}" placeholder="Sin límite">
@@ -62,7 +64,8 @@ function camposReglas(reglas = {}, convoy = { capacidadObjetos: null, capacidadO
 }
 function leerReglas(d) {
   const num = (v) => v === "" || v == null ? null : Math.max(0, Math.floor(Number(v)));
-  return { reglas: { nivelacion: d.get("nivelacion") || "hitos", carga: d.get("carga"), pesoMonedas: !!d.get("pesoMonedas"), descansoLargo: d.get("descansoLargo") || "libre", descansoCorto: d.get("descansoCorto") || "libre" }, capacidadObjetos: num(d.get("capObjetos")), capacidadOro: num(d.get("capOro")),
+  const dif = d.get("difNivel");
+  return { reglas: { nivelacion: d.get("nivelacion") || "hitos", difNivel: dif === "" || dif == null ? 3 : Math.max(0, Math.floor(Number(dif))), carga: d.get("carga"), pesoMonedas: !!d.get("pesoMonedas"), descansoLargo: d.get("descansoLargo") || "libre", descansoCorto: d.get("descansoCorto") || "libre" }, capacidadObjetos: num(d.get("capObjetos")), capacidadOro: num(d.get("capOro")),
     modo: d.get("modoConvoy") || "libre" };
 }
 
@@ -531,13 +534,20 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
     });
   };
   vista.querySelectorAll("[data-subir]").forEach(b => {
-    b.onclick = () => conCarga(b, async () => {
+    b.onclick = () => {
+      const h0 = activas.find(x => x.id === b.dataset.subir);
+      const lim = limiteNivel(c, activas);
+      if ((h0.sheet.identidad.nivel || 1) + 1 > lim && progresionDe(h0) !== "dueno"
+        && !confirm(`${h0.name} quedaría por encima del límite (nivel ${lim}: grupo + ${difNivel(c)}). ¿Subirlo igual?`)) return;
+      subirUno(b);
+    };
+  });
+  const subirUno = (b) => conCarga(b, async () => {
       const h = activas.find(x => x.id === b.dataset.subir);
       await subirNivel([h]);
       toast(`${h.name} subió de nivel`);
       estado.render();
     });
-  });
   const formP = vista.querySelector("#form-punto");
   formP?.addEventListener("submit", (ev) => {
     ev.preventDefault();
@@ -727,6 +737,9 @@ export async function vistaHojaDM(vista, cid, sid) {
       <h2>Revisión de personaje</h2>
       <p><strong>${esc(h.ownerName || "Un jugador")}</strong> quiere jugar con este personaje en tu campaña. Revisa la hoja, añade rasgos por su historia si quieres, y apruébalo.</p>
       <label class="campo">Nota para el jugador (opcional) <input id="nota" maxlength="300"></label>
+      ${porExperiencia(c) ? `<label class="campo">Cómo sube de nivel <select id="progresion-aprobar">${opcionesProgresion(h).map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select>
+        <small>${(h.sheet.identidad.nivel || 1) < nivelGrupo(activas) ? `Llega a nivel ${h.sheet.identidad.nivel || 1}; el grupo va en nivel ${nivelGrupo(activas)}. Puedes subirlo desde Grupo o darle experiencia propia.`
+          : `El grupo va en nivel ${nivelGrupo(activas)}.`}</small></label>` : ""}
       <div class="acciones">
         <button id="aprobar" class="btn btn-primario">Aprobar personaje</button>
         <button id="rechazar" class="btn btn-peligro">Rechazar</button>
@@ -783,6 +796,13 @@ export async function vistaHojaDM(vista, cid, sid) {
     const entrada = (await solicitudesPendientes(cid)).find(x => x.type === "unirse" && x.fromUid === h.ownerUid);
     if (entrada) await responderSolicitud(cid, entrada, true);
     await responderPersonaje(cid, { id: solicitudId, sheetId: sid }, true, vista.querySelector("#nota").value, colorLibre(activas));
+    const prog = vista.querySelector("#progresion-aprobar")?.value || "grupo";
+    if (prog !== "grupo") { // A9: approved with its own levelling rule
+      const hoja = structuredClone(h.sheet);
+      hoja.identidad.progresion = prog;
+      if (prog === "individual") hoja.identidad.xp = umbral(hoja.identidad.nivel || 1);
+      await guardarHojaCampana(cid, sid, hoja, h.sheet, { rol: "dm", tipo: "edit", motivo: `Aprobado con ${PROGRESIONES.find(([v]) => v === prog)[1].toLowerCase()}` });
+    }
     await enviarAviso(cid, { tipo: "personaje", titulo: `${h.name} fue aprobado en ${c.name}`, texto: vista.querySelector("#nota").value,
       para: [h.ownerUid], enlace: `#/jugador/c/${cid}/h/${sid}` }).catch(e => console.warn(e));
     toast(`${h.name} se unió a ${c.name}`);

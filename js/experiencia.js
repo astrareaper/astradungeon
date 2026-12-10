@@ -40,7 +40,39 @@ export function listaParaSubir(c, h, hojas = []) {
   if (p === "fijo") return false;
   if (p === "dueno") { const d = hojas.find(x => x.id === h.acompanaA); return !!d && (d.sheet.identidad.nivel || 1) > nivel; }
   if (!porExperiencia(c)) return false;
+  if (p === "individual" && nivel + 1 > limiteNivel(c, hojas)) return false; // the gap safeguard
   return nivelPorXp(xpDe(c, h)) > nivel;
+}
+
+// Which rules a sheet may use: "fijo" is meant for the DM's characters (PNJ, companions, someone handed over for a while);
+// "dueno" only for companions.
+export function opcionesProgresion(h) {
+  const delDm = h.mode === "pnj" || h.asignacion === "acompanante";
+  return PROGRESIONES.filter(([v]) => v === "grupo" || v === "individual" || (v === "fijo" && delDm) || (v === "dueno" && h.acompanaA));
+}
+
+// Safeguard against characters drifting apart: `reglas.difNivel` (default 3; null/0 = no limit) is the most levels a sheet
+// with its own XP may go above the party. The party's level is the highest among the sheets that follow the group.
+export const DIF_NIVEL = 3;
+export const difNivel = (c) => { const d = c?.reglas?.difNivel; return d === undefined ? DIF_NIVEL : (d > 0 ? d : null); };
+export const nivelGrupo = (hojas) => Math.max(1, ...hojas.filter(h => progresionDe(h) === "grupo").map(h => h.sheet.identidad.nivel || 1));
+export function limiteNivel(c, hojas) { const d = difNivel(c); return d ? Math.min(20, nivelGrupo(hojas) + d) : 20; }
+// Own XP given past the limit is kept just under the next level (the DM can still raise the level by hand).
+// Never below what the sheet's current level already needs: a sheet already past the limit just stops gaining.
+export function xpConTope(c, hojas, xp, nivel = 1) {
+  const l = limiteNivel(c, hojas);
+  return l >= 20 ? xp : Math.max(Math.min(xp, UMBRALES[l] - 1), Math.min(xp, umbral(nivel)));
+}
+// Levels a sheet is above the allowed gap (0 = fine).
+export function nivelesSobreLimite(c, h, hojas) {
+  if (progresionDe(h) === "fijo" || progresionDe(h) === "dueno") return 0;
+  return Math.max(0, (h.sheet.identidad.nivel || 1) - limiteNivel(c, hojas));
+}
+// How many levels a sheet is behind the party beyond the allowed gap (0 = fine). Fixed-level sheets never count.
+export function nivelesDetras(c, h, hojas) {
+  const d = difNivel(c); if (!d || progresionDe(h) === "fijo") return 0;
+  const atras = nivelGrupo(hojas) - (h.sheet.identidad.nivel || 1);
+  return atras > d ? atras : 0;
 }
 // Sheets the party-wide level-up touches: those that follow the group (individual and fixed ones level apart).
 export const subenConElGrupo = (hojas) => hojas.filter(h => progresionDe(h) === "grupo");
