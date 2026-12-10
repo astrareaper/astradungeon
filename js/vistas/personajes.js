@@ -9,6 +9,7 @@ import { misCampanasJugador, leerCampana, salirDeCampana } from "../datos.js?v=2
 import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612092040";
 import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612092040";
 import { htmlNav, NOMBRE_SECCION, cambiarCampanaJugador, cambiarPersonaje, recordarVisita } from "./navegacion.js?v=202612092040";
+import { htmlCronica } from "./cronica.js?v=202612092040";
 import { montarConvoy } from "./convoy.js?v=202612092040";
 import { tratos, pedirVenta } from "../convoy.js?v=202612092040";
 import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612092040";
@@ -183,6 +184,13 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
     vista.innerHTML = `${cabecera}<div id="convoy" class="con-barra"></div>${barra}`;
     await montarConvoy(vista, vista.querySelector("#convoy"), { cid, c, srd, soyDm: false, miHoja: h, hojas: activas, comercio: seccion === "comercio" });
     vigilarAvisos(vista, cid, false);
+    vigilarConvoy(vista, cid, false);
+    banda();
+    return;
+  }
+  if (seccion === "cronica") {
+    vista.innerHTML = `${cabecera}<div class="con-barra">${htmlCronica(c, { soyDm: false })}</div>${barra}`;
+    escuchar(doc(db, "campaigns", cid), () => refrescarVista(vista), (x) => x && { mesa: x.mesa, ultimaVez: x.ultimaVez?.texto, d: x.description });
     vigilarConvoy(vista, cid, false);
     banda();
     return;

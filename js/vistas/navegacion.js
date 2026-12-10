@@ -7,7 +7,7 @@ import { misPersonajes } from "../personajes.js?v=202612092040";
 import { htmlBarra } from "./campana.js?v=202612092040";
 
 export const NOMBRE_SECCION = {
-  hoja: "Hoja", grupo: "Grupo", convoy: "Convoy", comercio: "Comercio", combate: "Combate", avisos: "Avisos", ajustes: "Ajustes"
+  hoja: "Hoja", cronica: "Crónica", grupo: "Grupo", convoy: "Convoy", comercio: "Comercio", combate: "Combate", avisos: "Avisos", ajustes: "Ajustes"
 };
 
 const FLECHA = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19"/></svg>`;
@@ -57,7 +57,7 @@ export const olvidarListas = () => cache.clear();
 export async function cambiarCampanaDM(actual, seccion = "grupo") {
   try {
     const lista = await guardado("dm", misCampanasDM);
-    const sufijo = !seccion || seccion === "grupo" ? "" : `/${seccion}`;
+    const sufijo = !seccion || seccion === "cronica" ? "" : `/${seccion}`;
     return htmlCambiar(lista.map(c => ({ texto: c.name, href: `#/dm/c/${c.id}${sufijo}`, actual: c.id === actual })), "Cambiar de campaña");
   } catch (e) { console.warn(e); return ""; }
 }

@@ -307,6 +307,12 @@ with sync_playwright() as p:
     pag.click("#nueva"); pag.fill("#form-nueva input[name=nombre]", "Icewind Dale"); pag.click("#form-nueva button[type=submit]")
     pag.wait_for_selector(".barra-campana")
     if pag.locator("[data-pestana-campana=jugadores], [data-pestana-campana=campana]").count(): errores.append("settings still in the bottom bar")
+    # A5: a new campaign opens on its Crónica; the DM fills La mesa and La última vez
+    if not pag.locator(".cronica").count(): errores.append("a new campaign doesn't open on its Crónica")
+    pag.click("text=Editar la mesa"); pag.fill("#form-mesa input[name=horario]", "Sábados 18:00"); pag.fill("#form-mesa input[name=minimo]", "3")
+    pag.click("#form-mesa button[type=submit]"); pag.wait_for_selector(".datos-mesa")
+    pag.fill("#form-ultima-vez textarea[name=texto]", "El grupo llegó a Diez Ciudades."); pag.click("#form-ultima-vez button[type=submit]"); pag.wait_for_selector(".texto-cronica")
+    paso("Crónica: DM writes La mesa and La última vez")
     pag.click("[data-ajustes]")
     pag.wait_for_selector(".codigo"); codigo = pag.inner_text(".codigo").strip(); paso(f"campaign created, code {codigo}")
 
@@ -314,7 +320,7 @@ with sync_playwright() as p:
     pag.goto(URL + f"#/unirse/{codigo}"); pag.wait_for_selector(".elegir-personaje")
     if pag.locator(".elegir-personaje input[name=con]").count() < 3: errores.append("join: no '¿Con quién juegas?' choices")
     pag.check(".elegir-personaje input[value=despues]"); pag.click("#enviar"); pag.wait_for_selector("text=Mis solicitudes"); paso("join request sent (¿Con quién juegas? → decidir después)")
-    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.wait_for_selector(".barra-campana")
+    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.click("[data-pestana-campana=grupo]"); pag.wait_for_selector(".barra-campana")
     if pag.inner_text('[data-ajustes] .cuenta-barra').strip() != "1": errores.append("no pending-request count on the ⚙")
     pag.click("[data-ajustes]"); pag.wait_for_selector(".aprobar"); pag.click(".aprobar")
     pag.wait_for_selector("text=Jugadores (1)"); paso("DM approved join")
@@ -323,7 +329,7 @@ with sync_playwright() as p:
     pag.goto(personaje_url); pag.wait_for_selector("[data-segmento-boton=campanas]")
     if pag.locator("#form-enviar").is_visible(): errores.append("character options visible under the sheet tabs")
     pag.click("[data-segmento-boton=campanas]"); pag.wait_for_selector("#form-enviar"); pag.click("#form-enviar button"); pag.wait_for_selector("text=Esperando al DM"); paso("character sent")
-    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.click("[data-ajustes]"); pag.click("text=Revisar hoja")
+    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.click("[data-pestana-campana=grupo]"); pag.click("[data-ajustes]"); pag.click("text=Revisar hoja")
     pag.wait_for_selector("[data-pestana=rasgos]")
     if pag.locator("#form-forzar").is_visible(): errores.append("DM tools visible on the Hoja segment")
     pag.click("[data-pestana=rasgos]"); pag.click(".anadir-rasgo summary")
@@ -372,7 +378,7 @@ with sync_playwright() as p:
     paso(f"live update on the player's sheet ({vida})")
 
     # ---- DM: checkpoint, level-up, history with alert, forced values, revert
-    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.wait_for_selector("#form-punto")
+    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.click("[data-pestana-campana=grupo]"); pag.wait_for_selector("#form-punto")
     pag.evaluate("""(n) => { for (const [k, v] of window.__db) if (/^campaigns\\/[^/]+\\/sheets\\/[^/]+$/.test(k)) v.sheet.estado = { ...(v.sheet.estado || {}), pg: n }; }""", 5)
     pag.wait_for_timeout(1200)
     if "5/" not in pag.inner_text(".rejilla-personajes"): errores.append("live update not shown in the DM party table")
@@ -403,17 +409,17 @@ with sync_playwright() as p:
     pag.wait_for_timeout(1200)
     if not pag.inner_text(".vida-texto strong").startswith("2 /"): errores.append("live update not shown on the DM's sheet view")
     paso("DM history, alert, forced value, revert")
-    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.locator("[data-restaurar]").last.click(); pag.wait_for_timeout(800)
+    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.click("[data-pestana-campana=grupo]"); pag.locator("[data-restaurar]").last.click(); pag.wait_for_timeout(800)
     paso("checkpoint restore")
 
     # DM adds their pregenerated character to the campaign as a PNJ
     pag.goto(URL + "#/dm/personajes"); pag.wait_for_selector("a[href^='#/dm/p/']"); pag.screenshot(path="/tmp/ad_dm_inicio.png", full_page=True); pag.locator("a[href^='#/dm/p/']", has_text="Brujo 11").click()
     pag.wait_for_selector("[data-segmento-boton=campanas]"); pag.click("[data-segmento-boton=campanas]")
     pag.wait_for_selector("#form-pnj"); pag.click("#form-pnj button"); pag.wait_for_selector(".hoja-cabecera", state="attached")
-    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana[href^='#/dm/c/']").first.click(); pag.wait_for_selector(".etiqueta-pnj")
+    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana[href^='#/dm/c/']").first.click(); pag.click("[data-pestana-campana=grupo]"); pag.wait_for_selector(".etiqueta-pnj")
     paso("PNJ added to the campaign, shown in Grupo")
     # ---- level-up assistant: DM raises the party to level 3, the player picks the subclass and the new skill
-    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.wait_for_selector("[data-subir]")
+    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.click("[data-pestana-campana=grupo]"); pag.wait_for_selector("[data-subir]")
     for _ in range(2):
         pag.locator(".tarjeta-pj", has_text="Thalia").locator("[data-subir]").click(); pag.wait_for_timeout(900)
     # a PNJ levels up with the recommended picks straight away
@@ -456,6 +462,12 @@ with sync_playwright() as p:
     pag.goto(URL + f"#/jugador/c/{cid_jug}/ir/convoy"); pag.wait_for_timeout(400); pag.wait_for_selector(".barra-campana")
     if not re.search(r"/h/[^/]+/convoy$", pag.url): errores.append("campaign link without sheet didn't open my character's Convoy: " + pag.url)
     paso("navigation shell: ‹, breadcrumb, campaign link keeps the tab")
+    pag.goto(URL + f"#/jugador/c/{cid_jug}/ir/cronica"); pag.wait_for_selector(".cronica")
+    t = pag.inner_text(".cronica")
+    if "Diez Ciudades" not in t or "Sábados 18:00" not in t: errores.append("player's Crónica without the DM's summary or schedule")
+    if pag.locator("#form-mesa, #form-ultima-vez").count(): errores.append("player can edit the Crónica")
+    pag.screenshot(path="/tmp/ad_cronica.png", full_page=True)
+    paso("Crónica: the player reads it (no editing)")
     pag.goto(personaje_url); pag.wait_for_selector(".aviso-subida a")  # notice on the personal copy page
     pag.click(".aviso-subida a"); pag.wait_for_selector("[data-abrir-subida]")
     aviso = pag.inner_text(".aviso-subida")
@@ -475,7 +487,7 @@ with sync_playwright() as p:
     paso(f"level-up assistant: Berserker + {elegido.get('conocimiento_primigenio') if elegido else '?'}")
     pag.screenshot(path="/tmp/ad_subida.png", full_page=True)
     # level 4: Ability Score Improvement split by hand (+1 / +1)
-    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.wait_for_selector("[data-subir]")
+    pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.click("[data-pestana-campana=grupo]"); pag.wait_for_selector("[data-subir]")
     pag.locator(".tarjeta-pj", has_text="Thalia").locator("[data-subir]").click(); pag.wait_for_timeout(900)
     pag.goto(personaje_url); pag.click("[data-segmento-boton=campanas]"); pag.click(".lista li[data-cid] a"); pag.wait_for_selector(".aviso-subida")
     pag.click("[data-abrir-subida]"); pag.wait_for_selector(".subida")
@@ -604,7 +616,7 @@ with sync_playwright() as p:
 
     # DM: long rest for the whole party
     pag.evaluate("""(cid) => { for (const [k, v] of window.__db) if (k.startsWith(`campaigns/${cid}/sheets/`) && k.split('/').length === 4) v.sheet.estado = { ...(v.sheet.estado || {}), pg: 1 }; }""", cid)
-    pag.goto(URL + f"#/dm/c/{cid}"); pag.wait_for_selector("[data-descanso-grupo=largo]"); pag.click("[data-descanso-grupo=largo]"); pag.wait_for_timeout(900)
+    pag.goto(URL + f"#/dm/c/{cid}/grupo"); pag.wait_for_selector("[data-descanso-grupo=largo]"); pag.click("[data-descanso-grupo=largo]"); pag.wait_for_timeout(900)
     pgs = pag.evaluate("""(cid) => [...window.__db.entries()].filter(([k, v]) => k.startsWith(`campaigns/${cid}/sheets/`) && k.split('/').length === 4 && v.status === 'activo').map(([, v]) => v.sheet.estado.pg)""", cid)
     if any(x == 1 for x in pgs): errores.append(f"group long rest did not heal: {pgs}")
     paso(f"DM long rest for the party (PG {pgs})")
@@ -683,7 +695,7 @@ with sync_playwright() as p:
     pag.select_option("#form-reglas select[name=descansoLargo]", "provisiones"); pag.click("#form-reglas button[type=submit]"); pag.wait_for_timeout(700)
     pag.evaluate("""([cid, sid]) => { const h = window.__db.get(`campaigns/${cid}/sheets/${sid}`).sheet;
       h.inventario.objetos.push({ id: 'provisiones', cantidad: 1, equipado: false }, { id: 'prov_pan', cantidad: 2, equipado: false }); h.estado = { ...(h.estado || {}), pg: 3 }; }""", [cid, thalia])
-    pag.goto(URL + f"#/dm/c/{cid}"); pag.wait_for_selector("[data-descanso-grupo=largo]"); pag.click("[data-descanso-grupo=largo]"); pag.wait_for_selector(".catalogo-lista li")
+    pag.goto(URL + f"#/dm/c/{cid}/grupo"); pag.wait_for_selector("[data-descanso-grupo=largo]"); pag.click("[data-descanso-grupo=largo]"); pag.wait_for_selector(".catalogo-lista li")
     pag.click(".catalogo-lista [data-sumar$=':prov_pan']"); pag.wait_for_timeout(100)
     if "5 / 100" not in pag.inner_text(".cesta-resumen"): errores.append(f"provision points: {pag.inner_text('.cesta-resumen')}")
     cat_confirmar(pag)
@@ -765,7 +777,7 @@ with sync_playwright() as p:
     dar(pnj, "acompanante", "u_prueba", acompana=thalia)
     d = hoja_doc(pnj)
     if d["j"] != "u_prueba" or d["a"] != "acompanante": errores.append(f"companion not given to Thalia's player: {d}")
-    pag.goto(URL + f"#/dm/c/{cid}"); pag.wait_for_selector(".tarjeta-pj.acompanante")
+    pag.goto(URL + f"#/dm/c/{cid}/grupo"); pag.wait_for_selector(".tarjeta-pj.acompanante")
     nombres = pag.locator(".tarjeta-pj .tarjeta-pj-cabeza strong").all_inner_texts()
     if "Thalia" in nombres and nombres.index("Thalia") + 1 < len(nombres) and pag.locator(".tarjeta-pj").nth(nombres.index("Thalia") + 1).get_attribute("class").find("acompanante") < 0:
         errores.append(f"companion not right after Thalia: {nombres}")

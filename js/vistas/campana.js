@@ -21,6 +21,7 @@ const ICONOS = {
   campana: `<path d="M20 4.5 L29.11 32.5 L5.26 15.2 L34.74 15.2 L10.89 32.5 Z"/>`,
   comercio: `<path d="M9 14 H31 L29 34 H11 Z M15 14 V11 A5 5 0 0 1 25 11 V14 M16 21 A4 4 0 0 0 24 21"/>`,
   ajustes: `<path d="M20 9 A11 11 0 1 0 20.01 9 Z M20 16 A4 4 0 1 0 20.01 16 Z M20 3 V9 M20 31 V37 M3 20 H9 M31 20 H37 M8 8 L12.2 12.2 M27.8 27.8 L32 32 M32 8 L27.8 12.2 M12.2 27.8 L8 32"/>`,
+  cronica: `<path d="M10 5 H26 L31 10 V35 H10 Z M15 15 H26 M15 21 H26 M15 27 H22"/>`,
   personajes: `<path d="M20 19 A6.5 6.5 0 1 1 20.01 19 Z M8 35 C9 28 14 24.5 20 24.5 C26 24.5 31 28 32 35"/>`,
   bandera: `<path d="M9 35 V6 M9 7 H28 L24 13 L28 19 H9"/>`,
   biblioteca: `<path d="M7 7 H14 V34 H7 Z M16 7 H23 V34 H16 Z M25.5 8.5 L31.5 7 L35.5 32.5 L29.5 34 Z M7 13 H14 M16 13 H23"/>`,
@@ -44,14 +45,17 @@ export function pestanasJugador(cid, sid, noLeidos = 0) {
     { id: "grupo", texto: "Grupo", icono: "grupo", href: `${base}/grupo` },
     { id: "convoy", texto: "Convoy", icono: "convoy", href: `${base}/convoy` },
     { id: "comercio", texto: "Comercio", icono: "comercio", href: `${base}/comercio` },
-    { id: "combate", texto: "Combate", icono: "combate", href: `${base}/combate` }
+    { id: "combate", texto: "Combate", icono: "combate", href: `${base}/combate` },
+    { id: "cronica", texto: "Crónica", icono: "cronica", href: `${base}/cronica` }
   ];
 }
 
+// DM: the campaign opens on its Crónica (front page); Grupo has its own route since A5.
 export function pestanasDM(cid, noLeidos = 0) {
   const base = `#/dm/c/${cid}`;
   return [
-    { id: "grupo", texto: "Grupo", icono: "grupo", href: base },
+    { id: "cronica", texto: "Crónica", icono: "cronica", href: base },
+    { id: "grupo", texto: "Grupo", icono: "grupo", href: `${base}/grupo` },
     { id: "convoy", texto: "Convoy", icono: "convoy", href: `${base}/convoy` },
     { id: "comercio", texto: "Comercio", icono: "comercio", href: `${base}/comercio` },
     { id: "combate", texto: "Combate", icono: "combate", href: `${base}/combate` }

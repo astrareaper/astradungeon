@@ -246,3 +246,12 @@ export async function quitarDeCampana(cid, jugadorUid) {
 }
 
 export const salirDeCampana = (cid) => quitarDeCampana(cid, uid());
+
+// Crónica (A5): the table's organisation `mesa {horario, lugar, minimo, notas}` and the DM's summary of the last session
+// `ultimaVez {texto, sesion, editado}` live on the campaign doc (the DM writes, members read).
+export async function guardarMesa(cid, mesa) {
+  await updateDoc(doc(db, "campaigns", cid), { mesa });
+}
+export async function guardarUltimaVez(cid, { texto, sesion }) {
+  await updateDoc(doc(db, "campaigns", cid), { ultimaVez: { texto, sesion: sesion || null, editado: serverTimestamp() } });
+}

@@ -25,6 +25,7 @@ import { escuchar, refrescarVista } from "../vivo.js?v=202612092040";
 import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612092040";
 import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612092040";
 import { htmlNav, NOMBRE_SECCION, cambiarCampanaDM, cambiarPersonaje, htmlBarraSecciones, recordarVisita } from "./navegacion.js?v=202612092040";
+import { htmlCronica, activarCronica } from "./cronica.js?v=202612092040";
 import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612092040";
 import { configurarAlmacen, leerConvoy, cambiarModo, almacenes as listaAlmacenes, consumirProvisiones } from "../convoy.js?v=202612092040";
 import { generarPregenerado } from "../pregenerado.js?v=202612092040";
@@ -186,7 +187,7 @@ export async function vistaInicioDM(vista, seccion = "campanas") {
   };
 }
 
-export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null) {
+export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = null) {
   cargando(vista);
   let c, pendientes, hojas, srd, puntos, avisos;
   try {
@@ -222,9 +223,9 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
   const enAjustes = seccion === "ajustes";
   const cabecera = htmlCabeceraCampana({ etiqueta: "Campaña · DM", nombre: c.name, ajustes: `#/dm/c/${id}/ajustes`, cuenta: solicitudesTotal, activo: enAjustes,
     atras: enAjustes ? { href: `#/dm/c/${id}`, texto: c.name } : { href: "#/dm/campanas", texto: "Campañas" },
-    ruta: [{ texto: "Campañas", href: "#/dm/campanas" }, { texto: c.name, href: `#/dm/c/${id}` }, { texto: NOMBRE_SECCION[seccion] || "Grupo" }],
+    ruta: [{ texto: "Campañas", href: "#/dm/campanas" }, { texto: c.name, href: `#/dm/c/${id}` }, { texto: NOMBRE_SECCION[seccion] || "Crónica" }],
     cambiar: await cambiarCampanaDM(id, enAjustes ? "ajustes" : seccion) });
-  recordarVisita("dm", location.hash, `${c.name} · ${NOMBRE_SECCION[seccion] || "Grupo"}`);
+  recordarVisita("dm", location.hash, `${c.name} · ${NOMBRE_SECCION[seccion] || "Crónica"}`);
 
   const SECCIONES = {
     combate: () => htmlCombateDM(id, extra),
@@ -333,6 +334,7 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
       <section class="tarjeta"><h2>Avisos</h2>${await htmlAvisos(id, avisos, { convoyHref: `#/dm/c/${id}/convoy`, porAprobar: await aprobables(id, true) })}</section>`,
     convoy: () => `<div id="convoy"></div>`,
     comercio: () => `<div id="convoy"></div>`,
+    cronica: () => htmlCronica(c, { soyDm: true }),
   };
   const convoyEstado = seccion === "ajustes" ? await leerConvoy(id) : null;
   vista.innerHTML = `${cabecera}<div class="con-barra">${await (SECCIONES[seccion] || SECCIONES.grupo)()}</div>${barra}`;
@@ -344,6 +346,7 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
   if (seccion === "convoy" || seccion === "comercio") await montarConvoy(vista, vista.querySelector("#convoy"), { cid: id, c, srd, soyDm: true, hojas: activas, comercio: seccion === "comercio" });
   if (seccion === "avisos") activarAprobar(vista, id, true);
   if (seccion === "combate") activarCombateDM(vista, id, { srd, hojas });
+  if (seccion === "cronica") activarCronica(vista, c, true);
 
   // Edit name and description
   const formEditar = vista.querySelector("#form-editar");
@@ -688,7 +691,7 @@ export async function vistaHojaDM(vista, cid, sid) {
   }
 
   vista.innerHTML = `
-    ${htmlNav({ atras: { href: `#/dm/c/${cid}`, texto: `el grupo de ${c.name}` }, ruta: [{ texto: "Campañas", href: "#/dm/campanas" }, { texto: c.name, href: `#/dm/c/${cid}` }, { texto: h.name || "Personaje" }] })}
+    ${htmlNav({ atras: { href: `#/dm/c/${cid}/grupo`, texto: `el grupo de ${c.name}` }, ruta: [{ texto: "Campañas", href: "#/dm/campanas" }, { texto: c.name, href: `#/dm/c/${cid}` }, { texto: h.name || "Personaje" }] })}
     ${pendiente ? `<section class="tarjeta destacada">
       <h2>Revisión de personaje</h2>
       <p><strong>${esc(h.ownerName || "Un jugador")}</strong> quiere jugar con este personaje en tu campaña. Revisa la hoja, añade rasgos por su historia si quieres, y apruébalo.</p>
@@ -752,7 +755,7 @@ export async function vistaHojaDM(vista, cid, sid) {
     await enviarAviso(cid, { tipo: "personaje", titulo: `${h.name} fue aprobado en ${c.name}`, texto: vista.querySelector("#nota").value,
       para: [h.ownerUid], enlace: `#/jugador/c/${cid}/h/${sid}` }).catch(e => console.warn(e));
     toast(`${h.name} se unió a ${c.name}`);
-    location.hash = `#/dm/c/${cid}`;
+    location.hash = `#/dm/c/${cid}/grupo`;
   }));
   vista.querySelector("#rechazar")?.addEventListener("click", (ev) => {
     if (!confirm("¿Rechazar este personaje? El jugador podrá corregirlo y enviarlo de nuevo.")) return;
@@ -761,7 +764,7 @@ export async function vistaHojaDM(vista, cid, sid) {
       await enviarAviso(cid, { tipo: "personaje", titulo: `${h.name} no fue aprobado`, texto: vista.querySelector("#nota").value || "Revisa la hoja y vuelve a enviarla.",
         para: [h.ownerUid] }).catch(e => console.warn(e));
       toast("Personaje rechazado");
-      location.hash = `#/dm/c/${cid}`;
+      location.hash = `#/dm/c/${cid}/grupo`;
     });
   });
 

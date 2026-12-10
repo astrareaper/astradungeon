@@ -109,7 +109,7 @@ export async function vistaInicioJugador(vista, seccion = "personajes") {
         ${campanas.length ? `<ul class="lista">
           ${campanas.map(c => `
             <li data-id="${esc(c.id)}">
-              <div><strong>${esc(c.name)}</strong><small>DM: ${esc(c.dmName || "—")} · ${c.memberUids.length} jugadores</small></div>
+              <a class="enlace-campana" href="#/jugador/c/${esc(c.id)}/ir/cronica"><strong>${esc(c.name)}</strong><small>DM: ${esc(c.dmName || "—")} · ${c.memberUids.length} jugadores</small></a>
               <button class="btn salir">Salir</button>
             </li>`).join("")}
         </ul>` : `<p class="nota">Aún no estás en ninguna campaña. Pídele a tu DM el código de invitación.</p>`}

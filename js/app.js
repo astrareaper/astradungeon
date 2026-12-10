@@ -111,7 +111,7 @@ async function render() {
       if (partes[1] === "c" && partes[2] && partes[3] === "avisos") return location.replace(`#/dm/notificaciones/${partes[2]}`);
       if (partes[1] === "campanas" || partes[1] === "personajes") return await vistaInicioDM(vista, partes[1]);
       if (partes[1] === "p" && partes[2]) return await vistaPersonajeDM(vista, partes[2]);
-      if (partes[1] === "c" && partes[2]) return await vistaCampanaDM(vista, partes[2], partes[3] || "grupo", partes[4]);
+      if (partes[1] === "c" && partes[2]) return await vistaCampanaDM(vista, partes[2], partes[3] || "cronica", partes[4]);
       return await vistaInicioPerfil(vista, "dm");
     }
     if (partes[0] === "jugador") {

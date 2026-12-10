@@ -40,13 +40,18 @@ Product decisions, user flows, data model and visual identity live in the claude
   `vistaInicioJugador(vista, seccion)`, the old homes split in two) and `/biblioteca[/hechizos|/objetos|/bestiario]`
   (`js/vistas/biblioteca.js`, both profiles; "Mis bibliotecas" shows as pronto; old `#/dm/bestiario` still works).
   The bottom bar there is `htmlBarraSecciones(perfil, activa)` (Inicio · Personajes · Campañas · Biblioteca).
+- Crónica (A5): `js/vistas/cronica.js` `htmlCronica(c, {soyDm})` / `activarCronica` — the campaign's front page: "La última vez…"
+  (campaign doc `ultimaVez {texto, sesion, editado}`, DM publishes with `guardarUltimaVez` + optional blue notice) and
+  "La mesa" (`mesa {horario, lugar, minimo, notas}`, `guardarMesa`); Sesiones · Memorial · Historia show as one "pronto" chip.
+  Players' "Mis campañas" rows link to `#/jugador/c/{cid}/ir/cronica`.
 - Navigation shell (A2): `js/vistas/navegacion.js` — `htmlNav({atras, ruta, extra})` (44 px ‹ = one level up, tappable
   breadcrumb), `htmlCambiar` (⇄ menu), `cambiarCampanaDM` / `cambiarCampanaJugador` / `cambiarPersonaje` (⇄ lists, cached 2 min,
   keep the current tab). Used on every screen below a home (the old "← …" `.migas` links are gone, except inside the
   builder's steps and the encounter panel). `#/jugador/c/{cid}[/ir/{seccion}]` opens the character last played there
   (`irACampanaJugador` in campana.js) — what the player's ⇄ links to.
 - Campaign space: every campaign screen has a bottom bar for playing (`js/vistas/campana.js`: `htmlBarra`, `pestanasJugador`
-  Hoja · Grupo · Convoy · Comercio · Combate, `pestanasDM` Grupo · Convoy · Comercio · Combate; Crónica arrives in A5) and settings behind
+  Hoja · Grupo · Convoy · Comercio · Combate · Crónica, `pestanasDM` Crónica · Grupo · Convoy · Comercio · Combate; the DM's
+  `#/dm/c/{cid}` opens the Crónica, Grupo is `#/dm/c/{cid}/grupo`; player `#/jugador/c/{cid}/h/{sid}/cronica`) and settings behind
   the ⚙ of the campaign header (`htmlCabeceraCampana`: nav row ‹ · breadcrumb · ⚙, then the title with ⇄): DM `#/dm/c/{cid}/ajustes[/jugadores|/reglas|/almacenes|/objetos|/datos]`
   (requests + invite + members, rules incl. convoy mode and rests, storages `montarAjustesAlmacenes`, key objects, data; old
   `/jugadores` and `/campana` routes land there), player `#/jugador/c/{cid}/h/{sid}/ajustes` (colour, "¿Vas a faltar?",

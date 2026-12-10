@@ -1099,3 +1099,24 @@ body.con-catalogo .avisos { bottom: 5.5rem; }
 .notif.tono-campana:hover { background: var(--panel-2); }
 .escribir-grupo > summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 .notificaciones > section { display: grid; gap: .55rem; }
+
+/* ---------- Crónica (A5) ---------- */
+.cronica { display: grid; gap: .9rem; }
+.cronica-pestanas { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.chip-seg { display: inline-flex; align-items: center; min-height: 36px; padding: 0 .9rem; border-radius: 999px; border: 1px solid var(--borde);
+  color: var(--tenue); font-weight: 600; font-size: .85rem; }
+.chip-seg.activo { border-color: var(--acento); background: var(--acento-fondo); color: var(--acento); }
+.cronica-descripcion { margin: 0; color: var(--suave); }
+.ultima-vez { background: radial-gradient(120% 100% at 0% 0%, var(--acento-fondo), var(--panel) 60%); border-color: var(--acento-oscuro); }
+.ultima-vez .encabezado { align-items: baseline; }
+.ultima-vez small { color: var(--tenue); }
+.texto-cronica p { margin: 0 0 .6rem; line-height: 1.55; }
+.texto-cronica p:last-child { margin-bottom: 0; }
+.editar-cronica { margin-top: .6rem; }
+.editar-cronica > summary { cursor: pointer; color: var(--acento); font-weight: 600; min-height: 36px; display: flex; align-items: center; }
+.datos-mesa { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .5rem .8rem; margin: 0; }
+.datos-mesa dt { color: var(--tenue); font-size: .88rem; }
+.datos-mesa dd { margin: 0; }
+.datos-mesa dd p { margin: 0 0 .3rem; }
+.enlace-campana { display: grid; color: var(--texto); text-decoration: none; min-height: 44px; align-content: center; }
+.enlace-campana:hover strong { color: var(--acento); }
