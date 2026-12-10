@@ -103,6 +103,10 @@ Product decisions, user flows, data model and visual identity live in the claude
 - Accent colours (`js/colores.js`): sheet doc `color` (index into `PALETA_PJ`, 10), unique per campaign (`coloresDeCampana`
   auto-assigns the rest, `colorLibre` on approval, `ocupados` for the picker `htmlSelectorColor`); classes `color-pj-n`;
   monster ranks `rango` (normal/elite/jefe/legendario, `rangoDe`) with reserved colours.
+  Meaning colours (design session 1): CSS tokens `--rareza-*`, `--escuela-*`, `--clase-*` and classes `rareza-<slug>` /
+  `escuela-<slug>` (set `--sig`) and `clase-<id>` (sets `--clase`); get the class name with `claseRareza`, `claseEscuela`,
+  `claseDeClase` in `js/colores.js`. The cyan accent is for actions and progress; meaning colours never fill main buttons.
+  Type helpers: `.titulo-seccion` (Pirata One section titles), `.numero-grande` + `.etiqueta-num`; `.pulso` for pentagrams.
 - Personal character pages: Hoja · Editar · Campañas. Editar has the playground (`js/vistas/modoLibre.js`: `modoLibre`,
   `respaldos` ≤5 checkpoints on the characters doc via `guardarModoLibre`; level up/down with `bajarNivel` in `js/subida.js`,
   force values, back to level 1, "Rehacer en el creador" = builder draft with `editando` that replaces the character).

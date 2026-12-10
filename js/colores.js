@@ -39,3 +39,14 @@ export function ocupados(hojas, excepto) {
 }
 // A monster's rank: what the DM chose, or "legendario" when it has legendary actions.
 export const rangoDe = (p, monstruo) => p.rango || (monstruo?.legendarias?.length ? "legendario" : "normal");
+
+// Meaning colours (design session 1, 2026-12-09): muted colours that come from the data. The brand accent (cyan) stays for
+// actions and progress; these never fill main buttons. CSS classes set `--sig` (rareza-*, escuela-*) or `--clase` (clase-*).
+export const RAREZAS = ["comun", "poco-comun", "rara", "muy-rara", "legendaria", "artefacto"];
+export const ESCUELAS = ["abjuracion", "adivinacion", "conjuracion", "encantamiento", "evocacion", "ilusion", "nigromancia", "transmutacion"];
+export const CLASES = ["barbaro", "bardo", "clerigo", "druida", "guerrero", "monje", "paladin", "explorador", "picaro", "hechicero", "brujo", "mago"];
+// "Poco común" → "poco-comun", "Evocación" → "evocacion".
+export const slug = t => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim().replace(/\s+/g, "-");
+export function claseRareza(rareza) { const s = slug(rareza); return RAREZAS.includes(s) ? `rareza-${s}` : ""; }
+export function claseEscuela(escuela) { const s = slug(escuela); return ESCUELAS.includes(s) ? `escuela-${s}` : ""; }
+export function claseDeClase(id) { const s = slug(id); return CLASES.includes(s) ? `clase-${s}` : ""; }

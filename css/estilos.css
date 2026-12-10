@@ -23,6 +23,22 @@
   --fuente-titulo: "Pirata One", Georgia, serif;
   --fuente-encabezado: "Sora", system-ui, sans-serif;
   --fuente-texto: "Inter", system-ui, sans-serif;
+
+  /* Meaning colours (design session 1): muted, from the data; never on main buttons */
+  --rareza-comun: #b9c4c2; --rareza-poco-comun: #8fc79e; --rareza-rara: #7fa8d9;
+  --rareza-muy-rara: #a98fd6; --rareza-legendaria: #d9b56a; --rareza-artefacto: #e07f62;
+  --escuela-abjuracion: #7fb6d6; --escuela-adivinacion: #cfc58a; --escuela-conjuracion: #8fc79e; --escuela-encantamiento: #d69bc0;
+  --escuela-evocacion: #e0906f; --escuela-ilusion: #a98fd6; --escuela-nigromancia: #b5b86c; --escuela-transmutacion: #c9a46a;
+  --clase-barbaro: #d47a66; --clase-bardo: #d69bc0; --clase-clerigo: #e6d9a6; --clase-druida: #9cc98a;
+  --clase-guerrero: #e8a07e; --clase-monje: #7fc9c0; --clase-paladin: #e9c46a; --clase-explorador: #8fb79a;
+  --clase-picaro: #a3abc0; --clase-hechicero: #e08f9f; --clase-brujo: #a98fd6; --clase-mago: #8fb6e8;
+  /* Notifications: yellow = for you (uses --aviso), blue = your campaigns */
+  --campana: #7fa8d9;
+  --aviso-fondo: #14130e; --aviso-borde: #4a3f1f;
+  --peligro-fondo: #2a1715; --peligro-borde: #5a2e29;
+  --ok-fondo: #12261c; --ok-borde: #2e5a40;
+  /* Big numbers: the hook values of a screen (HP, AC, DC) */
+  --numero-grande: 800 2.3rem/1 var(--fuente-encabezado);
 }
 
 * { box-sizing: border-box; }
@@ -737,10 +753,7 @@ button.chip-ficha[aria-expanded="true"] { border-color: var(--acento-oscuro); ba
 .chip-ficha.consumible { color: var(--ok); border-color: #2c4a37; }
 .chip-ficha.equipado { color: var(--acento); border-color: var(--acento-oscuro); }
 .chip-ficha.maestria { color: var(--aviso); border-color: #4d4127; }
-.chip-ficha.rareza-poco-comun { color: #9be0a8; }
-.chip-ficha.rareza-rara { color: #8ec5ff; }
-.chip-ficha.rareza-muy-rara { color: #c7a4ff; }
-.chip-ficha.rareza-legendaria, .chip-ficha.rareza-artefacto { color: var(--aviso); }
+.chip-ficha[class*="rareza-"], .chip-ficha[class*="escuela-"] { color: var(--sig, var(--suave)); border-color: color-mix(in srgb, var(--sig, var(--borde-fuerte)) 40%, var(--borde)); }
 .ficha-explica { margin: 0; padding: .45rem .6rem; border-left: 2px solid var(--acento-oscuro); background: var(--acento-fondo); border-radius: 0 8px 8px 0; font-size: .85rem; }
 .ficha-aviso { margin: 0; color: var(--aviso); font-size: .82rem; }
 .ficha-mas > summary { cursor: pointer; color: var(--acento); font-size: .82rem; min-height: 32px; display: flex; align-items: center; }
@@ -941,3 +954,31 @@ body.con-catalogo .avisos { bottom: 5.5rem; }
 .bloque-libre h3 { margin: 0 0 .4rem; }
 .acciones.columna { flex-direction: column; align-items: stretch; }
 .franja-libre { border-left: 3px solid var(--aviso); padding-left: .6rem; }
+
+/* ---------- Meaning colours (A1) ---------- */
+/* Rarity / school set --sig; class sets --clase. Use color: var(--sig) or var(--clase) where the colour should show. */
+.rareza-comun { --sig: var(--rareza-comun); } .rareza-poco-comun { --sig: var(--rareza-poco-comun); }
+.rareza-rara { --sig: var(--rareza-rara); } .rareza-muy-rara { --sig: var(--rareza-muy-rara); }
+.rareza-legendaria { --sig: var(--rareza-legendaria); } .rareza-artefacto { --sig: var(--rareza-artefacto); }
+.escuela-abjuracion { --sig: var(--escuela-abjuracion); } .escuela-adivinacion { --sig: var(--escuela-adivinacion); }
+.escuela-conjuracion { --sig: var(--escuela-conjuracion); } .escuela-encantamiento { --sig: var(--escuela-encantamiento); }
+.escuela-evocacion { --sig: var(--escuela-evocacion); } .escuela-ilusion { --sig: var(--escuela-ilusion); }
+.escuela-nigromancia { --sig: var(--escuela-nigromancia); } .escuela-transmutacion { --sig: var(--escuela-transmutacion); }
+.clase-barbaro { --clase: var(--clase-barbaro); } .clase-bardo { --clase: var(--clase-bardo); } .clase-clerigo { --clase: var(--clase-clerigo); }
+.clase-druida { --clase: var(--clase-druida); } .clase-guerrero { --clase: var(--clase-guerrero); } .clase-monje { --clase: var(--clase-monje); }
+.clase-paladin { --clase: var(--clase-paladin); } .clase-explorador { --clase: var(--clase-explorador); } .clase-picaro { --clase: var(--clase-picaro); }
+.clase-hechicero { --clase: var(--clase-hechicero); } .clase-brujo { --clase: var(--clase-brujo); } .clase-mago { --clase: var(--clase-mago); }
+.texto-sig { color: var(--sig, var(--suave)); }
+.texto-clase { color: var(--clase, var(--acento)); }
+/* Legendary and artifact rows get a faint glow */
+.brilla-rareza.rareza-legendaria, .brilla-rareza.rareza-artefacto { box-shadow: 0 0 18px color-mix(in srgb, var(--sig) 15%, transparent); }
+
+/* ---------- Type helpers (A1) ---------- */
+.titulo-seccion { font-family: var(--fuente-titulo); font-weight: 400; font-size: 1.65rem; line-height: 1.1; letter-spacing: .01em; margin: 0 0 .5rem; }
+.numero-grande { font: var(--numero-grande); }
+.etiqueta-num { display: block; font: 600 .68rem var(--fuente-encabezado); letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
+
+/* ---------- Pentagram pulse when spent or recovered (A1; used from A6) ---------- */
+@keyframes pulso-pentagrama { 0% { transform: scale(1); } 40% { transform: scale(1.22); opacity: .55; } 100% { transform: scale(1); } }
+.pulso { animation: pulso-pentagrama .28s ease-out; }
+@media (prefers-reduced-motion: reduce) { .pulso { animation: none; } }
