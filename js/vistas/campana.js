@@ -8,7 +8,9 @@ import { db, collection } from "../firebase.js?v=202612092009";
 import { escuchar } from "../vivo.js?v=202612092009";
 import { envios, solicitudes, tratos, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js?v=202612092009";
 import { PALETA_PJ, coloresDeCampana } from "../colores.js?v=202612092009";
-import { loJuega, textoAsignacion } from "../personajes.js?v=202612092009";
+import { loJuega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612092009";
+import { htmlNav, NOMBRE_SECCION } from "./navegacion.js?v=202612092009";
+import { estado } from "../estado.js?v=202612092009";
 
 const ICONOS = {
   hoja: `<path d="M11 5 H25 L31 11 V35 H11 Z M25 5 V11 H31 M16 18 H26 M16 23 H26 M16 28 H22"/>`,
@@ -55,14 +57,33 @@ export function pestanasDM(cid, noLeidos = 0) {
   ];
 }
 
-// Campaign header with the ⚙: the DM's campaign settings (players and invite, rules, storages, data) or the player's
+// Campaign header (A2): a navigation row (‹ to the campaigns, breadcrumb, ⚙) and the title row with ⇄ to jump to another
+// campaign. The ⚙ opens the DM's campaign settings (players and invite, rules, storages, data) or the player's
 // "Mi personaje en esta campaña" (colour, "¿Vas a faltar?", leaving). `cuenta`: badge (join requests for the DM).
-export function htmlCabeceraCampana({ etiqueta, nombre, ajustes, cuenta = 0, activo = false, tituloAjustes = "Ajustes de la campaña" }) {
+export function htmlCabeceraCampana({ etiqueta, nombre, ajustes, cuenta = 0, activo = false, tituloAjustes = "Ajustes de la campaña",
+  atras = null, ruta = null, cambiar = "" }) {
+  const engrane = `<a class="boton-ajustes ${activo ? "activo" : ""}" href="${esc(ajustes)}" aria-label="${esc(tituloAjustes)}${cuenta ? ` (${cuenta} pendientes)` : ""}" title="${esc(tituloAjustes)}" data-ajustes>
+      <span class="icono-barra">${icono("ajustes")}<span class="cuenta-barra" ${cuenta ? "" : "hidden"}>${cuenta || ""}</span></span></a>`;
   return `<header class="cabecera-campana con-ajustes">
-    <div><span class="etiqueta etiqueta-campana">${esc(etiqueta)}</span><h1>${esc(nombre)}</h1></div>
-    <a class="boton-ajustes ${activo ? "activo" : ""}" href="${esc(ajustes)}" aria-label="${esc(tituloAjustes)}${cuenta ? ` (${cuenta} pendientes)` : ""}" title="${esc(tituloAjustes)}" data-ajustes>
-      <span class="icono-barra">${icono("ajustes")}<span class="cuenta-barra" ${cuenta ? "" : "hidden"}>${cuenta || ""}</span></span></a>
+    ${htmlNav({ atras, ruta: ruta || [{ texto: nombre }], extra: engrane })}
+    <div class="fila-titulo"><div><span class="etiqueta etiqueta-campana">${esc(etiqueta)}</span><h1>${esc(nombre)}</h1></div>${cambiar}</div>
   </header>`;
+}
+
+// Player: open a campaign without knowing the sheet (⇄ links): the character last played there, else the first one I play.
+export async function irACampanaJugador(vista, cid, seccion = "hoja") {
+  const yo = estado.user.uid;
+  const mias = (await hojasDeCampana(cid)).filter(x => x.status === "activo" && (loJuega(x, yo) || (x.ownerUid === yo && x.mode !== "pnj")));
+  const ultimo = ultimosPj()[cid]?.sid;
+  const h = mias.find(x => x.id === ultimo) || mias[0];
+  if (!h) {
+    vista.innerHTML = `<section class="tarjeta angosta"><h1>Aún no juegas aquí</h1>
+      <p>No tienes un personaje activo en esta campaña. Si lo enviaste, espera a que el DM lo apruebe.</p>
+      <a href="#/jugador" class="btn">Volver</a></section>`;
+    return;
+  }
+  const sec = NOMBRE_SECCION[seccion] && seccion !== "hoja" ? `/${seccion}` : "";
+  location.replace(`#/jugador/c/${cid}/h/${h.id}${sec}`);
 }
 
 // Keeps the bell's counter up to date while the campaign is open.

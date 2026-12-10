@@ -26,9 +26,14 @@ Product decisions, user flows, data model and visual identity live in the claude
 - `js/app.js` router (`#/jugador`, `#/jugador/crear`, `#/jugador/p/{id}`, `#/jugador/c/{cid}/h/{sid}[/grupo|/convoy|/comercio|/combate|/avisos]`,
   `#/dm`, `#/dm/bestiario`, `#/dm/c/{id}[/jugadores|/convoy|/comercio|/combate[/{eid}]|/avisos|/campana]`, `#/dm/c/{cid}/h/{sid}`, `#/unirse/{code}`); calls `soltarEscuchas()`
   before each render. A second `#` is an in-page anchor (`#/dm/c/x/h/y#quien`), not part of the route.
+- Navigation shell (A2): `js/vistas/navegacion.js` — `htmlNav({atras, ruta, extra})` (44 px ‹ = one level up, tappable
+  breadcrumb), `htmlCambiar` (⇄ menu), `cambiarCampanaDM` / `cambiarCampanaJugador` / `cambiarPersonaje` (⇄ lists, cached 2 min,
+  keep the current tab). Used on every screen below a home (the old "← …" `.migas` links are gone, except inside the
+  builder's steps and the encounter panel). `#/jugador/c/{cid}[/ir/{seccion}]` opens the character last played there
+  (`irACampanaJugador` in campana.js) — what the player's ⇄ links to.
 - Campaign space: every campaign screen has a bottom bar for playing (`js/vistas/campana.js`: `htmlBarra`, `pestanasJugador`
   Hoja · Grupo · Convoy · Comercio · Combate · Avisos, `pestanasDM` Grupo · Convoy · Comercio · Combate · Avisos) and settings behind
-  the ⚙ of the campaign header (`htmlCabeceraCampana`): DM `#/dm/c/{cid}/ajustes[/jugadores|/reglas|/almacenes|/objetos|/datos]`
+  the ⚙ of the campaign header (`htmlCabeceraCampana`: nav row ‹ · breadcrumb · ⚙, then the title with ⇄): DM `#/dm/c/{cid}/ajustes[/jugadores|/reglas|/almacenes|/objetos|/datos]`
   (requests + invite + members, rules incl. convoy mode and rests, storages `montarAjustesAlmacenes`, key objects, data; old
   `/jugadores` and `/campana` routes land there), player `#/jugador/c/{cid}/h/{sid}/ajustes` (colour, "¿Vas a faltar?",
   give back a loan, leave the campaign). Party cards, notices list with quick "Aprobar", `vigilarConvoy` badges (Convoy and

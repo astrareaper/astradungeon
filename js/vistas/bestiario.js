@@ -1,6 +1,7 @@
 // SRD bestiary for the DM: search, filters and the stat block in Spanish (#/dm/bestiario).
 // `htmlFichaMonstruo` is reused by encounters.
 import { esc, cargando, mensajeError } from "../ui.js?v=202612092009";
+import { htmlNav } from "./navegacion.js?v=202612092009";
 import { cargarMonstruos } from "../srd.js?v=202612092009";
 
 const CARS = [["fue", "FUE"], ["des", "DES"], ["con", "CON"], ["int", "INT"], ["sab", "SAB"], ["car", "CAR"]];
@@ -67,7 +68,7 @@ export async function vistaBestiario(vista) {
   }
   const tipos = [...new Set(b.lista.map(m => m.tipo.replace(/ \(.*\)/, "")))].sort();
   const vds = [...new Set(b.lista.map(m => m.vd))].sort((x, y) => VD_NUM(x) - VD_NUM(y));
-  vista.innerHTML = `<a href="#/dm" class="migas">← Mis campañas</a>
+  vista.innerHTML = `${htmlNav({ atras: { href: "#/dm", texto: "Inicio" }, ruta: [{ texto: "Inicio", href: "#/dm" }, { texto: "Bestiario" }] })}
     <section class="tarjeta">
       <header class="encabezado"><h1>Bestiario</h1><small class="nota">${b.lista.length} criaturas del SRD</small></header>
       <div class="filtros-bestiario formulario">

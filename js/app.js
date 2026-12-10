@@ -11,6 +11,7 @@ import { vistaPersonaje, vistaHojaCampanaJugador } from "./vistas/personajes.js?
 import { vistaHojaDM, vistaPersonajeDM } from "./vistas/dm.js?v=202612092009";
 import { soltarEscuchas } from "./vivo.js?v=202612092009";
 import { vistaBestiario } from "./vistas/bestiario.js?v=202612092009";
+import { irACampanaJugador } from "./vistas/campana.js?v=202612092009";
 
 const MARCA = (ruta) => `<a href="${ruta}" class="marca" aria-label="Astra Dungeon, inicio"><img src="img/astra-estrella.png" alt=""><span>Dungeon</span></a>`;
 const vista = document.getElementById("vista");
@@ -108,6 +109,7 @@ async function render() {
       if (partes[1] === "crear") return await vistaCreador(vista);
       if (partes[1] === "p" && partes[2]) return await vistaPersonaje(vista, partes[2]);
       if (partes[1] === "c" && partes[2] && partes[3] === "h" && partes[4]) return await vistaHojaCampanaJugador(vista, partes[2], partes[4], partes[5] || "hoja");
+      if (partes[1] === "c" && partes[2] && (!partes[3] || partes[3] === "ir")) return await irACampanaJugador(vista, partes[2], partes[4] || "hoja");
       return await vistaInicioJugador(vista);
     }
     // Any other route: go to the active profile's home.

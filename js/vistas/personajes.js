@@ -8,6 +8,7 @@ import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, esta
 import { misCampanasJugador, leerCampana, salirDeCampana } from "../datos.js?v=202612092009";
 import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612092009";
 import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612092009";
+import { htmlNav, NOMBRE_SECCION, cambiarCampanaJugador, cambiarPersonaje } from "./navegacion.js?v=202612092009";
 import { montarConvoy } from "./convoy.js?v=202612092009";
 import { tratos, pedirVenta } from "../convoy.js?v=202612092009";
 import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612092009";
@@ -43,7 +44,7 @@ export async function vistaPersonaje(vista, id) {
   // Campaign sheets the DM levelled up that still have choices to make (the assistant lives on the campaign sheet).
   const conSubida = enCampanas.filter(c => c.status === "activo" && c.sheet).map(c => ({ ...c, pend: nivelesPendientes(srd, c.sheet) })).filter(c => c.pend.length);
   vista.innerHTML = `
-    <a href="#/jugador" class="migas">← Mis personajes</a>
+    ${htmlNav({ atras: { href: "#/jugador", texto: "Personajes" }, ruta: [{ texto: "Personajes", href: "#/jugador" }, { texto: p.name || p.sheet?.historia?.nombre || "Personaje" }], extra: await cambiarPersonaje(p.id, "player") })}
     <header class="cabecera-campana"><span class="etiqueta etiqueta-personal">Personal</span><span class="sub">Tu original. Envíalo a una campaña, cópialo o edítalo con libertad.</span></header>
     ${conSubida.map(c => `<section class="tarjeta aviso-subida">
       <p><strong>¡Subiste de nivel en ${esc(c.campaignName)}!</strong> Tienes elecciones pendientes del nivel ${c.pend.join(", ")}.</p>
@@ -143,8 +144,12 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
   const colores = coloresDeCampana(activas);
   const selector = htmlSelectorPj(mias, sid, (x) => `#/jugador/c/${cid}/h/${x.id}${sufijo}`, yo, colores);
   const barra = htmlBarra(pestanasJugador(cid, sid, seccion === "avisos" ? 0 : sinLeer(avisos).length), seccion);
-  const cabecera = `<a href="#/jugador" class="migas">← Mis personajes</a>
-    ${htmlCabeceraCampana({ etiqueta: "Campaña", nombre: c.name, ajustes: `#/jugador/c/${cid}/h/${sid}/ajustes`, activo: seccion === "ajustes", tituloAjustes: "Mi personaje en esta campaña" })}${selector}`;
+  const enAjustes = seccion === "ajustes";
+  const base = `#/jugador/c/${cid}/h/${sid}`;
+  const cabecera = `${htmlCabeceraCampana({ etiqueta: "Campaña", nombre: c.name, ajustes: `${base}/ajustes`, activo: enAjustes, tituloAjustes: "Mi personaje en esta campaña",
+    atras: enAjustes ? { href: base, texto: c.name } : { href: "#/jugador", texto: "Campañas" },
+    ruta: [{ texto: "Campañas", href: "#/jugador" }, { texto: c.name, href: base }, { texto: NOMBRE_SECCION[seccion] || "Hoja" }],
+    cambiar: await cambiarCampanaJugador(cid, seccion) })}${selector}`;
   // Loans, companions or a new character given to me change the switch.
   escuchar(collection(db, "campaigns", cid, "sheets"), () => refrescarVista(vista),
     (l) => l.filter(x => x.status === "activo" && (loJuega(x, yo) || cubierta(x))).map(x => [x.id, x.asignacion || "", x.name]).sort().join("|"));

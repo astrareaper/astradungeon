@@ -441,6 +441,13 @@ with sync_playwright() as p:
     if "Thalia" not in pag.inner_text(".rejilla-personajes"): errores.append("party tab without Thalia")
     pag.screenshot(path="/tmp/ad_grupo.png", full_page=True)
     paso("campaign bar: notices tab and party tab")
+    # A2 navigation shell: ‹ goes to the campaigns, the breadcrumb names the tab, a campaign link without sheet opens my character
+    if pag.get_attribute(".cabecera-campana .boton-atras", "href") != "#/jugador": errores.append("‹ in the campaign header doesn't lead to the campaigns")
+    if "Grupo" not in pag.inner_text(".cabecera-campana .ruta"): errores.append("breadcrumb without the current tab")
+    cid_jug = re.search(r"#/jugador/c/([^/]+)/h/", pag.url).group(1)
+    pag.goto(URL + f"#/jugador/c/{cid_jug}/ir/convoy"); pag.wait_for_timeout(400); pag.wait_for_selector(".barra-campana")
+    if not re.search(r"/h/[^/]+/convoy$", pag.url): errores.append("campaign link without sheet didn't open my character's Convoy: " + pag.url)
+    paso("navigation shell: ‹, breadcrumb, campaign link keeps the tab")
     pag.goto(personaje_url); pag.wait_for_selector(".aviso-subida a")  # notice on the personal copy page
     pag.click(".aviso-subida a"); pag.wait_for_selector("[data-abrir-subida]")
     aviso = pag.inner_text(".aviso-subida")

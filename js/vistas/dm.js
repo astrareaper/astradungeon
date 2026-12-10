@@ -24,6 +24,7 @@ import { db, doc, collection } from "../firebase.js?v=202612092009";
 import { escuchar, refrescarVista } from "../vivo.js?v=202612092009";
 import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612092009";
 import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612092009";
+import { htmlNav, NOMBRE_SECCION, cambiarCampanaDM, cambiarPersonaje } from "./navegacion.js?v=202612092009";
 import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612092009";
 import { configurarAlmacen, leerConvoy, cambiarModo, almacenes as listaAlmacenes, consumirProvisiones } from "../convoy.js?v=202612092009";
 import { generarPregenerado } from "../pregenerado.js?v=202612092009";
@@ -212,8 +213,11 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
   // old routes: Jugadores and Campaña are now parts of the ⚙ settings
   if (seccion === "jugadores" || seccion === "campana") { extra = seccion === "jugadores" ? "jugadores" : "datos"; seccion = "ajustes"; }
   const barra = htmlBarra(pestanasDM(id, seccion === "avisos" ? 0 : sinLeer(avisos).length), seccion);
-  const cabecera = `<a href="#/dm" class="migas">← Mis campañas</a>
-    ${htmlCabeceraCampana({ etiqueta: "Campaña · DM", nombre: c.name, ajustes: `#/dm/c/${id}/ajustes`, cuenta: solicitudesTotal, activo: seccion === "ajustes" })}`;
+  const enAjustes = seccion === "ajustes";
+  const cabecera = htmlCabeceraCampana({ etiqueta: "Campaña · DM", nombre: c.name, ajustes: `#/dm/c/${id}/ajustes`, cuenta: solicitudesTotal, activo: enAjustes,
+    atras: enAjustes ? { href: `#/dm/c/${id}`, texto: c.name } : { href: "#/dm", texto: "Campañas" },
+    ruta: [{ texto: "Campañas", href: "#/dm" }, { texto: c.name, href: `#/dm/c/${id}` }, { texto: NOMBRE_SECCION[seccion] || "Grupo" }],
+    cambiar: await cambiarCampanaDM(id, enAjustes ? "ajustes" : seccion) });
 
   const SECCIONES = {
     combate: () => htmlCombateDM(id, extra),
@@ -677,7 +681,7 @@ export async function vistaHojaDM(vista, cid, sid) {
   }
 
   vista.innerHTML = `
-    <a href="#/dm/c/${esc(cid)}" class="migas">← Grupo de ${esc(c.name)}</a>
+    ${htmlNav({ atras: { href: `#/dm/c/${cid}`, texto: `el grupo de ${c.name}` }, ruta: [{ texto: "Campañas", href: "#/dm" }, { texto: c.name, href: `#/dm/c/${cid}` }, { texto: h.name || "Personaje" }] })}
     ${pendiente ? `<section class="tarjeta destacada">
       <h2>Revisión de personaje</h2>
       <p><strong>${esc(h.ownerName || "Un jugador")}</strong> quiere jugar con este personaje en tu campaña. Revisa la hoja, añade rasgos por su historia si quieres, y apruébalo.</p>
@@ -821,7 +825,7 @@ export async function vistaPersonajeDM(vista, id) {
   p = await limpiarEntregados(p); // campaigns where it was handed over to a player for good leave its list
   const disponibles = campanas.filter(c => !(p.campaigns || []).some(x => x.campaignId === c.id));
   vista.innerHTML = `
-    <a href="#/dm" class="migas">← Mis campañas y personajes</a>
+    ${htmlNav({ atras: { href: "#/dm", texto: "Personajes" }, ruta: [{ texto: "Personajes", href: "#/dm" }, { texto: p.name || "Personaje" }], extra: await cambiarPersonaje(p.id, "dm") })}
     <header class="cabecera-campana"><span class="etiqueta etiqueta-pnj">Personaje del DM</span>
       <span class="sub">Tu original: edítalo con libertad. En cada campaña juega una copia como PNJ.</span></header>
     ${htmlSegmentos([["hoja", "Hoja"], ["editar", "Editar"], ["campanas", "Campañas"]])}
