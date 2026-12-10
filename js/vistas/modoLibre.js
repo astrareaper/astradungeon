@@ -2,11 +2,11 @@
 // again at level 1 or rebuild in the builder, up to 5 named checkpoints. Turning it on saves a checkpoint; turning it off
 // keeps the result, goes back to that checkpoint or saves the result as a copy (the original returns to the checkpoint).
 // Campaign copies are never touched from here.
-import { esc, toast, conCarga } from "../ui.js?v=202612092018";
-import { calcular, CARS } from "../reglas.js?v=202612092018";
-import { bajarNivel } from "../subida.js?v=202612092018";
-import { guardarPersonaje, guardarModoLibre, crearPersonaje } from "../personajes.js?v=202612092018";
-import { estado } from "../estado.js?v=202612092018";
+import { esc, toast, conCarga } from "../ui.js?v=202612092028";
+import { calcular, CARS } from "../reglas.js?v=202612092028";
+import { bajarNivel } from "../subida.js?v=202612092028";
+import { guardarPersonaje, guardarModoLibre, crearPersonaje } from "../personajes.js?v=202612092028";
+import { estado } from "../estado.js?v=202612092028";
 
 const MAX_PUNTOS = 5;
 const ahora = () => Date.now();

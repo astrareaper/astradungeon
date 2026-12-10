@@ -1,10 +1,10 @@
 // Object card (HTML) and the object catalog: name, type, key line, chips that explain themselves when tapped, "para ti" and a "Más" fold
 // with the summary and the original SRD text. The data comes from fichaObjeto (js/objetos.js).
-import { esc } from "../ui.js?v=202612092018";
-import { lineaDe, fichaObjeto as ficha, filtrarObjetos, todosLosObjetos, GRUPOS, SUBFILTROS, ORDENES } from "../objetos.js?v=202612092018";
-import { abrirCatalogo } from "./catalogo.js?v=202612092018";
-import { TIPOS_PROPIO, DADOS, TIPOS_DANO, RAREZAS, RANURAS_ACCESORIO, PROPIEDADES_ARMA, EFECTOS_PROPIO, MUNICIONES, GRUPOS_HERRAMIENTA, FOCOS, construirDef } from "../objetosPropios.js?v=202612092018";
-import { calcular, pesoObjeto } from "../reglas.js?v=202612092018";
+import { esc } from "../ui.js?v=202612092028";
+import { lineaDe, fichaObjeto as ficha, filtrarObjetos, todosLosObjetos, GRUPOS, SUBFILTROS, ORDENES } from "../objetos.js?v=202612092028";
+import { abrirCatalogo } from "./catalogo.js?v=202612092028";
+import { TIPOS_PROPIO, DADOS, TIPOS_DANO, RAREZAS, RANURAS_ACCESORIO, PROPIEDADES_ARMA, EFECTOS_PROPIO, MUNICIONES, GRUPOS_HERRAMIENTA, FOCOS, construirDef } from "../objetosPropios.js?v=202612092028";
+import { calcular, pesoObjeto } from "../reglas.js?v=202612092028";
 
 // Options: `cantidad` (shown as ×n), `lado` (HTML at the right of the title: selection controls, a state),
 // `cuerpo` (HTML always visible under the line: charges, container picker), `mas` (extra HTML inside the fold),

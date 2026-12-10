@@ -5,11 +5,11 @@
 // campaigns/{cid}/encuentros/{eid}/dm/privado  DM only: { participantes: [{ id, tipo, nombre, iniciativa, desempate, bonoIni, clase?, color?,
 //                                             sheetId? | monstruoId?, ca, pg, pgMax, condiciones, notas }] }
 // Monsters show only their name, health state ("vida") and conditions to players; every number stays private.
-import { db, doc, collection, getDoc, getDocs, writeBatch, serverTimestamp } from "./firebase.js?v=202612092018";
-import { limpiar } from "./personajes.js?v=202612092018";
+import { db, doc, collection, getDoc, getDocs, writeBatch, serverTimestamp } from "./firebase.js?v=202612092028";
+import { limpiar } from "./personajes.js?v=202612092028";
 
-export { CONDICIONES, VIDA, estadoVida, ordenar, escalaIniciativa, moverEnTabla, moverEnLinea, iniciales, COLORES_PJ, siguienteColor } from "./iniciativa.js?v=202612092018";
-import { estadoVida, ordenar, iniciales } from "./iniciativa.js?v=202612092018";
+export { CONDICIONES, VIDA, estadoVida, ordenar, escalaIniciativa, moverEnTabla, moverEnLinea, iniciales, COLORES_PJ, siguienteColor } from "./iniciativa.js?v=202612092028";
+import { estadoVida, ordenar, iniciales } from "./iniciativa.js?v=202612092028";
 
 // What players may see.
 export function vistaPublica(participantes) {
