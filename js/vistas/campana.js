@@ -1,12 +1,13 @@
 // Campaign space: the bar fixed to the bottom of the screen and the shared pieces of its sections
-// (notices list, party cards). Players: Hoja · Grupo · Convoy · Combate · Avisos. DM: Grupo · Jugadores · Convoy · Combate · Avisos · Campaña.
-import { esc, fecha, toast, conCarga } from "../ui.js?v=202612091814";
-import { calcular } from "../reglas.js?v=202612091814";
-import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js?v=202612091814";
-import { db, collection } from "../firebase.js?v=202612091814";
-import { escuchar } from "../vivo.js?v=202612091814";
-import { envios, solicitudes, tratos, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js?v=202612091814";
-import { loJuega, textoAsignacion } from "../personajes.js?v=202612091814";
+// (notices list, party cards). The bar is for playing: Players: Hoja · Grupo · Convoy · Comercio · Combate · Avisos.
+// DM: Grupo · Convoy · Comercio · Combate · Avisos. Settings live behind the ⚙ in the campaign header (`htmlCabeceraCampana`).
+import { esc, fecha, toast, conCarga } from "../ui.js?v=202612091826";
+import { calcular } from "../reglas.js?v=202612091826";
+import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js?v=202612091826";
+import { db, collection } from "../firebase.js?v=202612091826";
+import { escuchar } from "../vivo.js?v=202612091826";
+import { envios, solicitudes, tratos, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js?v=202612091826";
+import { loJuega, textoAsignacion } from "../personajes.js?v=202612091826";
 
 const ICONOS = {
   hoja: `<path d="M11 5 H25 L31 11 V35 H11 Z M25 5 V11 H31 M16 18 H26 M16 23 H26 M16 28 H22"/>`,
@@ -15,6 +16,8 @@ const ICONOS = {
   convoy: `<path d="M7 17 H33 V33 H7 Z M7 17 C7 10.5 11 7.5 20 7.5 C29 7.5 33 10.5 33 17 M7 23 H33 M17.5 20.5 H22.5 V26 H17.5 Z"/>`,
   jugadores: `<path d="M8 12 H32 V30 H8 Z M8 12 L20 22 L32 12"/>`,
   campana: `<path d="M20 4.5 L29.11 32.5 L5.26 15.2 L34.74 15.2 L10.89 32.5 Z"/>`,
+  comercio: `<path d="M9 14 H31 L29 34 H11 Z M15 14 V11 A5 5 0 0 1 25 11 V14 M16 21 A4 4 0 0 0 24 21"/>`,
+  ajustes: `<path d="M20 9 A11 11 0 1 0 20.01 9 Z M20 16 A4 4 0 1 0 20.01 16 Z M20 3 V9 M20 31 V37 M3 20 H9 M31 20 H37 M8 8 L12.2 12.2 M27.8 27.8 L32 32 M32 8 L27.8 12.2 M12.2 27.8 L8 32"/>`,
   combate: `<path d="M8 8 L26 26 M8 8 H13 M8 8 V13 M23 29 L29 23 M26 26 L32 32 M32 8 L14 26 M32 8 H27 M32 8 V13 M11 23 L17 29 M14 26 L8 32"/>`
 };
 const icono = (n) => `<svg viewBox="0 0 40 40" aria-hidden="true">${ICONOS[n]}</svg>`;
@@ -34,21 +37,31 @@ export function pestanasJugador(cid, sid, noLeidos = 0) {
     { id: "hoja", texto: "Hoja", icono: "hoja", href: base },
     { id: "grupo", texto: "Grupo", icono: "grupo", href: `${base}/grupo` },
     { id: "convoy", texto: "Convoy", icono: "convoy", href: `${base}/convoy` },
+    { id: "comercio", texto: "Comercio", icono: "comercio", href: `${base}/comercio` },
     { id: "combate", texto: "Combate", icono: "combate", href: `${base}/combate` },
     { id: "avisos", texto: "Avisos", icono: "avisos", href: `${base}/avisos`, cuenta: noLeidos }
   ];
 }
 
-export function pestanasDM(cid, noLeidos = 0, solicitudes = 0) {
+export function pestanasDM(cid, noLeidos = 0) {
   const base = `#/dm/c/${cid}`;
   return [
     { id: "grupo", texto: "Grupo", icono: "grupo", href: base },
-    { id: "jugadores", texto: "Jugadores", icono: "jugadores", href: `${base}/jugadores`, cuenta: solicitudes },
     { id: "convoy", texto: "Convoy", icono: "convoy", href: `${base}/convoy` },
+    { id: "comercio", texto: "Comercio", icono: "comercio", href: `${base}/comercio` },
     { id: "combate", texto: "Combate", icono: "combate", href: `${base}/combate` },
-    { id: "avisos", texto: "Avisos", icono: "avisos", href: `${base}/avisos`, cuenta: noLeidos },
-    { id: "campana", texto: "Campaña", icono: "campana", href: `${base}/campana` }
+    { id: "avisos", texto: "Avisos", icono: "avisos", href: `${base}/avisos`, cuenta: noLeidos }
   ];
+}
+
+// Campaign header with the ⚙: the DM's campaign settings (players and invite, rules, storages, data) or the player's
+// "Mi personaje en esta campaña" (colour, "¿Vas a faltar?", leaving). `cuenta`: badge (join requests for the DM).
+export function htmlCabeceraCampana({ etiqueta, nombre, ajustes, cuenta = 0, activo = false, tituloAjustes = "Ajustes de la campaña" }) {
+  return `<header class="cabecera-campana con-ajustes">
+    <div><span class="etiqueta etiqueta-campana">${esc(etiqueta)}</span><h1>${esc(nombre)}</h1></div>
+    <a class="boton-ajustes ${activo ? "activo" : ""}" href="${esc(ajustes)}" aria-label="${esc(tituloAjustes)}${cuenta ? ` (${cuenta} pendientes)` : ""}" title="${esc(tituloAjustes)}" data-ajustes>
+      <span class="icono-barra">${icono("ajustes")}<span class="cuenta-barra" ${cuenta ? "" : "hidden"}>${cuenta || ""}</span></span></a>
+  </header>`;
 }
 
 // Keeps the bell's counter up to date while the campaign is open.
@@ -60,15 +73,17 @@ export function vigilarAvisos(vista, cid, soyDm) {
   }, (l) => l.map(a => [a.id, (a.leidoPor || []).length]));
 }
 
-// Keeps the Convoy tab's counter (things to accept, requests to approve, trades to answer) up to date, and players
+// Keeps the Convoy tab's counter (things to accept, requests to approve) and the Comercio tab's (trades to answer) up to date, and players
 // receive automatically what an approved request of theirs sent them.
 export function vigilarConvoy(vista, cid, soyDm) {
   const pintar = async () => {
     try {
       const [e, s, t] = await Promise.all([envios(cid), solicitudes(cid), tratos(cid)]);
-      const n = pendientesPara(e, s, soyDm, t).total;
-      const el = vista.querySelector('[data-pestana-campana="convoy"] .cuenta-barra');
-      if (el) { el.textContent = n || ""; el.hidden = !n; }
+      const n = pendientesPara(e, s, soyDm, []).total;
+      const nt = pendientesPara([], [], soyDm, t).total;
+      const poner = (id, v) => { const el = vista.querySelector(`[data-pestana-campana="${id}"] .cuenta-barra`); if (el) { el.textContent = v || ""; el.hidden = !v; } };
+      poner("convoy", n);
+      poner("comercio", nt);
     } catch (err) { console.warn(err); }
   };
   const recibir = () => { if (!soyDm) aceptarAutomaticos(cid).catch(err => console.warn(err)); };

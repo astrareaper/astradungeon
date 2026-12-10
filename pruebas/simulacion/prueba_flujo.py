@@ -267,7 +267,7 @@ with sync_playwright() as p:
     varita.locator("[data-gastar='carga:m_wand_of_magic_missiles'][data-disponible=true]").first.click(); pag.wait_for_timeout(900)
     if (est_h()["estado"].get("cargas") or {}).get("m_wand_of_magic_missiles") != 1: errores.append(f"wand charge not spent: {est_h()['estado'].get('cargas')}")
     for _ in range(10):
-        pag.locator(".inventario li", has_text="Botiquín").locator("[data-gastar='carga:botiquin'][data-disponible=true]").click(); pag.wait_for_timeout(450)
+        pag.locator(".inventario li", has_text="Botiquín").locator("[data-gastar='carga:botiquin'][data-disponible=true]").click(); pag.wait_for_timeout(650)
     pag.wait_for_timeout(900)
     if any(o["id"] == "botiquin" for o in est_h()["inventario"]["objetos"]): errores.append(f"Healer's Kit not used up after 10 uses: {[o for o in est_h()['inventario']['objetos'] if o['id'] == 'botiquin']} {est_h()['estado'].get('cargas')}")
     pag.click("#descanso-largo"); pag.wait_for_timeout(900)
@@ -287,21 +287,25 @@ with sync_playwright() as p:
     assert cab.splitlines()[0].strip() not in pag.inner_text("#vista"), "DM character leaked into player home"
     pag.goto(URL + "#/dm"); pag.wait_for_selector("text=Mis campañas")
     pag.click("#nueva"); pag.fill("#form-nueva input[name=nombre]", "Icewind Dale"); pag.click("#form-nueva button[type=submit]")
-    pag.wait_for_selector(".barra-campana"); pag.click("[data-pestana-campana=jugadores]")
+    pag.wait_for_selector(".barra-campana")
+    if pag.locator("[data-pestana-campana=jugadores], [data-pestana-campana=campana]").count(): errores.append("settings still in the bottom bar")
+    pag.click("[data-ajustes]")
     pag.wait_for_selector(".codigo"); codigo = pag.inner_text(".codigo").strip(); paso(f"campaign created, code {codigo}")
 
     # ---- player joins
-    pag.goto(URL + f"#/unirse/{codigo}"); pag.click("#enviar"); pag.wait_for_selector("text=Mis solicitudes"); paso("join request sent")
+    pag.goto(URL + f"#/unirse/{codigo}"); pag.wait_for_selector(".elegir-personaje")
+    if pag.locator(".elegir-personaje input[name=con]").count() < 3: errores.append("join: no '¿Con quién juegas?' choices")
+    pag.check(".elegir-personaje input[value=despues]"); pag.click("#enviar"); pag.wait_for_selector("text=Mis solicitudes"); paso("join request sent (¿Con quién juegas? → decidir después)")
     pag.goto(URL + "#/dm"); pag.locator("a.campana").first.click(); pag.wait_for_selector(".barra-campana")
-    if pag.inner_text('[data-pestana-campana=jugadores] .cuenta-barra').strip() != "1": errores.append("no pending-request count on the Jugadores tab")
-    pag.click("[data-pestana-campana=jugadores]"); pag.wait_for_selector(".aprobar"); pag.click(".aprobar")
+    if pag.inner_text('[data-ajustes] .cuenta-barra').strip() != "1": errores.append("no pending-request count on the ⚙")
+    pag.click("[data-ajustes]"); pag.wait_for_selector(".aprobar"); pag.click(".aprobar")
     pag.wait_for_selector("text=Jugadores (1)"); paso("DM approved join")
 
     # ---- player sends character
-    pag.goto(personaje_url); pag.wait_for_selector("[data-segmento-boton=opciones]")
+    pag.goto(personaje_url); pag.wait_for_selector("[data-segmento-boton=campanas]")
     if pag.locator("#form-enviar").is_visible(): errores.append("character options visible under the sheet tabs")
-    pag.click("[data-segmento-boton=opciones]"); pag.wait_for_selector("#form-enviar"); pag.click("#form-enviar button"); pag.wait_for_selector("text=Esperando al DM"); paso("character sent")
-    pag.goto(URL + "#/dm"); pag.locator("a.campana").first.click(); pag.click("[data-pestana-campana=jugadores]"); pag.click("text=Revisar hoja")
+    pag.click("[data-segmento-boton=campanas]"); pag.wait_for_selector("#form-enviar"); pag.click("#form-enviar button"); pag.wait_for_selector("text=Esperando al DM"); paso("character sent")
+    pag.goto(URL + "#/dm"); pag.locator("a.campana").first.click(); pag.click("[data-ajustes]"); pag.click("text=Revisar hoja")
     pag.wait_for_selector("[data-pestana=rasgos]")
     if pag.locator("#form-forzar").is_visible(): errores.append("DM tools visible on the Hoja segment")
     pag.click("[data-pestana=rasgos]"); pag.click(".anadir-rasgo summary")
@@ -311,7 +315,7 @@ with sync_playwright() as p:
     pag.screenshot(path="/tmp/ad_dm.png", full_page=True)
     texto = pag.inner_text(".rejilla-personajes")
     if "Thalia" not in texto: errores.append("Thalia not in party panel")
-    pag.goto(personaje_url); pag.click("[data-segmento-boton=opciones]"); pag.wait_for_selector("text=Aprobado"); paso("player sees approval")
+    pag.goto(personaje_url); pag.click("[data-segmento-boton=campanas]"); pag.wait_for_selector("text=Aprobado"); paso("player sees approval")
 
     # ---- player plays from the campaign sheet (history entry as player)
     pag.click(".lista li[data-cid] a"); pag.wait_for_selector(".hoja-cabecera")
@@ -386,7 +390,7 @@ with sync_playwright() as p:
 
     # DM adds their pregenerated character to the campaign as a PNJ
     pag.goto(URL + "#/dm"); pag.wait_for_selector("a[href^='#/dm/p/']"); pag.screenshot(path="/tmp/ad_dm_inicio.png", full_page=True); pag.locator("a[href^='#/dm/p/']", has_text="Brujo 11").click()
-    pag.wait_for_selector("[data-segmento-boton=opciones]"); pag.click("[data-segmento-boton=opciones]")
+    pag.wait_for_selector("[data-segmento-boton=campanas]"); pag.click("[data-segmento-boton=campanas]")
     pag.wait_for_selector("#form-pnj"); pag.click("#form-pnj button"); pag.wait_for_selector(".hoja-cabecera", state="attached")
     pag.goto(URL + "#/dm"); pag.locator("a.campana[href^='#/dm/c/']").first.click(); pag.wait_for_selector(".etiqueta-pnj")
     paso("PNJ added to the campaign, shown in Grupo")
@@ -440,7 +444,7 @@ with sync_playwright() as p:
     # level 4: Ability Score Improvement split by hand (+1 / +1)
     pag.goto(URL + "#/dm"); pag.locator("a.campana").first.click(); pag.wait_for_selector("[data-subir]")
     pag.locator(".tarjeta-pj", has_text="Thalia").locator("[data-subir]").click(); pag.wait_for_timeout(900)
-    pag.goto(personaje_url); pag.click("[data-segmento-boton=opciones]"); pag.click(".lista li[data-cid] a"); pag.wait_for_selector(".aviso-subida")
+    pag.goto(personaje_url); pag.click("[data-segmento-boton=campanas]"); pag.click(".lista li[data-cid] a"); pag.wait_for_selector(".aviso-subida")
     pag.click("[data-abrir-subida]"); pag.wait_for_selector(".subida")
     pag.locator("input[data-paso=dote][value=mejora_caracteristica]").check(); pag.wait_for_selector(".mejoras")
     pag.click("[data-mejora=con][data-delta='1']"); pag.click("[data-mejora=sab][data-delta='1']")
@@ -533,7 +537,8 @@ with sync_playwright() as p:
     paso("teammate accepts what was sent")
 
     # DM switches to "Con aprobación"; Bea asks for 20 PO; Erik (another player) approves from the notice
-    como(None, "Erik"); convoy_de(f"#/dm/c/{cid}/convoy"); pag.click("[data-modo=aprobacion]"); pag.wait_for_timeout(500)
+    como(None, "Erik"); pag.goto(URL + f"#/dm/c/{cid}/ajustes/reglas"); pag.wait_for_selector("#form-reglas")
+    pag.select_option("#form-reglas select[name=modoConvoy]", "aprobacion"); pag.click("#form-reglas button[type=submit]"); pag.wait_for_timeout(700)
     if convoy()["modo"] != "aprobacion": errores.append("mode not changed")
     como("u_bea", "Bea"); convoy_de(f"#/jugador/c/{cid}/h/brom/convoy")
     pag.fill("#oro-cant", "20"); pag.click("#oro-tomar"); pag.wait_for_selector("[data-cancelar]")
@@ -592,8 +597,9 @@ with sync_playwright() as p:
     pag.click("[data-pestana=inventario]")
     if "En venta" not in pag.inner_text(".inventario"): errores.append("item not marked 'En venta'")
     convoy_de(f"#/dm/c/{cid}/convoy")
-    if not pag.locator("a.enlace-comercio .insignia").count(): errores.append("no Comercio link with a badge in the Convoy")
-    pag.click("a.enlace-comercio"); pag.wait_for_selector("#comercio [data-precio]")
+    pag.wait_for_timeout(400)
+    if pag.inner_text('[data-pestana-campana=comercio] .cuenta-barra').strip() != "1": errores.append("no count on the Comercio tab")
+    pag.click("[data-pestana-campana=comercio]"); pag.wait_for_selector("#comercio [data-precio]")
     ph = pag.get_attribute("#comercio [data-precio]", "placeholder")
     if not ph: errores.append(f"no suggested sale price for {vendido}")
     pag.click("#comercio [data-ofertar]"); pag.wait_for_timeout(600)
@@ -613,7 +619,8 @@ with sync_playwright() as p:
     cat_confirmar(pag, campos={"precio": "45"})
     pag.screenshot(path="/tmp/ad_comercio_dm.png", full_page=True)
     como("u_bea", "Bea"); convoy_de(f"#/jugador/c/{cid}/h/brom/convoy")
-    if pag.inner_text('[data-pestana-campana=convoy] .cuenta-barra').strip() != "1": errores.append("offer not counted on Bea's Convoy tab")
+    pag.wait_for_timeout(400)
+    if pag.inner_text('[data-pestana-campana=comercio] .cuenta-barra').strip() != "1": errores.append("offer not counted on Bea's Comercio tab")
     comercio_de(f"#/jugador/c/{cid}/h/brom/convoy")
     pag.click("#comercio [data-aceptar-trato]"); pag.wait_for_timeout(800)
     b = hoja_de("brom")
@@ -624,7 +631,7 @@ with sync_playwright() as p:
     como(None, "Erik")
 
     # ---- campaign rules: detailed carrying; the carry bar shows on the campaign sheet
-    pag.goto(URL + f"#/dm/c/{cid}/campana"); pag.wait_for_selector("#form-reglas")
+    pag.goto(URL + f"#/dm/c/{cid}/campana"); pag.click("[data-segmento-boton=reglas]"); pag.wait_for_selector("#form-reglas")
     pag.select_option("#form-reglas select[name=carga]", "detallada"); pag.click("#form-reglas button[type=submit]"); pag.wait_for_timeout(700)
     reglas = pag.evaluate("(cid) => JSON.parse(JSON.stringify(window.__db.get('campaigns/' + cid).reglas || null))", cid)
     if not reglas or reglas.get("carga") != "detallada": errores.append(f"campaign rules not saved: {reglas}")
@@ -634,8 +641,8 @@ with sync_playwright() as p:
     paso(f"campaign rules: detailed carrying, carry bar {carga_txt}")
 
     # ---- storages: the DM creates a bank (closed), players can't use it; opened, Thalia leaves gold there
-    convoy_de(f"#/dm/c/{cid}/convoy")
-    pag.click("#gestion-almacenes summary"); pag.fill("#form-almacen input[name=nombre]", "Banco de Neverwinter"); pag.fill("#form-almacen input[name=capOro]", "500")
+    pag.goto(URL + f"#/dm/c/{cid}/ajustes/almacenes"); pag.wait_for_selector("#form-almacen")
+    pag.fill("#form-almacen input[name=nombre]", "Banco de Neverwinter"); pag.fill("#form-almacen input[name=capOro]", "500")
     pag.click("#form-almacen button[type=submit]"); pag.wait_for_timeout(800)
     banco = pag.evaluate("(cid) => [...window.__db.entries()].find(([k, v]) => k.startsWith(`campaigns/${cid}/convoy/`) && k.split('/').length === 4 && v.nombre === 'Banco de Neverwinter')?.[0].split('/')[3]", cid)
     if not banco: errores.append("storage not created")
@@ -644,7 +651,7 @@ with sync_playwright() as p:
     pag.click(f"[data-almacen={banco}]"); pag.wait_for_selector(".convoy-cabeza")
     if pag.locator(".objetos-convoy [data-tomar], #oro-tomar").count(): errores.append("player can act on a closed storage")
     if pag.locator(f"#form-mio option[value='almacen:{banco}']").count(): errores.append("closed storage offered as destination")
-    convoy_de(f"#/dm/c/{cid}/convoy"); pag.click("#gestion-almacenes summary"); pag.click(f"[data-abrir={banco}]"); pag.wait_for_timeout(700)
+    convoy_de(f"#/dm/c/{cid}/convoy"); pag.click(f"[data-almacen={banco}]"); pag.wait_for_selector(f".convoy-cabeza [data-abrir={banco}]"); pag.click(f"[data-abrir={banco}]"); pag.wait_for_timeout(700)
     convoy_de(f"#/jugador/c/{cid}/h/{thalia}/convoy")
     oro_t = hoja_de(thalia)["oro"]
     pag.fill("#form-mio input[name=oro]", "5"); pag.select_option("#form-mio select[name=destino]", f"almacen:{banco}"); pag.click("#form-mio button[type=submit]"); pag.wait_for_timeout(800)
@@ -663,7 +670,7 @@ with sync_playwright() as p:
     if pag.locator(".catalogo-capa").count(): pag.click("[data-cat=cerrar]")
     if convoy()["contenido"] != antes: errores.append("an object entered a convoy with capacity 0")
     paso("convoy with object capacity 0 refuses objects")
-    pag.click("#gestion-almacenes summary"); pag.screenshot(path="/tmp/ad_almacenes.png", full_page=True)
+    pag.goto(URL + f"#/dm/c/{cid}/ajustes/almacenes"); pag.wait_for_selector("#gestion-almacenes"); pag.screenshot(path="/tmp/ad_almacenes.png", full_page=True)
 
     # ---- who plays a character: loan, companion, cover for an absent player, handing a PNJ over for good
     como(None, "Erik")
@@ -707,8 +714,8 @@ with sync_playwright() as p:
     if hoja_doc(pnj)["j"]: errores.append("Recuperar didn't take the companion back")
     paso("companion next to its character, Recuperar")
 
-    como("u_bea", "Bea"); pag.goto(URL + f"#/jugador/c/{cid}/h/brom"); pag.wait_for_selector("[data-disponible]")
-    pag.click("[data-disponible=cubranme]"); pag.wait_for_timeout(700)
+    como("u_bea", "Bea"); pag.goto(URL + f"#/jugador/c/{cid}/h/brom/ajustes"); pag.wait_for_selector("[data-disponibilidad]")
+    pag.click("[data-disponibilidad=cubranme]"); pag.wait_for_timeout(700)
     if hoja_doc("brom")["d"] != "cubranme": errores.append("Cúbranme not saved")
     como(None, "Erik"); dar("brom", "prestamo", "u_prueba")
     if hoja_doc("brom")["j"] != "u_prueba": errores.append(f"Brom not lent to Erik: {hoja_doc('brom')}")
@@ -716,10 +723,10 @@ with sync_playwright() as p:
     if "cubriendo a Bea" not in pag.inner_text(".selector-pj"): errores.append("switch without 'cubriendo a Bea'")
     pag.goto(URL + f"#/jugador/c/{cid}/h/brom"); pag.wait_for_selector(".franja-asignacion")
     if "Cubres a Bea" not in pag.inner_text(".franja-asignacion"): errores.append("no 'Cubres a Bea' banner")
-    como("u_bea", "Bea"); pag.goto(URL + f"#/jugador/c/{cid}/h/brom"); pag.wait_for_selector("[data-disponible]")
+    como("u_bea", "Bea"); pag.goto(URL + f"#/jugador/c/{cid}/h/brom"); pag.wait_for_selector("[data-disponibilidad]")
     if "Lo lleva Erik" not in pag.inner_text(".disponibilidad"): errores.append("owner doesn't see who covers for them")
     pag.screenshot(path="/tmp/ad_cubierto.png", full_page=True)
-    pag.click("[data-disponible='']"); pag.wait_for_timeout(700)
+    pag.click("[data-disponibilidad='']"); pag.wait_for_timeout(700)
     d = hoja_doc("brom")
     if d["d"] or d["j"]: errores.append(f"'Juego yo' didn't end the cover: {d}")
     paso("absent player: Cúbranme, the DM lends it, 'Juego yo' takes it back")
@@ -746,7 +753,7 @@ with sync_playwright() as p:
         pag.screenshot(path="/tmp/ad_importar.png", full_page=True)
         pag.click("#importar-guardar"); pag.wait_for_selector(".hoja-cabecera")
         if "Alberich" not in pag.inner_text(".hoja-cabecera") or "Goblin" not in pag.inner_text(".hoja-cabecera"): errores.append("imported Alberich doesn't show")
-        pag.click("[data-segmento-boton=opciones]")
+        pag.click("[data-segmento-boton=editar]")
         with pag.expect_download() as dl: pag.click("#exportar")
         exportado = json.loads(open(dl.value.path(), encoding="utf-8").read())
         if exportado.get("formato") != "astradungeon" or exportado["hoja"]["historia"]["nombre"] != "Alberich": errores.append("export JSON is wrong")

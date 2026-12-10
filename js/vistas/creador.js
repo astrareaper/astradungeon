@@ -1,14 +1,14 @@
 // Character builder: survey (or manual) → class → species → background → review → details → save.
-import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612091814";
-import { cargarSrd } from "../srd.js?v=202612091814";
-import { PREGUNTAS, puntuar, trasfondoSugerido, especieSugerida } from "../encuesta.js?v=202612091814";
+import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612091826";
+import { cargarSrd } from "../srd.js?v=202612091826";
+import { PREGUNTAS, puntuar, trasfondoSugerido, especieSugerida } from "../encuesta.js?v=202612091826";
 import {
   construirAutomatico, calcular, cambiarPaquete, conjurosDeLista, tirarCaracteristicas, costoCompraPuntos,
   conSigno, CARS, bonosAutomaticos, equiparAutomatico
-} from "../reglas.js?v=202612091814";
-import { crearPersonaje } from "../personajes.js?v=202612091814";
-import { tarjetaConjuro } from "./hoja.js?v=202612091814";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612091814";
+} from "../reglas.js?v=202612091826";
+import { crearPersonaje, enviarACampana, leerPersonaje } from "../personajes.js?v=202612091826";
+import { tarjetaConjuro } from "./hoja.js?v=202612091826";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612091826";
 
 // perfil "dm": the DM creating one of their own characters (separate draft, saved to the DM's Personajes).
 let perfil = "player";
@@ -698,7 +698,15 @@ function pasoDetalles() {
     conCarga(form.querySelector("button[type=submit]"), async () => {
       const id = await crearPersonaje(b.hoja, {}, perfil);
       borrarBorrador();
-      toast(`¡${b.hoja.historia.nombre} está listo para la aventura!`);
+      // made while joining a campaign ("Crear uno nuevo"): it goes to that campaign for the DM to review
+      const para = perfil !== "dm" ? JSON.parse(sessionStorage.getItem("astra:crearPara") || "null") : null;
+      if (para) {
+        sessionStorage.removeItem("astra:crearPara");
+        try {
+          await enviarACampana(await leerPersonaje(id), para);
+          toast(`${b.hoja.historia.nombre} se envió a ${para.name}. Tu DM lo revisará.`);
+        } catch (e) { toast(mensajeError(e), "error"); }
+      } else toast(`¡${b.hoja.historia.nombre} está listo para la aventura!`);
       location.hash = perfil === "dm" ? `#/dm/p/${id}` : `#/jugador/p/${id}`;
     });
   };

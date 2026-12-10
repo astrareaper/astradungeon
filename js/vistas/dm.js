@@ -1,26 +1,26 @@
 // DM profile: campaign list, create campaign, campaign detail (invite code, requests, players).
-import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091814";
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091814";
-import { htmlCombateDM, activarCombateDM } from "./combate.js?v=202612091814";
-import { estado } from "../estado.js?v=202612091814";
+import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091826";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091826";
+import { htmlCombateDM, activarCombateDM } from "./combate.js?v=202612091826";
+import { estado } from "../estado.js?v=202612091826";
 import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, editarReglas, nuevoCodigo, desactivarCodigo,
   enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana
-} from "../datos.js?v=202612091814";
+} from "../datos.js?v=202612091826";
 import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl,
-  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612091814";
-import { cargarSrd } from "../srd.js?v=202612091814";
-import { calcular, conSigno, CARS, especieDe } from "../reglas.js?v=202612091814";
-import { montarHojaJugable, descansar } from "./hoja.js?v=202612091814";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612091814";
-import { db, doc, collection } from "../firebase.js?v=202612091814";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612091814";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091814";
-import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj } from "./campana.js?v=202612091814";
-import { montarConvoy } from "./convoy.js?v=202612091814";
-import { configurarAlmacen, leerConvoy } from "../convoy.js?v=202612091814";
-import { generarPregenerado } from "../pregenerado.js?v=202612091814";
-import { sugerir, aplicarNivel } from "../subida.js?v=202612091814";
+  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612091826";
+import { cargarSrd } from "../srd.js?v=202612091826";
+import { calcular, conSigno, CARS, especieDe } from "../reglas.js?v=202612091826";
+import { montarHojaJugable, descansar } from "./hoja.js?v=202612091826";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612091826";
+import { db, doc, collection } from "../firebase.js?v=202612091826";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612091826";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091826";
+import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana } from "./campana.js?v=202612091826";
+import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612091826";
+import { configurarAlmacen, leerConvoy, cambiarModo } from "../convoy.js?v=202612091826";
+import { generarPregenerado } from "../pregenerado.js?v=202612091826";
+import { sugerir, aplicarNivel } from "../subida.js?v=202612091826";
 
 // Campaign rules form fields (creation and the Campaña tab): carrying weight, coin weight, convoy capacities.
 const CARGA = [["libre", "Sin límite (casual): no se cuenta el peso"], ["srd", "Reglas del SRD: capacidad FUE × 15; si te pasas, velocidad 5 pies"],
@@ -33,11 +33,15 @@ function camposReglas(reglas = {}, convoy = { capacidadObjetos: null, capacidadO
       <small>0 = el convoy no guarda objetos (todo lo llevan los personajes); vacío = sin límite.</small></label>
     <label>Capacidad de oro del convoy (PO) <input name="capOro" type="number" min="0" step="1" value="${convoy.capacidadOro ?? ""}" placeholder="Sin límite">
       <small>Por defecto 1000, para guardar recompensas mientras deciden qué hacer; vacío = sin límite.</small></label>
+    <label>Cómo se usan los almacenes <select name="modoConvoy">
+      <option value="libre" ${(convoy.modo || "libre") === "libre" ? "selected" : ""}>Libre: cada quien toma y deja</option>
+      <option value="aprobacion" ${convoy.modo === "aprobacion" ? "selected" : ""}>Con aprobación: alguien más del grupo aprueba</option></select></label>
   </fieldset>`;
 }
 function leerReglas(d) {
   const num = (v) => v === "" || v == null ? null : Math.max(0, Math.floor(Number(v)));
-  return { reglas: { carga: d.get("carga"), pesoMonedas: !!d.get("pesoMonedas") }, capacidadObjetos: num(d.get("capObjetos")), capacidadOro: num(d.get("capOro")) };
+  return { reglas: { carga: d.get("carga"), pesoMonedas: !!d.get("pesoMonedas") }, capacidadObjetos: num(d.get("capObjetos")), capacidadOro: num(d.get("capOro")),
+    modo: d.get("modoConvoy") || "libre" };
 }
 
 export async function vistaInicioDM(vista) {
@@ -152,9 +156,9 @@ export async function vistaInicioDM(vista) {
     ev.preventDefault();
     const d = new FormData(form);
     conCarga(form.querySelector("button[type=submit]"), async () => {
-      const { reglas, capacidadObjetos, capacidadOro } = leerReglas(d);
+      const { reglas, capacidadObjetos, capacidadOro, modo } = leerReglas(d);
       const id = await crearCampana({ nombre: d.get("nombre").trim(), descripcion: d.get("descripcion").trim(), reglas });
-      await configurarAlmacen(id, "estado", { capacidadObjetos, capacidadOro });
+      await configurarAlmacen(id, "estado", { capacidadObjetos, capacidadOro, modo });
       toast("Campaña creada");
       location.hash = `#/dm/c/${id}`;
     });
@@ -191,9 +195,11 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
   const enlace = c.inviteCode ? enlaceInvitacion(c.inviteCode) : "";
   const activas = hojas.filter(h => h.status === "activo");
   const solicitudesTotal = pendientes.length;
-  const barra = htmlBarra(pestanasDM(id, seccion === "avisos" ? 0 : sinLeer(avisos).length, solicitudesTotal), seccion === "comercio" ? "convoy" : seccion);
+  // old routes: Jugadores and Campaña are now parts of the ⚙ settings
+  if (seccion === "jugadores" || seccion === "campana") { extra = seccion === "jugadores" ? "jugadores" : "datos"; seccion = "ajustes"; }
+  const barra = htmlBarra(pestanasDM(id, seccion === "avisos" ? 0 : sinLeer(avisos).length), seccion);
   const cabecera = `<a href="#/dm" class="migas">← Mis campañas</a>
-    <header class="cabecera-campana"><span class="etiqueta etiqueta-campana">Campaña · DM</span><h1>${esc(c.name)}</h1></header>`;
+    ${htmlCabeceraCampana({ etiqueta: "Campaña · DM", nombre: c.name, ajustes: `#/dm/c/${id}/ajustes`, cuenta: solicitudesTotal, activo: seccion === "ajustes" })}`;
 
   const SECCIONES = {
     combate: () => htmlCombateDM(id, extra),
@@ -213,7 +219,7 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
         </div>
         <div class="acciones"><button id="subir-grupo" class="btn btn-primario">Subir de nivel a todo el grupo (hito)</button></div>
         <p class="nota">Antes de subir de nivel se guarda un punto de control automático, y cada jugador recibe un aviso para elegir sus mejoras.</p>` : ""}
-        ${hojas.some(h => h.status === "pendiente") ? `<p class="nota">Hay personajes esperando tu revisión en Jugadores.</p>` : ""}
+        ${hojas.some(h => h.status === "pendiente") ? `<p class="nota">Hay personajes esperando tu revisión en <a href="#/dm/c/${esc(id)}/ajustes/jugadores">⚙ Jugadores</a>.</p>` : ""}
       </section>
       <section class="tarjeta">
         <h2>Puntos de control</h2>
@@ -226,7 +232,10 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
           <li><div><strong>${esc(pc.name)}</strong><small>${esc(fecha(pc.at))} · ${Object.keys(pc.sheets || {}).length} hojas${pc.auto ? " · automático" : ""}</small></div>
             <button class="btn btn-chico" data-restaurar="${esc(pc.id)}">Restaurar</button></li>`).join("")}</ul>` : ""}
       </section>`,
-    jugadores: () => `
+    ajustes: async () => `
+      <h2 class="titulo-ajustes">Ajustes de la campaña</h2>
+      ${htmlSegmentos([["jugadores", `Jugadores${pendientes.length ? ` <span class="insignia">${pendientes.length}</span>` : ""}`], ["reglas", "Reglas"], ["almacenes", "Almacenes"], ["datos", "Datos"]])}
+      <div data-segmento="jugadores">
       <section class="tarjeta">
         <h2>Solicitudes ${pendientes.length ? `<span class="insignia">${pendientes.length}</span>` : ""}</h2>
         ${pendientes.length ? `<ul class="lista">
@@ -234,10 +243,10 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
             <li data-id="${esc(s.id)}">
               <div><strong>${esc(s.fromName)}</strong><small>${s.type === "nuevo_personaje"
                 ? `Nuevo personaje: ${esc(s.characterName || "")}`
-                : "Quiere unirse"} · ${esc(fecha(s.createdAt))}</small></div>
+                : s.characterName ? `Quiere unirse con ${esc(s.characterName)}` : "Quiere unirse"} · ${esc(fecha(s.createdAt))}</small></div>
               <div class="acciones">
                 ${s.type === "nuevo_personaje" ? `<a class="btn" href="#/dm/c/${esc(id)}/h/${esc(s.sheetId)}">Revisar hoja</a>` : `
-                <button class="btn btn-primario aprobar">Aprobar</button>
+                <button class="btn btn-primario aprobar">Aprobar${s.characterName ? " solo la entrada" : ""}</button>
                 <button class="btn rechazar">Rechazar</button>`}
               </div>
             </li>`).join("")}
@@ -265,7 +274,27 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
               <button class="btn btn-peligro quitar">Quitar</button>
             </li>`).join("")}
         </ul>` : `<p class="nota">Todavía no hay jugadores. Comparte el código de invitación.</p>`}
-      </section>`,
+      </section>
+      </div>
+      <div data-segmento="reglas">
+      <section class="tarjeta">
+        <form id="form-reglas" class="formulario">
+          ${camposReglas(c.reglas, convoyEstado)}
+          <button type="submit" class="btn btn-primario">Guardar reglas</button>
+        </form>
+      </section>
+      </div>
+      <div data-segmento="almacenes"><div id="ajustes-almacenes"></div></div>
+      <div data-segmento="datos">
+      <section class="tarjeta">
+        <h2>Datos de la campaña</h2>
+        <form id="form-editar" class="formulario">
+          <label>Nombre <input name="nombre" required maxlength="60" value="${esc(c.name)}"></label>
+          <label>Descripción <textarea name="descripcion" rows="3" maxlength="500">${esc(c.description || "")}</textarea></label>
+          <button type="submit" class="btn btn-primario">Guardar</button>
+        </form>
+      </section>
+      </div>`,
     avisos: async () => `
       <section class="tarjeta">
         <h2>Mensaje al grupo</h2>
@@ -278,23 +307,13 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
       <section class="tarjeta"><h2>Avisos</h2>${await htmlAvisos(id, avisos, { convoyHref: `#/dm/c/${id}/convoy`, porAprobar: await aprobables(id, true) })}</section>`,
     convoy: () => `<div id="convoy"></div>`,
     comercio: () => `<div id="convoy"></div>`,
-    campana: async () => `
-      <section class="tarjeta">
-        <h2>Datos de la campaña</h2>
-        <form id="form-editar" class="formulario">
-          <label>Nombre <input name="nombre" required maxlength="60" value="${esc(c.name)}"></label>
-          <label>Descripción <textarea name="descripcion" rows="3" maxlength="500">${esc(c.description || "")}</textarea></label>
-          <button type="submit" class="btn btn-primario">Guardar</button>
-        </form>
-      </section>
-      <section class="tarjeta">
-        <form id="form-reglas" class="formulario">
-          ${camposReglas(c.reglas, await leerConvoy(id))}
-          <button type="submit" class="btn btn-primario">Guardar reglas</button>
-        </form>
-      </section>`
   };
+  const convoyEstado = seccion === "ajustes" ? await leerConvoy(id) : null;
   vista.innerHTML = `${cabecera}<div class="con-barra">${await (SECCIONES[seccion] || SECCIONES.grupo)()}</div>${barra}`;
+  if (seccion === "ajustes") {
+    activarSegmentos(vista, `ajustes:${id}`, ["jugadores", "reglas", "almacenes", "datos"].includes(extra) ? extra : null);
+    await montarAjustesAlmacenes(vista.querySelector("#ajustes-almacenes"), id);
+  }
   if (seccion === "convoy" || seccion === "comercio") await montarConvoy(vista, vista.querySelector("#convoy"), { cid: id, c, srd, soyDm: true, hojas: activas, comercio: seccion === "comercio" });
   if (seccion === "avisos") activarAprobar(vista, id, true);
   if (seccion === "combate") activarCombateDM(vista, id, { srd, hojas });
@@ -315,10 +334,11 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
   const formReglas = vista.querySelector("#form-reglas");
   formReglas?.addEventListener("submit", (ev) => {
     ev.preventDefault();
-    const { reglas, capacidadObjetos, capacidadOro } = leerReglas(new FormData(formReglas));
+    const { reglas, capacidadObjetos, capacidadOro, modo } = leerReglas(new FormData(formReglas));
     conCarga(formReglas.querySelector("button[type=submit]"), async () => {
       await editarReglas(id, reglas);
       await configurarAlmacen(id, "estado", { capacidadObjetos, capacidadOro });
+      if (modo !== (convoyEstado?.modo || "libre")) await cambiarModo(id, modo);
       toast("Reglas guardadas");
       estado.render();
     });
@@ -373,6 +393,9 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
     });
     li.querySelector(".rechazar").onclick = (ev) => conCarga(ev.currentTarget, async () => {
       await responderSolicitud(id, solicitud, false);
+      // the character they sent with the request goes back to them too
+      for (const h of hojas.filter(x => x.status === "pendiente" && x.ownerUid === solicitud.fromUid))
+        await responderPersonaje(id, { id: `pj_${h.id}`, sheetId: h.id }, false, "No se aprobó la entrada a la campaña.").catch(e => console.warn(e));
       toast("Solicitud rechazada");
       estado.render();
     });
@@ -670,7 +693,7 @@ export async function vistaHojaDM(vista, cid, sid) {
       </section>
     </div>
     <div class="con-barra"></div>
-    ${htmlBarra(pestanasDM(cid, sinLeer(avisos).length, pendientes.length), pendiente ? "jugadores" : "grupo")}`;
+    ${htmlBarra(pestanasDM(cid, sinLeer(avisos).length), "grupo")}`;
   vigilarAvisos(vista, cid, true);
   vigilarConvoy(vista, cid, true);
   const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, async (hoja, _antes, motivo) => { await guardarDM(hoja, "edit", motivo); return guardada; }, toast, { modo: "dm", reglas: c.reglas || { carga: "libre" } });
@@ -681,6 +704,9 @@ export async function vistaHojaDM(vista, cid, sid) {
 
   const solicitudId = `pj_${sid}`;
   vista.querySelector("#aprobar")?.addEventListener("click", (ev) => conCarga(ev.currentTarget, async () => {
+    // a character sent together with the join request: approving it lets the player in too
+    const entrada = (await solicitudesPendientes(cid)).find(x => x.type === "unirse" && x.fromUid === h.ownerUid);
+    if (entrada) await responderSolicitud(cid, entrada, true);
     await responderPersonaje(cid, { id: solicitudId, sheetId: sid }, true, vista.querySelector("#nota").value);
     await enviarAviso(cid, { tipo: "personaje", titulo: `${h.name} fue aprobado en ${c.name}`, texto: vista.querySelector("#nota").value,
       para: [h.ownerUid], enlace: `#/jugador/c/${cid}/h/${sid}` }).catch(e => console.warn(e));
@@ -768,9 +794,9 @@ export async function vistaPersonajeDM(vista, id) {
     <a href="#/dm" class="migas">← Mis campañas y personajes</a>
     <header class="cabecera-campana"><span class="etiqueta etiqueta-pnj">Personaje del DM</span>
       <span class="sub">Tu original: edítalo con libertad. En cada campaña juega una copia como PNJ.</span></header>
-    ${htmlSegmentos([["hoja", "Hoja"], ["opciones", "Campañas y opciones"]])}
+    ${htmlSegmentos([["hoja", "Hoja"], ["editar", "Editar"], ["campanas", "Campañas"]])}
     <div data-segmento="hoja"><div id="hoja"></div></div>
-    <div data-segmento="opciones">
+    <div data-segmento="campanas">
     <section class="tarjeta">
       <h2>Campañas</h2>
       ${(p.campaigns || []).length ? `<ul class="lista">${p.campaigns.map(c => `
@@ -782,11 +808,18 @@ export async function vistaPersonajeDM(vista, id) {
         <button class="btn btn-primario" type="submit">Añadir como PNJ</button>
       </form><p class="nota">Entra activo al Grupo con la etiqueta PNJ. Los cambios en la campaña no tocan este original. Desde la campaña puedes prestárselo a un jugador, dárselo como acompañante o para siempre.</p>` : ""}
     </section>
-    <div class="acciones">
-      <button id="copiar" class="btn">Copiar personaje</button>
-      <button id="exportar" class="btn">Exportar JSON</button>
-      <button id="eliminar" class="btn btn-peligro">Eliminar</button>
     </div>
+    <div data-segmento="editar">
+    <section class="tarjeta">
+      <h2>Editar el original</h2>
+      <p class="nota">Este es tu original: aquí cambias lo que quieras. Las copias de cada campaña son aparte y no se tocan desde aquí.</p>
+      <div id="modo-libre"></div>
+      <div class="acciones">
+        <button id="copiar" class="btn">Copiar personaje</button>
+        <button id="exportar" class="btn">Exportar JSON</button>
+        <button id="eliminar" class="btn btn-peligro">Eliminar</button>
+      </div>
+    </section>
     </div>`;
   activarSegmentos(vista, `pdm:${p.id}`);
   montarHojaJugable(vista.querySelector("#hoja"), srd, p.sheet, (hoja) => guardarPersonaje(p.id, hoja), toast);

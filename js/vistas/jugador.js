@@ -1,18 +1,18 @@
 // Player profile: home (characters placeholder, my campaigns, join with code, my requests) and the join page.
-import { htmlImportar, montarImportar } from "./importar.js?v=202612091814";
-import { estado, tienePerfil } from "../estado.js?v=202612091814";
+import { htmlImportar, montarImportar } from "./importar.js?v=202612091826";
+import { estado, tienePerfil } from "../estado.js?v=202612091826";
 import {
   misCampanasJugador, misSolicitudes, leerInvitacion, enviarSolicitud, salirDeCampana, cambiarPerfil
-} from "../datos.js?v=202612091814";
-import { misPersonajes, estadoEnCampanas, hojasAsignadasA, misEntregas, aceptarEntrega, rechazarEntrega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612091814";
-import { ultimosPj } from "./campana.js?v=202612091814";
-import { nivelesPendientes } from "../subida.js?v=202612091814";
-import { calcular } from "../reglas.js?v=202612091814";
-import { misAvisos, sinLeer } from "../avisos.js?v=202612091814";
-import { db, doc, collection, query, where } from "../firebase.js?v=202612091814";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612091814";
-import { cargarSrd } from "../srd.js?v=202612091814";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612091814";
+} from "../datos.js?v=202612091826";
+import { misPersonajes, enviarACampana, leerPersonaje, estadoEnCampanas, hojasAsignadasA, misEntregas, aceptarEntrega, rechazarEntrega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612091826";
+import { ultimosPj } from "./campana.js?v=202612091826";
+import { nivelesPendientes } from "../subida.js?v=202612091826";
+import { calcular } from "../reglas.js?v=202612091826";
+import { misAvisos, sinLeer } from "../avisos.js?v=202612091826";
+import { db, doc, collection, query, where } from "../firebase.js?v=202612091826";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612091826";
+import { cargarSrd } from "../srd.js?v=202612091826";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612091826";
 
 const ESTADOS = {
   pendiente: { texto: "Pendiente", clase: "pendiente" },
@@ -170,30 +170,57 @@ export async function vistaUnirse(vista, codigo) {
   }
 
   const necesitaPerfil = !tienePerfil("player");
+  // "¿Con quién juegas?": one of my characters (sent with the request: the DM approves both at once), a new one, or later
+  const [mios, srd] = await Promise.all([necesitaPerfil ? [] : misPersonajes().catch(() => []), cargarSrd().catch(() => null)]);
+  const libres = mios.filter(p => !(p.campaigns || []).some(x => x.campaignId === invitacion.campaignId));
   vista.innerHTML = `
     <section class="tarjeta angosta">
       <p class="sub">Invitación a la campaña</p>
       <h1>${esc(invitacion.campaignName)}</h1>
       <p>DM: <strong>${esc(invitacion.dmName || "—")}</strong></p>
       ${necesitaPerfil ? `<p class="nota">Se activará tu perfil de Jugador para enviar la solicitud.</p>` : ""}
-      <p class="nota">El DM revisará tu solicitud. Cuando la apruebe, la campaña aparecerá en "Mis campañas".</p>
-      <div class="acciones">
-        <button id="enviar" class="btn btn-primario">Solicitar unirme</button>
-        <a href="#/jugador" class="btn">Cancelar</a>
-      </div>
+      <form id="form-unirse" class="formulario">
+        <fieldset class="elegir-personaje"><legend>¿Con quién juegas?</legend>
+          ${libres.map((p, i) => `<label class="opcion-tarjeta"><input type="radio" name="con" value="${esc(p.id)}" ${i === 0 ? "checked" : ""}>
+            <span><strong>${esc(p.sheet.historia.nombre || "Sin nombre")}</strong>
+            <small>${esc(srd?.clases[p.sheet.identidad.clase]?.nombre || "")} · nivel ${p.sheet.identidad.nivel}</small></span></label>`).join("")}
+          <label class="opcion-tarjeta"><input type="radio" name="con" value="nuevo" ${libres.length ? "" : "checked"}>
+            <span><strong>Crear uno nuevo</strong><small>Abre el creador; al guardarlo se envía a la campaña.</small></span></label>
+          <label class="opcion-tarjeta"><input type="radio" name="con" value="despues">
+            <span><strong>Decidir después</strong><small>Te unes y envías un personaje cuando quieras.</small></span></label>
+        </fieldset>
+        <p class="nota">El DM revisará tu solicitud${libres.length ? " y tu personaje; al aprobarlo entras a la campaña con él" : ""}.</p>
+        <div class="acciones">
+          <button id="enviar" type="submit" class="btn btn-primario">Solicitar unirme</button>
+          <a href="#/jugador" class="btn">Cancelar</a>
+        </div>
+      </form>
     </section>`;
 
-  vista.querySelector("#enviar").onclick = (ev) => conCarga(ev.currentTarget, async () => {
-    if (estado.usuario.activeProfile !== "player" || necesitaPerfil) await cambiarPerfil("player");
-    const resultado = await enviarSolicitud(invitacion);
-    const mensajes = {
-      enviada: "Solicitud enviada. Tu DM la verá en su bandeja.",
-      ya_pendiente: "Ya tienes una solicitud pendiente para esta campaña.",
-      ya_miembro: "Ya eres parte de esta campaña."
-    };
-    toast(mensajes[resultado]);
-    location.hash = "#/jugador";
-  });
+  const form = vista.querySelector("#form-unirse");
+  form.onsubmit = (ev) => {
+    ev.preventDefault();
+    const con = new FormData(form).get("con") || "despues";
+    const personaje = libres.find(p => p.id === con);
+    conCarga(vista.querySelector("#enviar"), async () => {
+      if (estado.usuario.activeProfile !== "player" || necesitaPerfil) await cambiarPerfil("player");
+      const resultado = await enviarSolicitud(invitacion, personaje ? personaje.sheet.historia.nombre || "" : "");
+      const campana = { id: invitacion.campaignId, name: invitacion.campaignName, dmName: invitacion.dmName || "" };
+      if (resultado === "ya_miembro" && !personaje && con !== "nuevo") { toast("Ya eres parte de esta campaña."); location.hash = "#/jugador"; return; }
+      if (personaje) {
+        await enviarACampana(personaje, campana);
+        toast(`Solicitud enviada con ${personaje.sheet.historia.nombre}. Tu DM revisará los dos.`);
+        location.hash = "#/jugador";
+      } else if (con === "nuevo") {
+        sessionStorage.setItem("astra:crearPara", JSON.stringify(campana));
+        toast("Solicitud enviada. Ahora crea a tu personaje: al guardarlo se enviará a la campaña.");
+        location.hash = "#/jugador/crear";
+      } else {
+        toast({ enviada: "Solicitud enviada. Tu DM la verá en su bandeja.", ya_pendiente: "Ya tienes una solicitud pendiente para esta campaña.", ya_miembro: "Ya eres parte de esta campaña." }[resultado]);
+        location.hash = "#/jugador";
+      }
+    });
+  };
 }
 
 // ---------- "Mis personajes": one card per copy (personal original and each campaign copy) ----------

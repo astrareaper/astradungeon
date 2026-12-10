@@ -13,6 +13,11 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/campaigns/$(cid))
         && campaignDoc(cid).data.dmUid == me();
     }
+    // A join request of mine for this campaign is waiting for the DM.
+    function entradaPendiente(cid) {
+      return exists(/databases/$(database)/documents/campaigns/$(cid)/requests/$('join_' + me()))
+        && get(/databases/$(database)/documents/campaigns/$(cid)/requests/$('join_' + me())).data.status == 'pendiente';
+    }
     function isMember(cid) {
       return exists(/databases/$(database)/documents/campaigns/$(cid))
         && me() in campaignDoc(cid).data.memberUids;
@@ -71,9 +76,9 @@ service cloud.firestore {
             (rid == 'join_' + me()
               && request.resource.data.type == 'unirse'
               && validInvite(request.resource.data.inviteCode, cid))
-            // a member sends one of their characters (its sheet is created in the same batch)
+            // a member (or someone whose join request is pending) sends one of their characters (its sheet is created in the same batch)
             || (request.resource.data.type == 'nuevo_personaje'
-              && isMember(cid)
+              && (isMember(cid) || entradaPendiente(cid))
               && rid == 'pj_' + request.resource.data.sheetId)
           );
 
@@ -109,11 +114,12 @@ service cloud.firestore {
               && getAfter(cambioPath(request.resource.data.lastChangeId)).data.antes == resource.data.sheet
               && getAfter(cambioPath(request.resource.data.lastChangeId)).data.despues == request.resource.data.sheet);
         }
-        // A member adds their own character, always as pending for the DM to review.
+        // A member adds their own character, always as pending for the DM to review (also while their join request is
+        // pending: they come with that character and the DM approves both at once).
         allow create: if signedIn()
           && request.resource.data.ownerUid == me()
           && request.resource.data.status == 'pendiente'
-          && isMember(cid)
+          && (isMember(cid) || entradaPendiente(cid))
         // The DM adds one of their own characters as a PNJ, active straight away.
         || signedIn()
           && request.resource.data.ownerUid == me()

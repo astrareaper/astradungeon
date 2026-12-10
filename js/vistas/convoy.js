@@ -1,21 +1,21 @@
 // Convoy section of the campaign space (players and DM): the party's storages (the convoy, always open, and the ones the
 // DM creates: bank, house…, opened and closed by the DM), inbox "Por recibir", requests waiting for approval,
 // trade, DM rewards and undo, and each storage's history.
-import { esc, toast, conCarga } from "../ui.js?v=202612091814";
-import { controlDe } from "../personajes.js?v=202612091814";
-import { estado } from "../estado.js?v=202612091814";
-import { db, doc, collection } from "../firebase.js?v=202612091814";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612091814";
-import { nombreDeObjeto, esConsumible } from "./hoja.js?v=202612091814";
-import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612091814";
-import { fichaObjeto } from "../objetos.js?v=202612091814";
-import { pesoObjeto } from "../reglas.js?v=202612091814";
+import { esc, toast, conCarga } from "../ui.js?v=202612091826";
+import { controlDe } from "../personajes.js?v=202612091826";
+import { estado } from "../estado.js?v=202612091826";
+import { db, doc, collection } from "../firebase.js?v=202612091826";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612091826";
+import { nombreDeObjeto, esConsumible } from "./hoja.js?v=202612091826";
+import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612091826";
+import { fichaObjeto } from "../objetos.js?v=202612091826";
+import { pesoObjeto } from "../reglas.js?v=202612091826";
 import {
   almacenes as listaAlmacenes, crearAlmacen, configurarAlmacen, moverEntreAlmacenes, envios, solicitudes, movimientos, pendientesPara, textoObjetos, textoSolicitud, partes, DESHACIBLES,
   cambiarModo, darRecompensa, moverAlConvoy, deshacer, tomar, depositar, enviar, repartir,
   aceptarEnvio, rechazarEnvio, pedir, cancelarSolicitud, resolverSolicitud,
   tratos, precioSugerido, textoSugerido, responderVenta, ofrecerCompra, aceptarTrato, cerrarTrato
-} from "../convoy.js?v=202612091814";
+} from "../convoy.js?v=202612091826";
 
 const MODOS = {
   libre: ["Libre", "Cualquiera puede tomar, enviar o repartir sin pedir permiso. Todos reciben un aviso de quién tomó qué."],
@@ -76,31 +76,7 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
     ${todos.length > 1 || soyDm ? `<nav class="filtros almacenes" aria-label="Almacenes">
       ${todos.map(a => `<button class="filtro ${a.aid === aid ? "activo" : ""}" data-almacen="${a.aid}" aria-pressed="${a.aid === aid}">${esc(a.nombre)}${a.abierto ? "" : " · cerrado"}</button>`).join("")}
     </nav>` : ""}
-    ${soyDm ? `<details class="tarjeta" id="gestion-almacenes">
-      <summary><h2>Almacenes</h2></summary>
-      <p class="nota">Abre el almacén del lugar donde está el grupo (casa, banco…). El convoy del grupo siempre está abierto.</p>
-      <ul class="lista">${todos.map(a => `<li data-gestion="${a.aid}">
-        <div><strong>${esc(a.nombre)}</strong><small>Objetos: ${limite(a.capacidadObjetos, "lb")} · Oro: ${limite(a.capacidadOro, "PO")}</small></div>
-        <div class="acciones">${a.aid === "estado" ? `<span class="estado ok">Siempre abierto</span>`
-          : `<button class="btn btn-chico ${a.abierto ? "btn-activo" : ""}" data-abrir="${a.aid}" data-valor="${!a.abierto}">${a.abierto ? "Abierto · cerrar" : "Cerrado · abrir"}</button>`}</div>
-        <details class="editar-almacen"><summary>Editar</summary>
-          <form class="formulario" data-editar-almacen="${a.aid}">
-            ${a.aid === "estado" ? "" : `<label>Nombre <input name="nombre" maxlength="40" value="${esc(a.nombre)}" required></label>`}
-            <label>Objetos (lb) <input name="capObjetos" type="number" min="0" value="${a.capacidadObjetos ?? ""}" placeholder="Sin límite"></label>
-            <label>Oro (PO) <input name="capOro" type="number" min="0" value="${a.capacidadOro ?? ""}" placeholder="Sin límite"></label>
-            <button class="btn btn-chico btn-primario" type="submit">Guardar</button>
-          </form></details>
-      </li>`).join("")}</ul>
-      <form id="form-almacen" class="formulario">
-        <h3>Nuevo almacén</h3>
-        <label>Nombre <input name="nombre" maxlength="40" required placeholder="Ej. Banco de Neverwinter, Casa, Caja fuerte"></label>
-        <div class="formulario en-linea">
-          <label>Objetos (lb) <input name="capObjetos" type="number" min="0" placeholder="Sin límite"></label>
-          <label>Oro (PO) <input name="capOro" type="number" min="0" placeholder="Sin límite"></label>
-        </div>
-        <button class="btn btn-primario" type="submit">Crear almacén</button>
-      </form>
-    </details>` : ""}`;
+    ${soyDm ? `<p class="nota enlace-ajustes"><a href="#/dm/c/${esc(cid)}/ajustes/almacenes">⚙ Crear y editar almacenes</a></p>` : ""}`;
 
   const htmlCabeza = `
     <section class="tarjeta convoy-cabeza">
@@ -113,9 +89,7 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
         <small>${conv.capacidadOro != null ? `de ${conv.capacidadOro} PO` : "sin límite"}${reservado.oro ? ` · ${reservado.oro} PO reservados` : ""}</small></div>
       <p class="nota centro">Objetos: ${conv.capacidadObjetos === 0 ? "este almacén no guarda objetos" : `${pesoAlmacen} lb${conv.capacidadObjetos != null ? ` de ${conv.capacidadObjetos} lb` : ""}`}</p>
       <p class="nota">${esc(MODOS[conv.modo][1])}</p>
-      ${soyDm ? `<div class="filtros" role="group" aria-label="Modo del convoy">
-          ${Object.entries(MODOS).map(([m, [t]]) => `<button class="filtro ${conv.modo === m ? "activo" : ""}" data-modo="${m}" aria-pressed="${conv.modo === m}">${esc(t)}</button>`).join("")}
-        </div>` : ""}
+      ${soyDm && aid !== "estado" ? `<div class="acciones"><button class="btn btn-chico ${conv.abierto ? "btn-activo" : ""}" data-abrir="${aid}" data-valor="${!conv.abierto}">${conv.abierto ? "Abierto · cerrar" : "Cerrado · abrir"}</button></div>` : ""}
     </section>`;
 
   const htmlRecompensa = soyDm ? `
@@ -154,14 +128,7 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
 
   const oroDe = (sid) => hojas.find(h => h.id === sid)?.sheet?.inventario?.oro || 0;
   const baseRuta = soyDm ? `#/dm/c/${cid}` : `#/jugador/c/${cid}/h/${miHoja?.id}`;
-  const htmlEnlaceComercio = `
-    <a class="tarjeta enlace-comercio" href="${baseRuta}/comercio">
-      <span><strong>Comercio</strong> ${abiertos.length ? `<span class="insignia">${abiertos.length}</span>` : ""}
-        <small>${soyDm ? "Ofertas a jugadores y ventas que esperan tu precio. Aquí estarán tus tiendas." : "Tus ventas y las ofertas del DM. Aquí estarán las tiendas."}</small></span>
-      <span aria-hidden="true">›</span>
-    </a>`;
   const htmlComercio = `
-    <a href="${baseRuta}/convoy" class="migas">← Convoy</a>
     <section class="tarjeta" id="comercio">
       <h2>Comercio ${abiertos.length ? `<span class="insignia">${abiertos.length}</span>` : ""}</h2>
       ${abiertos.length ? `<ul class="lista tratos">${abiertos.map(t => {
@@ -284,7 +251,7 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
     </section>`;
 
   contenedor.innerHTML = comercio ? htmlComercio
-    : htmlAlmacenes + htmlCabeza + htmlRecompensa + htmlPorRecibir + htmlSolicitudes + htmlEnlaceComercio + htmlObjetos + htmlOro + htmlMio + htmlInventarios + htmlEnCamino + htmlHistorial;
+    : htmlAlmacenes + htmlCabeza + htmlRecompensa + htmlPorRecibir + htmlSolicitudes + htmlObjetos + htmlOro + htmlMio + htmlInventarios + htmlEnCamino + htmlHistorial;
 
   // ---------- Live ----------
   escuchar(collection(db, "campaigns", cid, "convoy"), () => refrescarVista(vista), (l) => l.map(x => [x.id, x.modo, x.abierto, x.contenido, x.nombre, x.capacidadObjetos, x.capacidadOro]));
@@ -319,29 +286,6 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
   contenedor.querySelectorAll("[data-abrir]").forEach(b => {
     b.onclick = () => conCarga(b, async () => { await configurarAlmacen(cid, b.dataset.abrir, { abierto: b.dataset.valor === "true" }); hecho(b.dataset.valor === "true" ? "Almacén abierto" : "Almacén cerrado"); });
   });
-  const num = (v) => v === "" || v == null ? null : Math.max(0, Math.floor(Number(v)));
-  contenedor.querySelectorAll("[data-editar-almacen]").forEach(f => {
-    f.onsubmit = (ev) => {
-      ev.preventDefault();
-      const d = new FormData(f);
-      const campos = { capacidadObjetos: num(d.get("capObjetos")), capacidadOro: num(d.get("capOro")), ...(d.get("nombre") ? { nombre: d.get("nombre").trim() } : {}) };
-      conCarga(f.querySelector("button"), async () => { await configurarAlmacen(cid, f.dataset.editarAlmacen, campos); hecho("Almacén actualizado"); });
-    };
-  });
-  const formAlmacen = contenedor.querySelector("#form-almacen");
-  formAlmacen?.addEventListener("submit", (ev) => {
-    ev.preventDefault();
-    const d = new FormData(formAlmacen);
-    conCarga(formAlmacen.querySelector("button"), async () => {
-      elegido[cid] = await crearAlmacen(cid, { nombre: d.get("nombre").trim(), capacidadObjetos: num(d.get("capObjetos")), capacidadOro: num(d.get("capOro")) });
-      hecho("Almacén creado (cerrado). Ábrelo cuando el grupo esté ahí.");
-    });
-  });
-
-  contenedor.querySelectorAll("[data-modo]").forEach(b => {
-    b.onclick = () => conCarga(b, async () => { await cambiarModo(cid, b.dataset.modo); hecho(`Modo del convoy: ${MODOS[b.dataset.modo][0]}`); });
-  });
-
   // objects in the convoy
   contenedor.querySelectorAll(".objetos-convoy li").forEach(li => {
     const id = li.dataset.id;
@@ -632,6 +576,62 @@ function activarRecompensa(contenedor, cid, srd, grupo, hecho, todos, aid, hojas
         await darRecompensa(cid, { destino: para, objetos, oro, nota: String(d.get("nota") || "").trim(), aid: para ? "estado" : destino.slice(8) });
         hecho(`Recompensa entregada a ${nombreDestino()}`);
       }
+    });
+  });
+}
+
+
+// ⚙ Ajustes → Almacenes (DM): every storage with its capacities, open/close, and a new one. The party convoy is always
+// open. Opening and closing the current storage is also at hand in the Convoy.
+export async function montarAjustesAlmacenes(contenedor, cid) {
+  if (!contenedor) return;
+  const todos = await listaAlmacenes(cid);
+  contenedor.innerHTML = `
+    <section class="tarjeta" id="gestion-almacenes">
+      <h2>Almacenes</h2>
+      <p class="nota">Abre el almacén del lugar donde está el grupo (casa, banco…). El convoy del grupo siempre está abierto.</p>
+      <ul class="lista">${todos.map(a => `<li data-gestion="${a.aid}">
+        <div><strong>${esc(a.nombre)}</strong><small>Objetos: ${limite(a.capacidadObjetos, "lb")} · Oro: ${limite(a.capacidadOro, "PO")}</small></div>
+        <div class="acciones">${a.aid === "estado" ? `<span class="estado ok">Siempre abierto</span>`
+          : `<button class="btn btn-chico ${a.abierto ? "btn-activo" : ""}" data-abrir="${a.aid}" data-valor="${!a.abierto}">${a.abierto ? "Abierto · cerrar" : "Cerrado · abrir"}</button>`}</div>
+        <details class="editar-almacen"><summary>Editar</summary>
+          <form class="formulario" data-editar-almacen="${a.aid}">
+            ${a.aid === "estado" ? "" : `<label>Nombre <input name="nombre" maxlength="40" value="${esc(a.nombre)}" required></label>`}
+            <label>Objetos (lb) <input name="capObjetos" type="number" min="0" value="${a.capacidadObjetos ?? ""}" placeholder="Sin límite"></label>
+            <label>Oro (PO) <input name="capOro" type="number" min="0" value="${a.capacidadOro ?? ""}" placeholder="Sin límite"></label>
+            <button class="btn btn-chico btn-primario" type="submit">Guardar</button>
+          </form></details>
+      </li>`).join("")}</ul>
+      <form id="form-almacen" class="formulario">
+        <h3>Nuevo almacén</h3>
+        <label>Nombre <input name="nombre" maxlength="40" required placeholder="Ej. Banco de Neverwinter, Casa, Caja fuerte"></label>
+        <div class="formulario en-linea">
+          <label>Objetos (lb) <input name="capObjetos" type="number" min="0" placeholder="Sin límite"></label>
+          <label>Oro (PO) <input name="capOro" type="number" min="0" placeholder="Sin límite"></label>
+        </div>
+        <button class="btn btn-primario" type="submit">Crear almacén</button>
+      </form>
+    </section>`;
+  const hecho = (mensaje) => { toast(mensaje); estado.render(); };
+  contenedor.querySelectorAll("[data-abrir]").forEach(b => {
+    b.onclick = () => conCarga(b, async () => { await configurarAlmacen(cid, b.dataset.abrir, { abierto: b.dataset.valor === "true" }); hecho(b.dataset.valor === "true" ? "Almacén abierto" : "Almacén cerrado"); });
+  });
+  const num = (v) => v === "" || v == null ? null : Math.max(0, Math.floor(Number(v)));
+  contenedor.querySelectorAll("[data-editar-almacen]").forEach(f => {
+    f.onsubmit = (ev) => {
+      ev.preventDefault();
+      const d = new FormData(f);
+      const campos = { capacidadObjetos: num(d.get("capObjetos")), capacidadOro: num(d.get("capOro")), ...(d.get("nombre") ? { nombre: d.get("nombre").trim() } : {}) };
+      conCarga(f.querySelector("button"), async () => { await configurarAlmacen(cid, f.dataset.editarAlmacen, campos); hecho("Almacén actualizado"); });
+    };
+  });
+  const formAlmacen = contenedor.querySelector("#form-almacen");
+  formAlmacen?.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const d = new FormData(formAlmacen);
+    conCarga(formAlmacen.querySelector("button"), async () => {
+      elegido[cid] = await crearAlmacen(cid, { nombre: d.get("nombre").trim(), capacidadObjetos: num(d.get("capObjetos")), capacidadOro: num(d.get("capOro")) });
+      hecho("Almacén creado (cerrado). Ábrelo cuando el grupo esté ahí.");
     });
   });
 }

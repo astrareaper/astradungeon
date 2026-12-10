@@ -1,22 +1,22 @@
 // Player: character detail page (sheet + actions: send to campaign, copy, delete).
-import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091814";
-import { cargarSrd } from "../srd.js?v=202612091814";
+import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091826";
+import { cargarSrd } from "../srd.js?v=202612091826";
 import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana,
-  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad } from "../personajes.js?v=202612091814";
-import { misCampanasJugador, leerCampana } from "../datos.js?v=202612091814";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091814";
-import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj } from "./campana.js?v=202612091814";
-import { montarConvoy } from "./convoy.js?v=202612091814";
-import { tratos, pedirVenta } from "../convoy.js?v=202612091814";
-import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612091814";
-import { nivelesPendientes } from "../subida.js?v=202612091814";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612091814";
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091814";
-import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612091814";
-import { estado, nombreEnPerfil } from "../estado.js?v=202612091814";
+  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad } from "../personajes.js?v=202612091826";
+import { misCampanasJugador, leerCampana, salirDeCampana } from "../datos.js?v=202612091826";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091826";
+import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana } from "./campana.js?v=202612091826";
+import { montarConvoy } from "./convoy.js?v=202612091826";
+import { tratos, pedirVenta } from "../convoy.js?v=202612091826";
+import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612091826";
+import { nivelesPendientes } from "../subida.js?v=202612091826";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612091826";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091826";
+import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612091826";
+import { estado, nombreEnPerfil } from "../estado.js?v=202612091826";
 const nombreYo = () => nombreEnPerfil("player");
-import { db, doc, collection } from "../firebase.js?v=202612091814";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612091814";
+import { db, doc, collection } from "../firebase.js?v=202612091826";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612091826";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
 
@@ -47,9 +47,9 @@ export async function vistaPersonaje(vista, id) {
       <p><strong>¡Subiste de nivel en ${esc(c.campaignName)}!</strong> Tienes elecciones pendientes del nivel ${c.pend.join(", ")}.</p>
       <a class="btn btn-primario" href="#/jugador/c/${esc(c.campaignId)}/h/${esc(c.sheetId)}">Elegir mejoras</a>
     </section>`).join("")}
-    ${htmlSegmentos([["hoja", "Hoja"], ["opciones", "Campañas y opciones"]])}
+    ${htmlSegmentos([["hoja", "Hoja"], ["editar", "Editar"], ["campanas", "Campañas"]])}
     <div data-segmento="hoja"><div id="hoja"></div></div>
-    <div data-segmento="opciones">
+    <div data-segmento="campanas">
     <section class="tarjeta">
       <h2>Campañas</h2>
       ${enCampanas.length ? `<ul class="lista">${enCampanas.map(c => {
@@ -63,11 +63,18 @@ export async function vistaPersonaje(vista, id) {
       </form><p class="nota">Tu DM revisará la hoja y podrá añadir rasgos especiales según tu historia.</p>`
       : campanas.length ? "" : `<p class="nota">Únete a una campaña con el código de tu DM para poder enviarle este personaje.</p>`}
     </section>
-    <div class="acciones">
-      <button id="copiar" class="btn">Copiar personaje</button>
-      <button id="exportar" class="btn">Exportar JSON</button>
-      <button id="eliminar" class="btn btn-peligro">Eliminar</button>
     </div>
+    <div data-segmento="editar">
+    <section class="tarjeta">
+      <h2>Editar el original</h2>
+      <p class="nota">Este es tu original: aquí cambias lo que quieras. Las copias de cada campaña son aparte y no se tocan desde aquí.</p>
+      <div id="modo-libre"></div>
+      <div class="acciones">
+        <button id="copiar" class="btn">Copiar personaje</button>
+        <button id="exportar" class="btn">Exportar JSON</button>
+        <button id="eliminar" class="btn btn-peligro">Eliminar</button>
+      </div>
+    </section>
     </div>`;
   activarSegmentos(vista, `p:${p.id}`);
   montarHojaJugable(vista.querySelector("#hoja"), srd, p.sheet, (hoja) => guardarPersonaje(p.id, hoja), toast);
@@ -131,9 +138,9 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
   recordarPj(cid, sid);
   const sufijo = seccion === "hoja" ? "" : `/${seccion}`;
   const selector = htmlSelectorPj(mias, sid, (x) => `#/jugador/c/${cid}/h/${x.id}${sufijo}`, yo);
-  const barra = htmlBarra(pestanasJugador(cid, sid, seccion === "avisos" ? 0 : sinLeer(avisos).length), seccion === "comercio" ? "convoy" : seccion);
+  const barra = htmlBarra(pestanasJugador(cid, sid, seccion === "avisos" ? 0 : sinLeer(avisos).length), seccion);
   const cabecera = `<a href="#/jugador" class="migas">← Mis personajes</a>
-    <header class="cabecera-campana"><span class="etiqueta etiqueta-campana">Campaña</span><h1>${esc(c.name)}</h1></header>${selector}`;
+    ${htmlCabeceraCampana({ etiqueta: "Campaña", nombre: c.name, ajustes: `#/jugador/c/${cid}/h/${sid}/ajustes`, activo: seccion === "ajustes", tituloAjustes: "Mi personaje en esta campaña" })}${selector}`;
   // Loans, companions or a new character given to me change the switch.
   escuchar(collection(db, "campaigns", cid, "sheets"), () => refrescarVista(vista),
     (l) => l.filter(x => x.status === "activo" && (loJuega(x, yo) || cubierta(x))).map(x => [x.id, x.asignacion || "", x.name]).sort().join("|"));
@@ -180,6 +187,30 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
     return;
   }
 
+  if (seccion === "ajustes") {
+    const prestadaA = h.jugadorUid === yo && h.ownerUid !== yo;
+    vista.innerHTML = `${cabecera}<div class="con-barra">
+      <h2 class="titulo-ajustes">${esc(h.name)} en ${esc(c.name)}</h2>
+      ${!prestadaA && h.mode !== "pnj" ? htmlDisponibilidad(h) : ""}
+      ${prestadaA ? `<section class="tarjeta"><h2>Este personaje no es tuyo</h2><p class="nota">${esc(textoAsignacion(h, activas))}</p>
+        <button class="btn" id="devolver-ajustes">Devolver a ${esc(h.name)}</button></section>` : ""}
+      <section class="tarjeta"><h2>Salir de la campaña</h2>
+        <p class="nota">Dejas de ver la campaña y sus hojas. Para volver necesitarás un código y la aprobación del DM. Tus personajes personales no se tocan.</p>
+        <button class="btn btn-peligro" id="salir-campana">Salir de ${esc(c.name)}</button></section>
+    </div>${barra}`;
+    activarDisponibilidad(vista, cid, h, sid);
+    vista.querySelector("#devolver-ajustes")?.addEventListener("click", (ev) => {
+      if (!confirm(`¿Devolver a ${h.name}?`)) return;
+      conCarga(ev.currentTarget, async () => { await liberarHoja(cid, sid); toast(`Devolviste a ${h.name}`); location.hash = "#/jugador"; });
+    });
+    vista.querySelector("#salir-campana").addEventListener("click", (ev) => {
+      if (!confirm(`¿Salir de "${c.name}"? Para volver necesitarás un código y la aprobación del DM.`)) return;
+      conCarga(ev.currentTarget, async () => { await salirDeCampana(cid); toast(`Saliste de ${c.name}`); location.hash = "#/jugador"; });
+    });
+    vigilarAvisos(vista, cid, false);
+    vigilarConvoy(vista, cid, false);
+    return;
+  }
   if (cubierta(h)) { // someone covers for me: I only see the sheet and can come back ("Juego yo")
     vista.innerHTML = `${cabecera}${htmlDisponibilidad(h)}
       <div id="hoja" class="con-barra">${htmlHoja(srd, h.sheet, { reglas: c.reglas || { carga: "libre" } })}</div>${barra}`;
@@ -201,7 +232,9 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
         : `Cubres a ${esc(h.ownerName || "su dueño")} mientras falta. Lleva sus PG, recursos, oro y objetos; sus mejoras de nivel las elige su dueño.`}</small></p>
       <button class="btn btn-chico" id="devolver">Devolver</button>
     </section>` : "";
-  const disponibilidad = !prestada && h.mode !== "pnj" ? htmlDisponibilidad(h) : "";
+  // "¿Vas a faltar?" lives in the ⚙ (only a short reminder here when the owner marked an absence)
+  const disponibilidad = !prestada && h.mode !== "pnj" && h.disponibilidad
+    ? `<p class="nota aviso-ausencia">${h.disponibilidad === "bloqueado" ? "Marcaste que faltas (bloqueado)." : "Marcaste que faltas y pediste que te cubran."} <a href="#/jugador/c/${esc(cid)}/h/${esc(sid)}/ajustes">Cambiar en ⚙</a></p>` : "";
   vista.innerHTML = `${cabecera}${franja}
     <p class="nota">Hoja oficial en la campaña. Puedes llevar ${prestada ? "sus" : "tus"} PG, recursos y oro y gastar consumibles${eligeNivel ? ", y elegir las mejoras al subir de nivel" : ""}; el DM ve cada cambio. Los descansos y los objetos nuevos los da el DM.</p>
     ${disponibilidad}
@@ -216,7 +249,6 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
       location.hash = otra ? `#/jugador/c/${cid}/h/${otra.id}` : "#/jugador";
     });
   });
-  activarDisponibilidad(vista, cid, h, sid);
   const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, (hoja, antes, motivo) => guardarHojaCampana(cid, sid, hoja, antes, { rol: "player", motivo }), toast, {
     modo: "jugador",
     reglas: c.reglas || { carga: "libre" },
@@ -254,15 +286,15 @@ function htmlDisponibilidad(h) {
   const actual = h.disponibilidad || null;
   return `<section class="tarjeta disponibilidad">
       <strong>¿Vas a faltar?</strong>
-      <div class="filtros" role="group" aria-label="Disponibilidad">${OPCIONES_DISPONIBLE.map(([v, t]) => `<button class="filtro ${actual === v ? "activo" : ""}" data-disponible="${v || ""}" aria-pressed="${actual === v}">${t}</button>`).join("")}</div>
+      <div class="filtros" role="group" aria-label="Disponibilidad">${OPCIONES_DISPONIBLE.map(([v, t]) => `<button class="filtro ${actual === v ? "activo" : ""}" data-disponibilidad="${v || ""}" aria-pressed="${actual === v}">${t}</button>`).join("")}</div>
       <p class="nota">${actual === "bloqueado" ? "Nadie usará a tu personaje mientras faltas."
         : actual === "cubranme" ? (h.jugadorUid ? `Lo lleva ${esc(h.jugadorNombre || "otro jugador")} mientras faltas. Al marcar "Juego yo" vuelve contigo.` : "Tu DM puede prestárselo a otro jugador mientras faltas.")
         : "Si no vas a estar, bloquéalo o pide que alguien te cubra."}</p>
     </section>`;
 }
 function activarDisponibilidad(vista, cid, h, sid) {
-  vista.querySelectorAll("[data-disponible]").forEach(b => b.addEventListener("click", () => conCarga(b, async () => {
-    const valor = b.dataset.disponible || null;
+  vista.querySelectorAll("[data-disponibilidad]").forEach(b => b.addEventListener("click", () => conCarga(b, async () => {
+    const valor = b.dataset.disponibilidad || null;
     if ((h.disponibilidad || null) === valor) return;
     await marcarDisponibilidad(cid, h, valor);
     const textos = { bloqueado: `${h.name} no estará (bloqueado)`, cubranme: `${h.name} no estará: pide que alguien lo cubra` };

@@ -886,3 +886,24 @@ body.con-catalogo .avisos { bottom: 5.5rem; }
 @media (max-width: 360px) { .barra-botones { grid-template-columns: 5.2rem 4.8rem 4.4rem; } }
 .barra-objeto .barra-cantidad:empty { display: block; }
 .acciones-convoy { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; justify-content: flex-end; }
+
+/* ---------- Campaign header ⚙, settings ---------- */
+.cabecera-campana.con-ajustes { flex-wrap: nowrap; justify-content: space-between; align-items: flex-start; }
+.cabecera-campana.con-ajustes > div { display: grid; gap: .3rem; min-width: 0; }
+.boton-ajustes { width: 44px; height: 44px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px;
+  border: 1px solid var(--borde-fuerte); background: var(--panel); color: var(--tenue); }
+.boton-ajustes svg { width: 24px; height: 24px; }
+.boton-ajustes path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.boton-ajustes.activo, .boton-ajustes:hover { color: var(--acento); border-color: var(--acento-oscuro); background: var(--acento-fondo); }
+.titulo-ajustes { margin: .2rem 0 .4rem; }
+.enlace-ajustes { margin: -.4rem 0 .8rem; }
+.aviso-ausencia { border-left: 2px solid var(--aviso); padding-left: .6rem; }
+/* "¿Con quién juegas?" */
+.elegir-personaje { border: 0; padding: 0; margin: 0; display: grid; gap: .45rem; }
+.elegir-personaje legend { font-weight: 700; margin-bottom: .4rem; }
+.opcion-tarjeta { display: flex !important; gap: .7rem; align-items: flex-start; padding: .65rem .8rem; border: 1px solid var(--borde); border-radius: 12px; cursor: pointer; }
+.opcion-tarjeta input { width: auto; margin-top: .25rem; }
+.opcion-tarjeta span { display: grid; gap: .1rem; }
+.opcion-tarjeta small { color: var(--tenue); }
+.opcion-tarjeta:has(input:checked) { border-color: var(--acento-oscuro); background: var(--acento-fondo); }
+.segmentos { grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); }

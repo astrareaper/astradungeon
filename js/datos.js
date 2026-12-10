@@ -3,9 +3,9 @@
 import {
   db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs,
   writeBatch, serverTimestamp, arrayUnion, arrayRemove, deleteField
-} from "./firebase.js?v=202612091814";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612091814";
-import { ms } from "./ui.js?v=202612091814";
+} from "./firebase.js?v=202612091826";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612091826";
+import { ms } from "./ui.js?v=202612091826";
 
 const uid = () => estado.user.uid;
 
@@ -145,7 +145,8 @@ const idSolicitud = (u) => `join_${u}`;
 
 // Player side: sends (or re-sends) a join request using an invite.
 // Returns "enviada", "ya_pendiente" or "ya_miembro".
-export async function enviarSolicitud(invitacion) {
+// `personaje`: name of the character the player comes with (sent right after, as a pending sheet), shown to the DM.
+export async function enviarSolicitud(invitacion, personaje = "") {
   const cid = invitacion.campaignId;
   const ref = doc(db, "campaigns", cid, "requests", idSolicitud(uid()));
   const puntero = doc(db, "users", uid(), "myRequests", cid);
@@ -163,6 +164,7 @@ export async function enviarSolicitud(invitacion) {
     fromUid: uid(),
     fromName: nombreEnPerfil("player"),
     inviteCode: invitacion.code,
+    ...(personaje ? { characterName: personaje } : {}),
     status: "pendiente",
     createdAt: serverTimestamp(),
     resolvedAt: null

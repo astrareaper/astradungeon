@@ -1,6 +1,6 @@
 // "Hoja | Gestión" switch: the sheet with its tabs on one side, the tools that act on the whole character (DM controls,
 // campaigns, copy/export/delete) on the other, so they don't sit under every tab of the sheet.
-import { esc } from "../ui.js?v=202612091814";
+import { esc } from "../ui.js?v=202612091826";
 
 // key (sheet or character id) → { seg, ruta }: the choice survives redraws of the same screen (a save, a live update),
 // but coming back to the character from elsewhere opens the sheet again
@@ -22,7 +22,10 @@ export function activarSegmentos(vista, clave, porDefecto) {
   vista.querySelectorAll("[data-segmento-boton]").forEach(b => { b.onclick = () => poner(b.dataset.segmentoBoton); });
   const antes = elegidos.get(clave);
   const misma = antes && antes.ruta === location.hash.split("#").slice(0, 2).join("#") && ultimaRuta === antes.ruta;
-  poner(porDefecto || (misma ? antes.seg : "hoja"));
+  const existe = (seg) => seg && vista.querySelector(`[data-segmento-boton="${seg}"]`);
+  const primero = vista.querySelector("[data-segmento-boton]")?.dataset.segmentoBoton;
+  const elegido = porDefecto || (misma ? antes.seg : null);
+  poner(existe(elegido) ? elegido : existe("hoja") ? "hoja" : primero);
   ultimaRuta = location.hash.split("#").slice(0, 2).join("#");
   return poner;
 }
