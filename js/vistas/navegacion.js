@@ -1,10 +1,10 @@
 // Navigation shell (block A2, design session 1): every screen below a home shows a header row with
 // ‹ (one level up, a real 44 px button), a tappable breadcrumb and, where it makes sense, ⇄ to jump sideways
 // (another campaign or character) keeping the current tab. The browser's back button keeps working (hash routing).
-import { esc } from "../ui.js?v=202612092028";
-import { misCampanasDM, misCampanasJugador } from "../datos.js?v=202612092028";
-import { misPersonajes } from "../personajes.js?v=202612092028";
-import { htmlBarra } from "./campana.js?v=202612092028";
+import { esc } from "../ui.js?v=202612092040";
+import { misCampanasDM, misCampanasJugador } from "../datos.js?v=202612092040";
+import { misPersonajes } from "../personajes.js?v=202612092040";
+import { htmlBarra } from "./campana.js?v=202612092040";
 
 export const NOMBRE_SECCION = {
   hoja: "Hoja", grupo: "Grupo", convoy: "Convoy", comercio: "Comercio", combate: "Combate", avisos: "Avisos", ajustes: "Ajustes"
