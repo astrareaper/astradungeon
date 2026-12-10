@@ -255,3 +255,8 @@ export async function guardarMesa(cid, mesa) {
 export async function guardarUltimaVez(cid, { texto, sesion }) {
   await updateDoc(doc(db, "campaigns", cid), { ultimaVez: { texto, sesion: sesion || null, editado: serverTimestamp() } });
 }
+
+// XP levelling (A9): the party's shared XP (each member's XP) lives on the campaign doc; only the DM writes it.
+export async function guardarXpGrupo(cid, xp) {
+  await updateDoc(doc(db, "campaigns", cid), { xpGrupo: Math.max(0, Math.floor(xp)) });
+}

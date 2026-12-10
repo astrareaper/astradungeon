@@ -26,6 +26,8 @@ import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612092346";
 import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612092346";
 import { htmlNav, NOMBRE_SECCION, cambiarCampanaDM, cambiarPersonaje, htmlBarraSecciones, recordarVisita } from "./navegacion.js?v=202612092346";
 import { htmlCronica, activarCronica } from "./cronica.js?v=202612092346";
+import { porExperiencia, listaParaSubir, subenConElGrupo, companerosQueSiguen, umbral, PROGRESIONES } from "../experiencia.js?v=202612092346";
+import { htmlExperienciaGrupo, htmlProgresionPj, grupoListo, darExperiencia, infoXp } from "./experiencia.js?v=202612092346";
 import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612092346";
 import { configurarAlmacen, leerConvoy, cambiarModo, almacenes as listaAlmacenes, consumirProvisiones } from "../convoy.js?v=202612092346";
 import { generarPregenerado } from "../pregenerado.js?v=202612092346";
@@ -36,6 +38,10 @@ const CARGA = [["libre", "Sin límite (casual): no se cuenta el peso"], ["srd", 
   ["detallada", "Detallada (opcional): cargado −10 pies, muy cargado −20 pies y desventaja"]];
 function camposReglas(reglas = {}, convoy = { capacidadObjetos: null, capacidadOro: 1000 }) {
   return `<fieldset class="reglas-campana"><legend>Reglas de la campaña</legend>
+    <label>Subida de nivel <select name="nivelacion">
+      <option value="hitos" ${(reglas.nivelacion || "hitos") === "hitos" ? "selected" : ""}>Hitos: el DM decide cuándo suben</option>
+      <option value="experiencia" ${reglas.nivelacion === "experiencia" ? "selected" : ""}>Experiencia: PX del grupo (tabla del SRD)</option></select>
+      <small>Con experiencia, el grupo comparte sus PX y sube junto; puedes marcar excepciones por personaje en Grupo.</small></label>
     <label>Peso y carga <select name="carga">${CARGA.map(([v, t]) => `<option value="${v}" ${(reglas.carga || "libre") === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
     <label class="opcion"><input type="checkbox" name="pesoMonedas" ${reglas.pesoMonedas ? "checked" : ""}> Contar el peso de las monedas (50 = 1 lb)</label>
     <label>Capacidad de objetos del convoy (lb) <input name="capObjetos" type="number" min="0" step="1" value="${convoy.capacidadObjetos ?? ""}" placeholder="Sin límite">
@@ -56,7 +62,7 @@ function camposReglas(reglas = {}, convoy = { capacidadObjetos: null, capacidadO
 }
 function leerReglas(d) {
   const num = (v) => v === "" || v == null ? null : Math.max(0, Math.floor(Number(v)));
-  return { reglas: { carga: d.get("carga"), pesoMonedas: !!d.get("pesoMonedas"), descansoLargo: d.get("descansoLargo") || "libre", descansoCorto: d.get("descansoCorto") || "libre" }, capacidadObjetos: num(d.get("capObjetos")), capacidadOro: num(d.get("capOro")),
+  return { reglas: { nivelacion: d.get("nivelacion") || "hitos", carga: d.get("carga"), pesoMonedas: !!d.get("pesoMonedas"), descansoLargo: d.get("descansoLargo") || "libre", descansoCorto: d.get("descansoCorto") || "libre" }, capacidadObjetos: num(d.get("capObjetos")), capacidadOro: num(d.get("capOro")),
     modo: d.get("modoConvoy") || "libre" };
 }
 
@@ -83,12 +89,6 @@ export async function vistaInicioDM(vista, seccion = "campanas") {
         <label>Nombre <input name="nombre" required maxlength="60" placeholder="Ej. Icewind Dale"></label>
         <label>Descripción <textarea name="descripcion" rows="3" maxlength="500" placeholder="De qué trata, cuándo juegan…"></textarea></label>
         ${camposReglas()}
-        <label>Progresión de nivel
-          <select name="progresion">
-            <option value="hitos" selected>Hitos (el DM decide cuándo suben de nivel)</option>
-            <option value="xp" disabled>Experiencia (XP) · próximamente</option>
-          </select>
-        </label>
         <div class="acciones">
           <button type="submit" class="btn btn-primario">Crear</button>
           <button type="button" id="cancelar" class="btn">Cancelar</button>
@@ -234,7 +234,7 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
         <h2>Grupo</h2>
         ${htmlTarjetasGrupo(srd, activas, {
           enlace: (h) => `#/dm/c/${id}/h/${h.id}`,
-          acciones: (h, r) => `<div class="acciones"><button class="btn btn-chico" data-subir="${esc(h.id)}" ${r.nivel >= 20 ? "disabled" : ""}>Subir nivel</button>
+          acciones: (h, r) => `${htmlProgresionPj(c, h, activas)}<div class="acciones"><button class="btn btn-chico ${listaParaSubir(c, h, activas) ? "btn-primario" : ""}" data-subir="${esc(h.id)}" ${r.nivel >= 20 ? "disabled" : ""}>Subir nivel</button>
             ${h.sheet.estado?.concentracion ? `<button class="btn btn-chico" data-romper="${esc(h.id)}">Romper concentración</button>` : ""}
             ${h.jugadorUid ? `<button class="btn btn-chico" data-recuperar="${esc(h.id)}">Recuperar</button>`
               : h.mode === "pnj" || h.disponibilidad === "cubranme" ? `<a class="btn btn-chico" href="#/dm/c/${esc(id)}/h/${esc(h.id)}#quien">${h.mode === "pnj" ? "Dar a un jugador" : "Prestar"}</a>` : ""}</div>`
@@ -243,8 +243,9 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
           <button class="btn" data-descanso-grupo="corto">Descanso corto para todos</button>
           <button class="btn" data-descanso-grupo="largo">Descanso largo para todos</button>
         </div>
-        <div class="acciones"><button id="subir-grupo" class="btn btn-primario">Subir de nivel a todo el grupo (hito)</button></div>
-        <p class="nota">Antes de subir de nivel se guarda un punto de control automático, y cada jugador recibe un aviso para elegir sus mejoras.</p>` : ""}
+        ${porExperiencia(c) ? htmlExperienciaGrupo(c, activas) : ""}
+        <div class="acciones"><button id="subir-grupo" class="btn ${!porExperiencia(c) || grupoListo(c, activas) ? "btn-primario" : ""}">Subir de nivel al grupo${porExperiencia(c) ? "" : " (hito)"}</button></div>
+        <p class="nota">Suben juntos los que van con el grupo (y sus compañeros que lo siguen); los de experiencia propia o nivel fijo, aparte. Antes se guarda un punto de control automático, y cada jugador recibe un aviso para elegir sus mejoras.</p>` : ""}
         ${hojas.some(h => h.status === "pendiente") ? `<p class="nota">Hay personajes esperando tu revisión en <a href="#/dm/c/${esc(id)}/ajustes/jugadores">⚙ Jugadores</a>.</p>` : ""}
       </section>
       <section class="tarjeta">
@@ -345,7 +346,7 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
   }
   if (seccion === "convoy" || seccion === "comercio") await montarConvoy(vista, vista.querySelector("#convoy"), { cid: id, c, srd, soyDm: true, hojas: activas, comercio: seccion === "comercio" });
   if (seccion === "avisos") activarAprobar(vista, id, true);
-  if (seccion === "combate") activarCombateDM(vista, id, { srd, hojas });
+  if (seccion === "combate") activarCombateDM(vista, id, { srd, hojas, c });
   if (seccion === "cronica") activarCronica(vista, c, true);
 
   // Edit name and description
@@ -433,6 +434,7 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
 
   // Milestone level-up and checkpoints
   const subirNivel = async (lista) => {
+    lista = [...lista, ...companerosQueSiguen(activas, lista).filter(h => (h.sheet.identidad.nivel || 1) < 20)];
     await crearPuntoControl(id, `Antes de subir de nivel (${lista.map(h => h.name).join(", ")})`, activas, true);
     for (const h of lista) {
       const hoja = structuredClone(h.sheet);
@@ -487,8 +489,10 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
     };
   });
   vista.querySelector("#subir-grupo")?.addEventListener("click", (ev) => {
-    if (!confirm(`¿Subir de nivel a ${activas.length} personaje(s)?`)) return;
-    conCarga(ev.currentTarget, async () => { await subirNivel(activas.filter(h => (h.sheet.identidad.nivel || 1) < 20)); toast("¡El grupo subió de nivel!"); estado.render(); });
+    const grupo = subenConElGrupo(activas).filter(h => (h.sheet.identidad.nivel || 1) < 20);
+    if (!grupo.length) return toast("Nadie va con el grupo: sube a cada uno desde su tarjeta.", "error");
+    if (!confirm(`¿Subir de nivel a ${grupo.length} personaje(s) del grupo?`)) return;
+    conCarga(ev.currentTarget, async () => { await subirNivel(grupo); toast("¡El grupo subió de nivel!"); estado.render(); });
   });
   // The DM takes back a loaned character or a companion.
   vista.querySelectorAll("[data-recuperar]").forEach(b => {
@@ -499,6 +503,33 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
       estado.render();
     });
   });
+  // A9: how each sheet levels (group / own XP / fixed / with its companion) and giving XP
+  vista.querySelectorAll("[data-progresion]").forEach(sel => {
+    sel.onchange = async () => {
+      const nuevo = sel.value; // read before anything touches the control
+      sel.disabled = true;
+      const h = activas.find(x => x.id === sel.dataset.progresion);
+      const hoja = structuredClone(h.sheet);
+      if (nuevo === "grupo") delete hoja.identidad.progresion; else hoja.identidad.progresion = nuevo;
+      if (nuevo === "individual" && hoja.identidad.xp == null) hoja.identidad.xp = Math.max(umbral(hoja.identidad.nivel || 1), c.xpGrupo || 0);
+      try {
+        await guardarHojaCampana(id, h.id, hoja, h.sheet, { rol: "dm", tipo: "edit", motivo: `Progresión: ${PROGRESIONES.find(([v]) => v === nuevo)[1]}` });
+      } catch (e) { sel.disabled = false; return toast(mensajeError(e), "error"); }
+      toast(`${h.name}: ${PROGRESIONES.find(([v]) => v === nuevo)[1].toLowerCase()}`);
+      estado.render();
+    };
+  });
+  const formXp = vista.querySelector("#form-xp");
+  if (formXp) formXp.onsubmit = (ev) => {
+    ev.preventDefault();
+    const d = new FormData(formXp);
+    const cantidad = Math.max(1, Math.floor(Number(d.get("cantidad")) || 0));
+    conCarga(formXp.querySelector("button"), async () => {
+      await darExperiencia({ cid: id, c, activas, cantidad, destino: d.get("destino") || "grupo", motivo: d.get("motivo").trim() });
+      toast(`+${cantidad} PX`);
+      estado.render();
+    });
+  };
   vista.querySelectorAll("[data-subir]").forEach(b => {
     b.onclick = () => conCarga(b, async () => {
       const h = activas.find(x => x.id === b.dataset.subir);
@@ -735,7 +766,7 @@ export async function vistaHojaDM(vista, cid, sid) {
   vigilarAvisos(vista, cid, true);
   vigilarConvoy(vista, cid, true);
   const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, async (hoja, _antes, motivo) => { await guardarDM(hoja, "edit", motivo); return guardada; }, toast, {
-    modo: "dm", reglas: c.reglas || { carga: "libre" },
+    modo: "dm", reglas: c.reglas || { carga: "libre" }, xp: infoXp(c, h, activas),
     alPrivados: (lista) => guardarNotasObjetos(cid, lista).then(() => toast("Nota privada guardada (⚙ → Objetos clave)")).catch(e => toast(mensajeError(e), "error"))
   });
   activarQuien(vista, cid, h, c, activas);

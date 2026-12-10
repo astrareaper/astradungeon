@@ -272,7 +272,7 @@ with sync_playwright() as p:
     varita.locator("[data-gastar='carga:m_wand_of_magic_missiles'][data-disponible=true]").first.click(); pag.wait_for_timeout(900)
     if (est_h()["estado"].get("cargas") or {}).get("m_wand_of_magic_missiles") != 1: errores.append(f"wand charge not spent: {est_h()['estado'].get('cargas')}")
     for _ in range(10):
-        pag.locator(".inventario li", has_text="Botiquín").locator("[data-gastar='carga:botiquin'][data-disponible=true]").click(); pag.wait_for_timeout(650)
+        pag.locator(".inventario li", has_text="Botiquín").locator("[data-gastar='carga:botiquin'][data-disponible=true]").click(); pag.wait_for_timeout(800)
     pag.wait_for_timeout(1600)  # the pentagram pulse (A6) makes each click wait for the animation
     if any(o["id"] == "botiquin" for o in est_h()["inventario"]["objetos"]): errores.append(f"Healer's Kit not used up after 10 uses: {[o for o in est_h()['inventario']['objetos'] if o['id'] == 'botiquin']} {est_h()['estado'].get('cargas')}")
     pag.click("#descanso-largo"); pag.wait_for_timeout(900)
@@ -939,6 +939,36 @@ with sync_playwright() as p:
     pag.click("#terminar"); pag.wait_for_selector(".resumen-combate")
     if "100 PX" not in pag.inner_text(".resumen-combate"): errores.append(f"encounter XP: {pag.inner_text('.resumen-combate')}")
     paso("encounter: player sees order, health state and conditions live (no turn prompts); finish with 100 XP and 'Dar recompensa'")
+
+    # ---- A9: XP levelling — party XP by default, exceptions per sheet
+    campana_doc = lambda: pag.evaluate("(cid) => window.__db.get(`campaigns/${cid}`)", cid)
+    nivel_de = lambda sid: hoja_de(sid)["nivel"] if "nivel" in hoja_de(sid) else pag.evaluate("([c, s]) => window.__db.get(`campaigns/${c}/sheets/${s}`).sheet.identidad.nivel", [cid, sid])
+    pag.goto(URL + f"#/dm/c/{cid}/ajustes/reglas"); pag.wait_for_selector("#form-reglas")
+    pag.select_option("#form-reglas select[name=nivelacion]", "experiencia"); pag.click("#form-reglas button[type=submit]"); pag.wait_for_timeout(600)
+    if (campana_doc().get("reglas") or {}).get("nivelacion") != "experiencia": errores.append("XP mode not saved in the campaign rules")
+    pag.goto(URL + f"#/dm/c/{cid}/combate/{eid}"); pag.wait_for_selector("#dar-xp")
+    activas_xp = pag.evaluate("(cid) => [...window.__db.entries()].filter(([k, v]) => k.startsWith(`campaigns/${cid}/sheets/`) && k.split('/').length === 4 && v.status === 'activo').map(([k, v]) => [k.split('/')[3], v.sheet.identidad.nivel])", cid)
+    pag.click("#dar-xp"); pag.wait_for_timeout(900)
+    xp1 = campana_doc().get("xpGrupo") or 0
+    if xp1 <= 0: errores.append(f"encounter XP not added to the party: {xp1}")
+    pag.goto(URL + f"#/dm/c/{cid}/grupo"); pag.wait_for_selector(".experiencia-grupo")
+    # one sheet stays at a fixed level; then enough XP for the next level
+    fija = activas_xp[-1][0]
+    pag.select_option(f"[data-progresion='{fija}']", "fijo"); pag.wait_for_timeout(900)
+    pag.wait_for_selector(".experiencia-grupo")
+    pag.fill("#form-xp input[name=cantidad]", "20000"); pag.fill("#form-xp input[name=motivo]", "Prueba"); pag.click("#form-xp button[type=submit]"); pag.wait_for_timeout(900)
+    if not pag.evaluate("(cid) => [...window.__db.entries()].some(([k, v]) => k.startsWith(`campaigns/${cid}/avisos/`) && /puede subir a nivel/.test(v.titulo) && (v.para || []).includes('dm'))", cid):
+        errores.append("no 'puede subir' notice for the DM after crossing the threshold")
+    pag.wait_for_selector(".etiqueta-lista")
+    pag.screenshot(path="/tmp/ad_xp_grupo.png", full_page=True)
+    antes = {sid: n for sid, n in activas_xp}
+    pag.click("#subir-grupo"); pag.wait_for_timeout(2500)
+    despues = {sid: pag.evaluate("([c, s]) => window.__db.get(`campaigns/${c}/sheets/${s}`).sheet.identidad.nivel", [cid, sid]) for sid in antes}
+    if despues[fija] != antes[fija]: errores.append(f"fixed-level sheet went up with the group: {antes[fija]} → {despues[fija]}")
+    if not any(despues[s] == antes[s] + 1 for s in antes if s != fija): errores.append(f"party level-up by XP did nothing: {antes} → {despues}")
+    como(None, "Erik"); pag.goto(URL + f"#/jugador/c/{cid}/h/{thalia}"); pag.wait_for_selector(".hoja-cabecera")
+    if not pag.locator(".hoja-cabecera .barra-xp").count() and thalia != fija: errores.append("no XP bar on the player's sheet in an XP campaign")
+    paso(f"XP levelling: encounter XP to the party ({xp1}), + PX, 'puede subir' notice, party level-up skips the fixed sheet")
 
     nav.close()
 srv.shutdown()

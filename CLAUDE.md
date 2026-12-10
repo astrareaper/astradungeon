@@ -194,6 +194,16 @@ Product decisions, user flows, data model and visual identity live in the claude
   line in the rarity colour, glow for legendary/artifact); spell cards (`tarjetaConjuro`) carry `escuela-<slug>`, a 2-letter
   tile `.tile-escuela` and the school name in its colour. `htmlFiltros(..., {escuelas})` adds a school select (`data-filtro2`,
   must match too; `escuelasDe(conjuros)` in hoja.js) — used by the Conjuros tab and Biblioteca › Hechizos.
+- XP levelling (A9): `js/experiencia.js` (pure: `UMBRALES` SRD table, `umbral`, `nivelPorXp`, `progreso`, `porExperiencia(c)`,
+  `progresionDe(h)`, `xpDe`, `listaParaSubir`, `subenConElGrupo`, `companerosQueSiguen`, `repartir`) and `js/vistas/experiencia.js`
+  (screens). Campaign `reglas.nivelacion` "hitos" | "experiencia" (⚙ → Reglas and the creation form). The party shares one XP
+  track `campaign.xpGrupo` (each member's XP; `guardarXpGrupo`, DM only) and levels together; per sheet
+  `identidad.progresion` (DM only, via the select under each party card): "grupo" (default) · "individual" (own
+  `identidad.xp`) · "fijo" · "dueno" (a companion levels with the sheet it goes with). DM Grupo: "Experiencia" card (bar,
+  "+ PX" for the party or an individual sheet), "Lista para subir" tags, "Subir de nivel al grupo" (only "grupo" sheets +
+  companions that follow them). Encounter results: "Dar experiencia" (share per character present → party pool and
+  individual sheets; `e.xpDado`). Notices: blue "El grupo ganó N PX", yellow to the DM "puede subir a nivel N". Sheets in XP
+  campaigns get `.barra-xp` at the top of the header (`infoXp`). Rules suggest, never block: nothing levels up by itself.
 - `js/subida.js` level-up logic: `pasosNivel` (what to choose at level n), `sugerir`, `aplicarNivel`,
   `nivelesPendientes`. `js/vistas/subida.js` the assistant screen, opened from a banner on the playable sheet.
 - `js/vistas/`: `inicio.js`, `jugador.js`, `creador.js` (wizard, draft in localStorage), `personajes.js`,
@@ -278,7 +288,8 @@ Product decisions, user flows, data model and visual identity live in the claude
   and `node pruebas/importar.test.mjs` (JSON import/export round trip, custom species/background).
 - `node pruebas/objetos.test.mjs` (object cards, "para ti", catalog filters, custom objects with rules),
   `node pruebas/combate.test.mjs` (initiative scale, table/timeline reorder rules, initials), `node pruebas/colores.test.mjs`
-  and `node pruebas/avisos.test.mjs` (notification levels, 90-day window, counts, news).
+  `node pruebas/avisos.test.mjs` (notification levels, 90-day window, counts, news) and `node pruebas/experiencia.test.mjs` (XP table,
+  progression rules, who levels with the party).
 - `node --check` misses some template-literal errors: the simulation (or loading the page) is the real syntax check.
 - `node pruebas/motor.test.mjs`: 432 class/species/background combinations through the engine, plus every class
   levelled 1→20 with the assistant's suggested picks.

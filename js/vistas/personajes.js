@@ -10,6 +10,7 @@ import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612092346";
 import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612092346";
 import { htmlNav, NOMBRE_SECCION, cambiarCampanaJugador, cambiarPersonaje, recordarVisita } from "./navegacion.js?v=202612092346";
 import { htmlCronica } from "./cronica.js?v=202612092346";
+import { infoXp } from "./experiencia.js?v=202612092346";
 import { montarConvoy } from "./convoy.js?v=202612092346";
 import { tratos, pedirVenta } from "../convoy.js?v=202612092346";
 import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612092346";
@@ -274,9 +275,11 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
       location.hash = otra ? `#/jugador/c/${cid}/h/${otra.id}` : "#/jugador";
     });
   });
+  if (infoXp(c, h, activas)) escuchar(doc(db, "campaigns", cid), () => refrescarVista(vista), (x) => x && { xp: x.xpGrupo, n: x.reglas?.nivelacion });
   const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, (hoja, antes, motivo) => guardarHojaCampana(cid, sid, hoja, antes, { rol: "player", motivo }), toast, {
     modo: "jugador",
     reglas: c.reglas || { carga: "libre" },
+    xp: infoXp(c, h, activas),
     enlaceConvoy: `#/jugador/c/${cid}/h/${sid}/convoy`,
     enVenta: new Set(ventasAbiertas.map(t => t.objeto.id)),
     alVender: async (objeto, nota) => {

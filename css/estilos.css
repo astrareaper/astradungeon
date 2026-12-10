@@ -1190,3 +1190,20 @@ details.conjuro > summary { display: flex; flex-wrap: wrap; align-items: center;
 .pg-num em { font-style: normal; color: var(--acento); font-size: .75rem; }
 .pj-info .barra-pg { margin: .1rem 0 .15rem; height: 7px; }
 .pj-info small { white-space: nowrap; }
+
+/* ---------- XP levelling (A9) ---------- */
+.barra-xp { display: grid; gap: .3rem; }
+.barra-xp-texto { display: flex; justify-content: space-between; gap: .5rem; font: 600 .72rem var(--fuente-encabezado); letter-spacing: .05em; color: var(--tenue); }
+.barra-xp-texto span:last-child { color: var(--acento); }
+.barra-xp-pista { height: 5px; border-radius: 99px; background: var(--borde); overflow: hidden; }
+.barra-xp-pista span { display: block; height: 100%; width: var(--pct); background: var(--acento); box-shadow: 0 0 10px var(--brillo); border-radius: 99px; transition: width .3s; }
+.experiencia-grupo { display: grid; gap: .7rem; margin: 1rem 0; padding: .9rem; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--borde); }
+.experiencia-grupo .titulo-seccion { margin: 0; }
+.progresion-pj { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin-top: .45rem; }
+.progresion-pj small { color: var(--tenue); }
+.select-chico { width: auto; min-height: 36px; padding: .2rem .5rem; font-size: .82rem; margin-left: auto; }
+.etiqueta-lista { background: var(--aviso-fondo); color: var(--aviso); border: 1px solid var(--aviso-borde); }
+.experiencia-grupo #form-xp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; align-items: end; }
+.experiencia-grupo #form-xp label { display: grid; gap: .3rem; min-width: 0; }
+.experiencia-grupo #form-xp label:nth-child(3), .experiencia-grupo #form-xp button { grid-column: 1 / -1; }
+.experiencia-grupo #form-xp input, .experiencia-grupo #form-xp select { width: 100%; }

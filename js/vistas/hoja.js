@@ -12,6 +12,7 @@ import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612
 import { nivelesPendientes } from "../subida.js?v=202612092346";
 import { claseDeClase, claseRareza, claseEscuela, ESCUELAS } from "../colores.js?v=202612092346";
 import { svgClase } from "./iconosClase.js?v=202612092346";
+import { htmlBarraXp } from "./experiencia.js?v=202612092346";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],
@@ -31,7 +32,7 @@ export const nombreDeObjeto = (srd, o) => srd.objetos[o.id]?.nombre || o.nombre 
 // only go down freely, gold up needs a reason, no rests, inspiration can only be spent) or "dm" (everything).
 // `enVenta`: ids of items with an open sale (campaign player), or null when selling isn't available.
 // `reglas`: the campaign rules ({ carga, pesoMonedas }); personal sheets use the SRD carrying rule as a guide.
-export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas", enlaceConvoy = "", modo = "personal", enVenta = null, reglas = { carga: "srd" } } = {}) {
+export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas", enlaceConvoy = "", modo = "personal", enVenta = null, reglas = { carga: "srd" }, xp = null } = {}) {
   const restringido = jugable && modo === "jugador";
   const r = calcular(srd, hoja, reglas);
   const clase = srd.clases[hoja.identidad.clase];
@@ -47,6 +48,7 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
   <div class="hoja">
     <header class="hoja-cabecera ${claseDeClase(hoja.identidad.clase)}">
       <span class="marca-clase">${svgClase(hoja.identidad.clase)}</span>
+      ${xp ? htmlBarraXp(xp.p, xp.etiqueta) : ""}
       <div class="hoja-titulo">
         <p class="linea-clase"><span class="icono-clase-mini">${svgClase(hoja.identidad.clase)}</span>${esc(clase.nombre)} ${r.nivel}${r.subclase ? ` · ${esc(r.subclase.nombre)}` : ""}</p>
         <h1>${esc(hoja.historia.nombre || "Sin nombre")}</h1>
@@ -1235,7 +1237,7 @@ export function pestanaActiva(raiz) {
 // Mounts a playable sheet in `contenedor`: re-renders on every change and saves with a short delay.
 // `guardar(hoja, antes)` receives the sheet and the last saved version (needed for the campaign history).
 // `guardar(hoja, antes, motivo)`: `motivo` sums up the reasons given since the last save (for the campaign history).
-export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}, { alElegirNivel = null, enlaceConvoy = "", modo = "personal", alSubirOro = null, alVender = null, enVenta = null, reglas = { carga: "srd" }, subidaPermitida = true, alQuitarPropio = null, alPrivados = null } = {}) {
+export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}, { alElegirNivel = null, enlaceConvoy = "", modo = "personal", alSubirOro = null, alVender = null, enVenta = null, reglas = { carga: "srd" }, subidaPermitida = true, alQuitarPropio = null, alPrivados = null, xp = null } = {}) {
   let motivos = [];
   const rutaHoja = location.hash.split("#")[1] || "";
   let pestana = PESTANA_RECORDADA.get(rutaHoja) || "estadisticas"; // survives full redraws of the screen (A6)
@@ -1267,7 +1269,7 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
     }
     // someone covering for the owner doesn't make their level-up picks
     const aviso = subidaPermitida ? htmlAvisoSubida(srd, hoja) : nivelesPendientes(srd, hoja).length ? `<p class="nota">Hay mejoras de nivel pendientes: las elige su dueño.</p>` : "";
-    contenedor.innerHTML = aviso + htmlHoja(srd, hoja, { jugable: true, pestana, enlaceConvoy, modo, enVenta: alVender ? enVenta || new Set() : null, reglas });
+    contenedor.innerHTML = aviso + htmlHoja(srd, hoja, { jugable: true, pestana, enlaceConvoy, modo, enVenta: alVender ? enVenta || new Set() : null, reglas, xp });
     contenedor.querySelector("[data-abrir-subida]")?.addEventListener("click", (ev) => {
       subida = { n: Number(ev.currentTarget.dataset.abrirSubida), valores: {} };
       dibujar();

@@ -6,6 +6,8 @@ import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612092346";
 import { db, doc, collection, query, where } from "../firebase.js?v=202612092346";
 import { escuchar } from "../vivo.js?v=202612092346";
 import { cargarMonstruos } from "../srd.js?v=202612092346";
+import { porExperiencia, repartir } from "../experiencia.js?v=202612092346";
+import { darExperiencia } from "./experiencia.js?v=202612092346";
 import { calcular } from "../reglas.js?v=202612092346";
 import { CONDICIONES, VIDA, estadoVida, ordenar, moverTurno, tirarD20, nuevoId, pxTotal, escalaIniciativa, moverEnTabla, moverEnLinea,
   iniciales, siguienteColor, encuentros, leerEncuentro, guardarEncuentro, crearEncuentro, borrarEncuentro } from "../combate.js?v=202612092346";
@@ -42,7 +44,7 @@ export async function htmlCombateDM(cid, eid) {
     </section>`;
 }
 
-export function activarCombateDM(vista, cid, { srd, hojas }) {
+export function activarCombateDM(vista, cid, { srd, hojas, c = null }) {
   const form = vista.querySelector("#form-encuentro");
   form?.addEventListener("submit", (ev) => {
     ev.preventDefault();
@@ -53,10 +55,10 @@ export function activarCombateDM(vista, cid, { srd, hojas }) {
     });
   });
   const caja = vista.querySelector("#combate");
-  if (caja) montarEncuentroDM(caja, cid, caja.dataset.eid, { srd, hojas });
+  if (caja) montarEncuentroDM(caja, cid, caja.dataset.eid, { srd, hojas, c });
 }
 
-async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
+async function montarEncuentroDM(caja, cid, eid, { srd, hojas, c = null }) {
   let e, b;
   try {
     [e, b] = await Promise.all([leerEncuentro(cid, eid), cargarMonstruos()]);
@@ -161,6 +163,7 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
     linea.querySelectorAll("[data-x]").forEach(x => { x.style.setProperty("--x", x.dataset.x); if (x.dataset.nivel) x.style.setProperty("--nivel", x.dataset.nivel); });
   };
 
+  const presentes = () => Math.max(1, e.participantes.filter(p => p.tipo !== "monstruo").length);
   const dibujar = () => {
     const orden = ordenar(e.participantes);
     const enGrupo = new Set(e.participantes.map(p => p.sheetId).filter(Boolean));
@@ -200,7 +203,9 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
         ${e.estado === "terminado" ? `<div class="resumen-combate"><h3>Resultado</h3>
             <p>Derrotados: ${e.participantes.filter(p => p.tipo === "monstruo" && p.pg <= 0).map(p => esc(p.nombre)).join(", ") || "ninguno"}.</p>
             <p><strong>${px.toLocaleString("es-MX")} PX</strong>${activas.length ? ` · ${Math.floor(px / Math.max(1, e.participantes.filter(p => p.tipo !== "monstruo").length)).toLocaleString("es-MX")} por personaje` : ""}</p>
-            <div class="acciones"><a class="btn btn-primario" href="#/dm/c/${esc(cid)}/convoy">Dar recompensa</a></div></div>` : ""}
+            <div class="acciones">${c && porExperiencia(c) && px ? (e.xpDado ? `<span class="etiqueta">Experiencia dada: ${repartir(px, presentes()).toLocaleString("es-MX")} PX a cada uno</span>`
+              : `<button class="btn btn-primario" id="dar-xp">Dar experiencia · ${repartir(px, presentes()).toLocaleString("es-MX")} PX a cada uno</button>`) : ""}
+              <a class="btn ${c && porExperiencia(c) && px && !e.xpDado ? "" : "btn-primario"}" href="#/dm/c/${esc(cid)}/convoy">Dar recompensa</a></div></div>` : ""}
         <div class="acciones pie-encuentro">
           ${e.estado === "en_curso" ? `<button class="btn" id="terminar">Terminar combate</button>` : ""}
           ${e.estado === "terminado" ? `<button class="btn" id="reabrir">Reabrir</button>` : ""}
@@ -220,6 +225,17 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
     const t = ev.target.closest("button");
     if (!t) return;
     const d = t.dataset;
+    if (t.id === "dar-xp") {
+      // A9: each character present gets its share: the party's shared XP, plus those with their own XP
+      const px = pxTotal(e.participantes, b), cada = repartir(px, presentes());
+      if (!confirm(`¿Dar ${cada} PX a cada personaje del encuentro?`)) return;
+      return conCarga(t, async () => {
+        await darExperiencia({ cid, c, activas, cantidad: cada, destino: "grupo", motivo: `Encuentro: ${e.nombre}`,
+          porHoja: e.participantes.map(p => p.sheetId).filter(Boolean) });
+        await cambiar(() => { e.xpDado = true; });
+        toast(`${cada} PX para cada uno`);
+      });
+    }
     if (t.id === "anadir-grupo") {
       return cambiar(() => {
         const enGrupo = new Set(e.participantes.map(p => p.sheetId));
