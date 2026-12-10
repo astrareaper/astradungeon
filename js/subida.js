@@ -2,7 +2,7 @@
 // Choices are stored in hoja.elecciones.porNivel[n] (keyed by the "alSubir" entry's id or type) so each one is tied to
 // the level that granted it. New cantrips, prepared spells, spellbook spells and weapon masteries also go into the
 // usual lists (elecciones.trucos, conjuros, libro, maestrias) and are recorded under porNivel[n] for reference.
-import { CARS, calcular, caracteristicasFinales, dotesDe } from "./reglas.js?v=202612091831";
+import { CARS, calcular, caracteristicasFinales, dotesDe } from "./reglas.js?v=202612091835";
 
 const LISTA_ES = { Bard: "bardo", Cleric: "clerigo", Druid: "druida", Paladin: "paladin", Ranger: "explorador", Sorcerer: "hechicero", Warlock: "brujo", Wizard: "mago" };
 const ALIAS = { pacto_del_tomo: "pacto_tomo" };
@@ -274,3 +274,30 @@ export function aplicarNivel(srd, hoja, n, valores) {
 }
 
 export { NOMBRE_CAR };
+
+// Playground (personal characters): back to level `nuevo`. The picks of the levels above go away, together with the
+// spells, cantrips, spellbook entries and masteries they added; spent slots and uses reset.
+export function bajarNivel(srd, hoja, nuevo) {
+  const h = structuredClone(hoja);
+  nuevo = Math.max(1, Math.min(h.identidad.nivel || 1, Math.floor(nuevo)));
+  const porNivel = h.elecciones.porNivel || {};
+  const quitar = { trucos: new Set(), conjuros: new Set(), libro: new Set(), maestrias: new Set() };
+  for (const [n, v] of Object.entries(porNivel)) {
+    if (Number(n) <= nuevo) continue;
+    for (const k of Object.keys(quitar)) for (const x of v[k] || []) quitar[k].add(x);
+    for (const [k, x] of Object.entries(v)) {
+      if (k === "sabio_evocacion" && Array.isArray(x)) x.forEach(id => quitar.libro.add(id));
+      if (x && typeof x === "object" && !Array.isArray(x) && Array.isArray(x.trucos) && k !== "dote") x.trucos.forEach(id => quitar.trucos.add(id));
+    }
+    delete porNivel[n];
+  }
+  for (const k of Object.keys(quitar)) h.elecciones[k] = (h.elecciones[k] || []).filter(x => !quitar[k].has(x));
+  h.elecciones.porNivel = porNivel;
+  h.identidad.nivel = nuevo;
+  if (h.identidad.subclase && nuevo < 3) delete h.identidad.subclase;
+  h.estado = h.estado || {};
+  delete h.estado.espaciosExtra;
+  h.estado.espaciosUsados = [];
+  h.estado.usos = {};
+  return h; // HP are clamped by the caller with the rules engine (calcular)
+}

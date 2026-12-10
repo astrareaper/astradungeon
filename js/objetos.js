@@ -2,9 +2,9 @@
 // weapon properties and masteries, and the "para ti" lines (proficiency, what it changes on a given sheet, weight).
 // Used by the inventory, the Equipo tab and the catalogs (rewards, adding to a sheet, trade, convoy).
 // The texts are AstraDungeon's own short summaries of the SRD 5.2.1 rules.
-import { calcular, competenteConArma, pesoObjeto, conSigno } from "./reglas.js?v=202612091831";
-import { registrarPropio } from "./objetosPropios.js?v=202612091831";
-import { defDe, ranurasPara, equipar, NOMBRE_RANURA, MAX_SINTONIZADOS } from "./equipo.js?v=202612091831";
+import { calcular, competenteConArma, pesoObjeto, conSigno } from "./reglas.js?v=202612091835";
+import { registrarPropio } from "./objetosPropios.js?v=202612091835";
+import { defDe, ranurasPara, equipar, NOMBRE_RANURA, MAX_SINTONIZADOS } from "./equipo.js?v=202612091835";
 
 // Weapon properties, keyed by the start of the property text in equipo.json ("versátil (1d8)", "munición 80/320 (flecha)"…).
 export const PROPIEDADES = {

@@ -1,9 +1,9 @@
 // Firestore reads and writes for characters and their campaign copies.
 import {
   db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, writeBatch, runTransaction, serverTimestamp
-} from "./firebase.js?v=202612091831";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612091831";
-import { ms } from "./ui.js?v=202612091831";
+} from "./firebase.js?v=202612091835";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612091835";
+import { ms } from "./ui.js?v=202612091835";
 
 const uid = () => estado.user.uid;
 
@@ -27,6 +27,14 @@ export async function crearPersonaje(hoja, origen = {}, perfil = "player") {
 
 export async function guardarPersonaje(id, hoja) {
   await updateDoc(doc(db, "characters", id), { sheet: limpiar(hoja), name: hoja.historia.nombre || "Sin nombre", updatedAt: serverTimestamp() });
+}
+
+// Playground fields of a personal character (modoLibre, respaldos = checkpoints) and, optionally, its sheet.
+export async function guardarModoLibre(id, campos) {
+  const datos = { ...campos, updatedAt: serverTimestamp() };
+  if (campos.sheet) { datos.sheet = limpiar(campos.sheet); datos.name = campos.sheet.historia?.nombre || "Sin nombre"; }
+  if (campos.respaldos) datos.respaldos = limpiar(campos.respaldos);
+  await updateDoc(doc(db, "characters", id), datos);
 }
 
 export async function misPersonajes(perfil = "player") {

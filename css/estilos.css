@@ -933,3 +933,11 @@ body.con-catalogo .avisos { bottom: 5.5rem; }
 .muestra-color.ocupado:not(.elegido) { opacity: .45; }
 .muestra-color:has(input:focus-visible) { outline: 2px solid var(--acento); }
 .muestra-color:has(input:disabled) { cursor: not-allowed; }
+
+/* ---------- Playground (personal characters) ---------- */
+.modo-libre { display: grid; gap: .8rem; margin: .6rem 0 1rem; }
+.modo-libre.apagado { padding: .8rem; border: 1px dashed var(--borde-fuerte); border-radius: 12px; }
+.bloque-libre { border-top: 1px solid var(--borde); padding-top: .6rem; }
+.bloque-libre h3 { margin: 0 0 .4rem; }
+.acciones.columna { flex-direction: column; align-items: stretch; }
+.franja-libre { border-left: 3px solid var(--aviso); padding-left: .6rem; }

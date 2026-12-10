@@ -92,3 +92,19 @@ for (const c of srd.listaClases) for (const nivel of [1, 3, 5, 9, 11, 17, 20]) f
 console.log(`Pregenerados (12 clases × 7 niveles × 4): ${erroresPre.length} errores`);
 erroresPre.slice(0, 25).forEach(e => console.log(" -", e));
 if (errores.length || erroresNivel.length || erroresPre.length) process.exitCode = 1;
+
+// Playground: level a character to 6 with the suggested picks, then back to 2 — the extra picks and spells go away.
+{
+  const { bajarNivel, aplicarNivel: aplicar, sugerir: sug, nivelesPendientes: pend } = await import("../js/subida.js");
+  let h = construirAutomatico(srd, { clase: "mago", especie: "humano", trasfondo: srd.listaTrasfondos[0].id });
+  const base = { trucos: [...h.elecciones.trucos], libro: [...h.elecciones.libro] };
+  for (let n = 2; n <= 6; n++) { h.identidad.nivel = n; h = aplicar(srd, h, n, sug(srd, h, n)); }
+  const b2 = bajarNivel(srd, h, 2);
+  const ok = b2.identidad.nivel === 2 && !b2.elecciones.porNivel[3] && b2.elecciones.porNivel[2]
+    && b2.elecciones.trucos.length <= h.elecciones.trucos.length && b2.elecciones.libro.length < h.elecciones.libro.length
+    && base.libro.every(x => b2.elecciones.libro.includes(x)) && !pend(srd, b2).length;
+  console.log(ok ? "Bajar de nivel: 0 errores" : `Bajar de nivel: ERROR ${JSON.stringify({ n: b2.identidad.nivel, pn: Object.keys(b2.elecciones.porNivel), libro: b2.elecciones.libro.length })}`);
+  if (!ok) process.exitCode = 1;
+  const b1 = bajarNivel(srd, h, 1);
+  if (b1.identidad.nivel !== 1 || Object.keys(b1.elecciones.porNivel).length || b1.elecciones.trucos.join() !== base.trucos.join()) { console.log("Volver a nivel 1: ERROR"); process.exitCode = 1; }
+}

@@ -1,14 +1,14 @@
 // Character builder: survey (or manual) → class → species → background → review → details → save.
-import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612091831";
-import { cargarSrd } from "../srd.js?v=202612091831";
-import { PREGUNTAS, puntuar, trasfondoSugerido, especieSugerida } from "../encuesta.js?v=202612091831";
+import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612091835";
+import { cargarSrd } from "../srd.js?v=202612091835";
+import { PREGUNTAS, puntuar, trasfondoSugerido, especieSugerida } from "../encuesta.js?v=202612091835";
 import {
   construirAutomatico, calcular, cambiarPaquete, conjurosDeLista, tirarCaracteristicas, costoCompraPuntos,
   conSigno, CARS, bonosAutomaticos, equiparAutomatico
-} from "../reglas.js?v=202612091831";
-import { crearPersonaje, enviarACampana, leerPersonaje } from "../personajes.js?v=202612091831";
-import { tarjetaConjuro } from "./hoja.js?v=202612091831";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612091831";
+} from "../reglas.js?v=202612091835";
+import { crearPersonaje, enviarACampana, leerPersonaje, guardarPersonaje } from "../personajes.js?v=202612091835";
+import { tarjetaConjuro } from "./hoja.js?v=202612091835";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612091835";
 
 // perfil "dm": the DM creating one of their own characters (separate draft, saved to the DM's Personajes).
 let perfil = "player";
@@ -42,6 +42,7 @@ export async function vistaCreador(v, { perfil: p = "player" } = {}) {
     return;
   }
   const previo = leerBorrador();
+  if (previo?.editando) { b = previo; dibujar(); return; }
   if (previo?.paso && previo.paso !== "inicio") {
     b = previo;
     vista.innerHTML = `
@@ -676,6 +677,8 @@ function activarEquipo(h, rehacer) {
 // ---------- Step: name, story and save ----------
 function pasoDetalles() {
   const h = b.hoja;
+  // rebuilding a character: its name and story come back the first time
+  if (b.editando && b.historia && !b.historiaPuesta) { h.historia = { ...h.historia, ...b.historia }; b.historiaPuesta = true; guardarBorrador(); }
   vista.innerHTML = `
     ${progreso(4)}
     <a href="#" class="migas" id="volver">← Atrás</a>
@@ -696,6 +699,15 @@ function pasoDetalles() {
     ev.preventDefault();
     guardarCampos(form);
     conCarga(form.querySelector("button[type=submit]"), async () => {
+      // "Rehacer en el creador" (playground): the rebuilt sheet replaces the character it came from
+      if (b.editando) {
+        const id = b.editando;
+        await guardarPersonaje(id, b.hoja);
+        borrarBorrador();
+        toast(`${b.hoja.historia.nombre} rehecho en nivel 1`);
+        location.hash = perfil === "dm" ? `#/dm/p/${id}` : `#/jugador/p/${id}`;
+        return;
+      }
       const id = await crearPersonaje(b.hoja, {}, perfil);
       borrarBorrador();
       // made while joining a campaign ("Crear uno nuevo"): it goes to that campaign for the DM to review

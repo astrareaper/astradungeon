@@ -1,15 +1,15 @@
 // Character sheet rendering (read-only view used by players and DMs).
-import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612091831";
-import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612091831";
-import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612091831";
-import { esc, mensajeError } from "../ui.js?v=202612091831";
-import { fichaObjeto, lineaDe } from "../objetos.js?v=202612091831";
-import { tarjetaConjuro } from "./conjuros.js?v=202612091831";
-import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612091831";
-import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612091831";
-import { firmaDe } from "../vivo.js?v=202612091831";
-import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612091831";
-import { nivelesPendientes } from "../subida.js?v=202612091831";
+import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612091835";
+import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612091835";
+import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612091835";
+import { esc, mensajeError } from "../ui.js?v=202612091835";
+import { fichaObjeto, lineaDe } from "../objetos.js?v=202612091835";
+import { tarjetaConjuro } from "./conjuros.js?v=202612091835";
+import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612091835";
+import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612091835";
+import { firmaDe } from "../vivo.js?v=202612091835";
+import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612091835";
+import { nivelesPendientes } from "../subida.js?v=202612091835";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],

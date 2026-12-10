@@ -1,7 +1,7 @@
 // Pills (and an optional search box) that filter a long list in place, without redrawing it: the inventory by kind,
 // the spells by level. Items carry `data-filtrable="<grupo>"`, `data-cats="a b c"` and `data-texto` (normalised);
 // sections that become empty hide (`data-seccion-filtrable="<grupo>"`). The choice survives redraws through `estado`.
-import { esc } from "../ui.js?v=202612091831";
+import { esc } from "../ui.js?v=202612091835";
 
 export const normalizar = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 

@@ -1,23 +1,24 @@
 // Player: character detail page (sheet + actions: send to campaign, copy, delete).
-import { coloresDeCampana, ocupados } from "../colores.js?v=202612091831";
-import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091831";
-import { cargarSrd } from "../srd.js?v=202612091831";
+import { coloresDeCampana, ocupados } from "../colores.js?v=202612091835";
+import { montarModoLibre } from "./modoLibre.js?v=202612091835";
+import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091835";
+import { cargarSrd } from "../srd.js?v=202612091835";
 import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana,
-  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad, ponerColor } from "../personajes.js?v=202612091831";
-import { misCampanasJugador, leerCampana, salirDeCampana } from "../datos.js?v=202612091831";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091831";
-import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612091831";
-import { montarConvoy } from "./convoy.js?v=202612091831";
-import { tratos, pedirVenta } from "../convoy.js?v=202612091831";
-import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612091831";
-import { nivelesPendientes } from "../subida.js?v=202612091831";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612091831";
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091831";
-import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612091831";
-import { estado, nombreEnPerfil } from "../estado.js?v=202612091831";
+  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad, ponerColor } from "../personajes.js?v=202612091835";
+import { misCampanasJugador, leerCampana, salirDeCampana } from "../datos.js?v=202612091835";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091835";
+import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612091835";
+import { montarConvoy } from "./convoy.js?v=202612091835";
+import { tratos, pedirVenta } from "../convoy.js?v=202612091835";
+import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612091835";
+import { nivelesPendientes } from "../subida.js?v=202612091835";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612091835";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091835";
+import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612091835";
+import { estado, nombreEnPerfil } from "../estado.js?v=202612091835";
 const nombreYo = () => nombreEnPerfil("player");
-import { db, doc, collection } from "../firebase.js?v=202612091831";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612091831";
+import { db, doc, collection } from "../firebase.js?v=202612091835";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612091835";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
 
@@ -49,7 +50,7 @@ export async function vistaPersonaje(vista, id) {
       <a class="btn btn-primario" href="#/jugador/c/${esc(c.campaignId)}/h/${esc(c.sheetId)}">Elegir mejoras</a>
     </section>`).join("")}
     ${htmlSegmentos([["hoja", "Hoja"], ["editar", "Editar"], ["campanas", "Campañas"]])}
-    <div data-segmento="hoja"><div id="hoja"></div></div>
+    <div data-segmento="hoja">${p.modoLibre ? `<p class="nota franja-libre">Modo libre activo: sus herramientas están en <strong>Editar</strong>.</p>` : ""}<div id="hoja"></div></div>
     <div data-segmento="campanas">
     <section class="tarjeta">
       <h2>Campañas</h2>
@@ -78,6 +79,7 @@ export async function vistaPersonaje(vista, id) {
     </section>
     </div>`;
   activarSegmentos(vista, `p:${p.id}`);
+  montarModoLibre(vista.querySelector("#modo-libre"), { personaje: p, srd, perfil: "player" });
   montarHojaJugable(vista.querySelector("#hoja"), srd, p.sheet, (hoja) => guardarPersonaje(p.id, hoja), toast);
   vista.querySelector("#exportar").onclick = (ev) => conCarga(ev.currentTarget, async () => {
     const fresco = await leerPersonaje(p.id); // the sheet as saved now, with the latest changes
