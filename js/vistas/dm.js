@@ -1,35 +1,35 @@
 // DM profile: campaign list, create campaign, campaign detail (invite code, requests, players).
-import { leerNotasObjetos, guardarNotasObjetos } from "../notasDm.js?v=202612092329";
-import { COSTE_DESCANSO, puntosProvision } from "../provisiones.js?v=202612092329";
-import { abrirCatalogo } from "./catalogo.js?v=202612092329";
-import { htmlFichaObjeto } from "./objetos.js?v=202612092329";
-import { fichaObjeto } from "../objetos.js?v=202612092329";
-import { coloresDeCampana, colorLibre, ocupados } from "../colores.js?v=202612092329";
-import { montarModoLibre } from "./modoLibre.js?v=202612092329";
-import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612092329";
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612092329";
-import { htmlCombateDM, activarCombateDM } from "./combate.js?v=202612092329";
-import { estado } from "../estado.js?v=202612092329";
+import { leerNotasObjetos, guardarNotasObjetos } from "../notasDm.js?v=202612092338";
+import { COSTE_DESCANSO, puntosProvision } from "../provisiones.js?v=202612092338";
+import { abrirCatalogo } from "./catalogo.js?v=202612092338";
+import { htmlFichaObjeto } from "./objetos.js?v=202612092338";
+import { fichaObjeto } from "../objetos.js?v=202612092338";
+import { coloresDeCampana, colorLibre, ocupados } from "../colores.js?v=202612092338";
+import { montarModoLibre } from "./modoLibre.js?v=202612092338";
+import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612092338";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612092338";
+import { htmlCombateDM, activarCombateDM } from "./combate.js?v=202612092338";
+import { estado } from "../estado.js?v=202612092338";
 import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, editarReglas, nuevoCodigo, desactivarCodigo,
   enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana
-} from "../datos.js?v=202612092329";
+} from "../datos.js?v=202612092338";
 import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, ponerColor, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl,
-  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612092329";
-import { cargarSrd } from "../srd.js?v=202612092329";
-import { calcular, conSigno, CARS, especieDe } from "../reglas.js?v=202612092329";
-import { montarHojaJugable, descansar } from "./hoja.js?v=202612092329";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612092329";
-import { db, doc, collection } from "../firebase.js?v=202612092329";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612092329";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612092329";
-import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612092329";
-import { htmlNav, NOMBRE_SECCION, cambiarCampanaDM, cambiarPersonaje, htmlBarraSecciones, recordarVisita } from "./navegacion.js?v=202612092329";
-import { htmlCronica, activarCronica } from "./cronica.js?v=202612092329";
-import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612092329";
-import { configurarAlmacen, leerConvoy, cambiarModo, almacenes as listaAlmacenes, consumirProvisiones } from "../convoy.js?v=202612092329";
-import { generarPregenerado } from "../pregenerado.js?v=202612092329";
-import { sugerir, aplicarNivel } from "../subida.js?v=202612092329";
+  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612092338";
+import { cargarSrd } from "../srd.js?v=202612092338";
+import { calcular, conSigno, CARS, especieDe } from "../reglas.js?v=202612092338";
+import { montarHojaJugable, descansar } from "./hoja.js?v=202612092338";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612092338";
+import { db, doc, collection } from "../firebase.js?v=202612092338";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612092338";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612092338";
+import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612092338";
+import { htmlNav, NOMBRE_SECCION, cambiarCampanaDM, cambiarPersonaje, htmlBarraSecciones, recordarVisita } from "./navegacion.js?v=202612092338";
+import { htmlCronica, activarCronica } from "./cronica.js?v=202612092338";
+import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612092338";
+import { configurarAlmacen, leerConvoy, cambiarModo, almacenes as listaAlmacenes, consumirProvisiones } from "../convoy.js?v=202612092338";
+import { generarPregenerado } from "../pregenerado.js?v=202612092338";
+import { sugerir, aplicarNivel } from "../subida.js?v=202612092338";
 
 // Campaign rules form fields (creation and the Campaña tab): carrying weight, coin weight, convoy capacities.
 const CARGA = [["libre", "Sin límite (casual): no se cuenta el peso"], ["srd", "Reglas del SRD: capacidad FUE × 15; si te pasas, velocidad 5 pies"],
