@@ -1,10 +1,10 @@
 // XP levelling, screens (A9): the party's XP card and "+ PX" on the DM's Grupo, how each sheet levels, giving XP
 // (by hand or from an encounter) with notices, and the XP bar of a sheet. Rules in js/experiencia.js.
-import { esc } from "../ui.js?v=202612100115";
-import { guardarXpGrupo } from "../datos.js?v=202612100115";
-import { guardarHojaCampana, controlDe } from "../personajes.js?v=202612100115";
-import { enviarAviso } from "../avisos.js?v=202612100115";
-import { umbral, nivelPorXp, progreso, progresionDe, listaParaSubir, subenConElGrupo, PROGRESIONES, xpDe, opcionesProgresion, xpConTope, nivelesDetras, limiteNivel, nivelesSobreLimite } from "../experiencia.js?v=202612100115";
+import { esc } from "../ui.js?v=202612100132";
+import { guardarXpGrupo } from "../datos.js?v=202612100132";
+import { guardarHojaCampana, controlDe } from "../personajes.js?v=202612100132";
+import { enviarAviso } from "../avisos.js?v=202612100132";
+import { umbral, nivelPorXp, progreso, progresionDe, listaParaSubir, subenConElGrupo, PROGRESIONES, xpDe, opcionesProgresion, xpConTope, nivelesDetras, limiteNivel, nivelesSobreLimite } from "../experiencia.js?v=202612100132";
 
 const num = (n) => Number(n || 0).toLocaleString("es-MX");
 // Without a stored value the party starts at the threshold of its highest level (nobody loses anything).

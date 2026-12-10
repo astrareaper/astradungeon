@@ -1,27 +1,27 @@
 // Player: character detail page (sheet + actions: send to campaign, copy, delete).
-import { coloresDeCampana, ocupados } from "../colores.js?v=202612100115";
-import { montarModoLibre } from "./modoLibre.js?v=202612100115";
-import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612100115";
-import { cargarSrd } from "../srd.js?v=202612100115";
+import { coloresDeCampana, ocupados } from "../colores.js?v=202612100132";
+import { montarModoLibre } from "./modoLibre.js?v=202612100132";
+import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612100132";
+import { cargarSrd } from "../srd.js?v=202612100132";
 import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana,
-  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad, ponerColor } from "../personajes.js?v=202612100115";
-import { misCampanasJugador, leerCampana, salirDeCampana, sesionesDe } from "../datos.js?v=202612100115";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612100115";
-import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612100115";
-import { htmlNav, NOMBRE_SECCION, cambiarCampanaJugador, cambiarPersonaje, recordarVisita } from "./navegacion.js?v=202612100115";
-import { htmlCronica, activarCronica, limpiarCoberturas, firmaSesiones } from "./cronica.js?v=202612100115";
-import { infoXp } from "./experiencia.js?v=202612100115";
-import { montarConvoy } from "./convoy.js?v=202612100115";
-import { tratos, pedirVenta } from "../convoy.js?v=202612100115";
-import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612100115";
-import { nivelesPendientes } from "../subida.js?v=202612100115";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612100115";
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612100115";
-import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612100115";
-import { estado, nombreEnPerfil } from "../estado.js?v=202612100115";
+  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad, ponerColor } from "../personajes.js?v=202612100132";
+import { misCampanasJugador, leerCampana, salirDeCampana, sesionesDe } from "../datos.js?v=202612100132";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612100132";
+import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612100132";
+import { htmlNav, NOMBRE_SECCION, cambiarCampanaJugador, cambiarPersonaje, recordarVisita } from "./navegacion.js?v=202612100132";
+import { htmlCronica, activarCronica, limpiarCoberturas, firmaSesiones } from "./cronica.js?v=202612100132";
+import { infoXp } from "./experiencia.js?v=202612100132";
+import { montarConvoy } from "./convoy.js?v=202612100132";
+import { tratos, pedirVenta } from "../convoy.js?v=202612100132";
+import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612100132";
+import { nivelesPendientes } from "../subida.js?v=202612100132";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612100132";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612100132";
+import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612100132";
+import { estado, nombreEnPerfil } from "../estado.js?v=202612100132";
 const nombreYo = () => nombreEnPerfil("player");
-import { db, doc, collection } from "../firebase.js?v=202612100115";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612100115";
+import { db, doc, collection } from "../firebase.js?v=202612100132";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612100132";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
 
