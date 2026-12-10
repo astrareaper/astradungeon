@@ -1,21 +1,21 @@
 // Convoy section of the campaign space (players and DM): the party's storages (the convoy, always open, and the ones the
 // DM creates: bank, house…, opened and closed by the DM), inbox "Por recibir", requests waiting for approval,
 // trade, DM rewards and undo, and each storage's history.
-import { esc, toast, conCarga } from "../ui.js?v=202612091703";
-import { controlDe } from "../personajes.js?v=202612091703";
-import { estado } from "../estado.js?v=202612091703";
-import { db, doc, collection } from "../firebase.js?v=202612091703";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612091703";
-import { nombreDeObjeto, esConsumible } from "./hoja.js?v=202612091703";
-import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612091703";
-import { fichaObjeto } from "../objetos.js?v=202612091703";
-import { pesoObjeto } from "../reglas.js?v=202612091703";
+import { esc, toast, conCarga } from "../ui.js?v=202612091814";
+import { controlDe } from "../personajes.js?v=202612091814";
+import { estado } from "../estado.js?v=202612091814";
+import { db, doc, collection } from "../firebase.js?v=202612091814";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612091814";
+import { nombreDeObjeto, esConsumible } from "./hoja.js?v=202612091814";
+import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612091814";
+import { fichaObjeto } from "../objetos.js?v=202612091814";
+import { pesoObjeto } from "../reglas.js?v=202612091814";
 import {
   almacenes as listaAlmacenes, crearAlmacen, configurarAlmacen, moverEntreAlmacenes, envios, solicitudes, movimientos, pendientesPara, textoObjetos, textoSolicitud, partes, DESHACIBLES,
   cambiarModo, darRecompensa, moverAlConvoy, deshacer, tomar, depositar, enviar, repartir,
   aceptarEnvio, rechazarEnvio, pedir, cancelarSolicitud, resolverSolicitud,
   tratos, precioSugerido, textoSugerido, responderVenta, ofrecerCompra, aceptarTrato, cerrarTrato
-} from "../convoy.js?v=202612091703";
+} from "../convoy.js?v=202612091814";
 
 const MODOS = {
   libre: ["Libre", "Cualquiera puede tomar, enviar o repartir sin pedir permiso. Todos reciben un aviso de quién tomó qué."],
@@ -202,7 +202,7 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
         return `<li data-id="${esc(o.id)}" class="objeto-inv">
           ${htmlFichaObjeto(fichaObjeto(srd, o), { cantidad: o.cantidad, clave: `convoy:${o.id}`,
             cuerpo: reservado.objetos[o.id] ? `<small class="reservado">${reservado.objetos[o.id]} reservado${reservado.objetos[o.id] > 1 ? "s" : ""} (esperando aprobación)</small>` : "" })}
-          ${n && !cerrado ? `<div class="barra-objeto acciones-convoy">
+          ${n && !cerrado ? `<div class="acciones acciones-convoy">
             ${n > 1 ? pasoCantidad(n) : ""}
             ${yo ? `<button class="btn btn-chico" data-tomar>${conAprobacion ? "Pedir" : "Tomar"}</button>` : ""}
             ${destinos.length || soyDm ? `<select data-destino aria-label="Enviar a">${opcionesDestino(soyDm ? "Dar o mover a…" : "Enviar a…")}</select>

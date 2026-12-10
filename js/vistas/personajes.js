@@ -1,22 +1,22 @@
 // Player: character detail page (sheet + actions: send to campaign, copy, delete).
-import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091703";
-import { cargarSrd } from "../srd.js?v=202612091703";
+import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091814";
+import { cargarSrd } from "../srd.js?v=202612091814";
 import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana,
-  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad } from "../personajes.js?v=202612091703";
-import { misCampanasJugador, leerCampana } from "../datos.js?v=202612091703";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091703";
-import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj } from "./campana.js?v=202612091703";
-import { montarConvoy } from "./convoy.js?v=202612091703";
-import { tratos, pedirVenta } from "../convoy.js?v=202612091703";
-import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612091703";
-import { nivelesPendientes } from "../subida.js?v=202612091703";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612091703";
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091703";
-import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612091703";
-import { estado, nombreEnPerfil } from "../estado.js?v=202612091703";
+  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad } from "../personajes.js?v=202612091814";
+import { misCampanasJugador, leerCampana } from "../datos.js?v=202612091814";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091814";
+import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj } from "./campana.js?v=202612091814";
+import { montarConvoy } from "./convoy.js?v=202612091814";
+import { tratos, pedirVenta } from "../convoy.js?v=202612091814";
+import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612091814";
+import { nivelesPendientes } from "../subida.js?v=202612091814";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612091814";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091814";
+import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612091814";
+import { estado, nombreEnPerfil } from "../estado.js?v=202612091814";
 const nombreYo = () => nombreEnPerfil("player");
-import { db, doc, collection } from "../firebase.js?v=202612091703";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612091703";
+import { db, doc, collection } from "../firebase.js?v=202612091814";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612091814";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
 

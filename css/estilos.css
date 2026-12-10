@@ -874,3 +874,15 @@ body.con-catalogo .avisos { bottom: 5.5rem; }
 .linea-pista .marca small { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); font-size: .68rem; color: var(--tenue); }
 .linea-ayuda { margin: .2rem 0 0; font-size: .75rem; }
 @media (prefers-reduced-motion: reduce) { .linea-ficha { transition: none; } }
+
+/* inventory cards: full width, three fixed button slots (Equipar · Vender · Quitar) */
+.lista li.objeto-inv { justify-content: stretch; grid-template-columns: minmax(0, 1fr); width: 100%; }
+.barra-objeto { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem; }
+.barra-botones { display: grid; grid-template-columns: 5.8rem 5.4rem 4.8rem; gap: .35rem; margin-left: 0; justify-content: end; }
+.hueco { display: flex; justify-content: center; min-width: 0; }
+.hueco > .btn, .hueco > .estado { width: 100%; justify-content: center; text-align: center; }
+.hueco-quitar > .btn { width: 100%; }
+.marcar-consumible { margin-top: .4rem; font-size: .85rem; }
+@media (max-width: 360px) { .barra-botones { grid-template-columns: 5.2rem 4.8rem 4.4rem; } }
+.barra-objeto .barra-cantidad:empty { display: block; }
+.acciones-convoy { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; justify-content: flex-end; }

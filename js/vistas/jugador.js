@@ -1,18 +1,18 @@
 // Player profile: home (characters placeholder, my campaigns, join with code, my requests) and the join page.
-import { htmlImportar, montarImportar } from "./importar.js?v=202612091703";
-import { estado, tienePerfil } from "../estado.js?v=202612091703";
+import { htmlImportar, montarImportar } from "./importar.js?v=202612091814";
+import { estado, tienePerfil } from "../estado.js?v=202612091814";
 import {
   misCampanasJugador, misSolicitudes, leerInvitacion, enviarSolicitud, salirDeCampana, cambiarPerfil
-} from "../datos.js?v=202612091703";
-import { misPersonajes, estadoEnCampanas, hojasAsignadasA, misEntregas, aceptarEntrega, rechazarEntrega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612091703";
-import { ultimosPj } from "./campana.js?v=202612091703";
-import { nivelesPendientes } from "../subida.js?v=202612091703";
-import { calcular } from "../reglas.js?v=202612091703";
-import { misAvisos, sinLeer } from "../avisos.js?v=202612091703";
-import { db, doc, collection, query, where } from "../firebase.js?v=202612091703";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612091703";
-import { cargarSrd } from "../srd.js?v=202612091703";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612091703";
+} from "../datos.js?v=202612091814";
+import { misPersonajes, estadoEnCampanas, hojasAsignadasA, misEntregas, aceptarEntrega, rechazarEntrega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612091814";
+import { ultimosPj } from "./campana.js?v=202612091814";
+import { nivelesPendientes } from "../subida.js?v=202612091814";
+import { calcular } from "../reglas.js?v=202612091814";
+import { misAvisos, sinLeer } from "../avisos.js?v=202612091814";
+import { db, doc, collection, query, where } from "../firebase.js?v=202612091814";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612091814";
+import { cargarSrd } from "../srd.js?v=202612091814";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612091814";
 
 const ESTADOS = {
   pendiente: { texto: "Pendiente", clase: "pendiente" },

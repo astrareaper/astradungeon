@@ -2,9 +2,9 @@
 // weapon properties and masteries, and the "para ti" lines (proficiency, what it changes on a given sheet, weight).
 // Used by the inventory, the Equipo tab and the catalogs (rewards, adding to a sheet, trade, convoy).
 // The texts are AstraDungeon's own short summaries of the SRD 5.2.1 rules.
-import { calcular, competenteConArma, pesoObjeto, conSigno } from "./reglas.js?v=202612091703";
-import { registrarPropio } from "./objetosPropios.js?v=202612091703";
-import { defDe, ranurasPara, equipar, NOMBRE_RANURA, MAX_SINTONIZADOS } from "./equipo.js?v=202612091703";
+import { calcular, competenteConArma, pesoObjeto, conSigno } from "./reglas.js?v=202612091814";
+import { registrarPropio } from "./objetosPropios.js?v=202612091814";
+import { defDe, ranurasPara, equipar, NOMBRE_RANURA, MAX_SINTONIZADOS } from "./equipo.js?v=202612091814";
 
 // Weapon properties, keyed by the start of the property text in equipo.json ("versátil (1d8)", "munición 80/320 (flecha)"…).
 export const PROPIEDADES = {
@@ -154,7 +154,9 @@ export function fichaObjeto(srd, o, { hoja = null, r = null, indice = null, regl
     f.tipo = "Paquete de equipo";
     f.resumen = base.contenido || "";
   } else if (base && base.tipo !== "magico") {
-    f.tipo = "Equipo de aventura";
+    // adventuring gear says what kind of thing it is: ammunition, potion, food, other consumable, gear
+    f.tipo = base.lote ? "Munición" : /^pocion/.test(base.id) ? "Consumible · poción" : /racion|comida/.test(base.id) ? "Consumible · comida"
+      : base.consumible ? "Consumible" : "Equipo de aventura";
     f.resumen = base.resumen || "";
     if (base.lote) f.linea.push(`se vende de ${base.lote} en ${base.lote}`);
   }

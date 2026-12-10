@@ -1,15 +1,15 @@
 // Character sheet rendering (read-only view used by players and DMs).
-import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612091703";
-import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612091703";
-import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612091703";
-import { esc, mensajeError } from "../ui.js?v=202612091703";
-import { fichaObjeto, lineaDe } from "../objetos.js?v=202612091703";
-import { tarjetaConjuro } from "./conjuros.js?v=202612091703";
-import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612091703";
-import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612091703";
-import { firmaDe } from "../vivo.js?v=202612091703";
-import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612091703";
-import { nivelesPendientes } from "../subida.js?v=202612091703";
+import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612091814";
+import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612091814";
+import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612091814";
+import { esc, mensajeError } from "../ui.js?v=202612091814";
+import { fichaObjeto, lineaDe } from "../objetos.js?v=202612091814";
+import { tarjetaConjuro } from "./conjuros.js?v=202612091814";
+import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612091814";
+import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612091814";
+import { firmaDe } from "../vivo.js?v=202612091814";
+import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612091814";
+import { nivelesPendientes } from "../subida.js?v=202612091814";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],
@@ -171,19 +171,23 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
             : `<span class="contador"><button class="btn-mini" data-cantidad="${i}" data-delta="-1" aria-label="Uno menos">−</button>
               <span class="cantidad">${o.cantidad}</span>
               <button class="btn-mini" data-cantidad="${i}" data-delta="1" aria-label="Uno más">+</button></span>`;
-          const botones = !jugable ? (o.equipado ? `<span class="estado ok">Equipado</span>` : "")
-            : `${equipar}
-              ${restringido && enVenta ? (enVenta.has(o.id) ? `<span class="estado pendiente">En venta</span>` : `<button class="btn btn-chico" data-vender="${i}">Vender</button>`) : ""}
-              ${modo === "dm" ? `<button class="btn btn-chico ${consumible ? "btn-activo" : ""}" data-marcar-consumible="${i}" aria-pressed="${consumible}">Consumible</button>` : ""}
-              ${restringido ? `<button class="btn btn-chico btn-peligro" data-quitar-motivo="${i}" aria-label="Quitar ${esc(nombre)}">Quitar</button>`
-                : `<button class="btn btn-chico btn-peligro" data-quitar="${i}" aria-label="Quitar ${esc(nombre)}">Quitar</button>`}`;
+          // three fixed slots (Equipar · Vender · Quitar); an empty slot keeps its place so the buttons line up on every card
+          const hueco = (clase, html) => `<span class="hueco ${clase}">${html}</span>`;
+          const botones = !jugable ? hueco("hueco-equipar", o.equipado ? `<span class="estado ok">Equipado</span>` : "")
+            : hueco("hueco-equipar", equipar)
+              + hueco("hueco-medio", restringido && enVenta ? (enVenta.has(o.id) ? `<span class="estado pendiente">En venta</span>` : `<button class="btn btn-chico" data-vender="${i}">Vender</button>`) : "")
+              + hueco("hueco-quitar", restringido ? `<button class="btn btn-chico btn-peligro" data-quitar-motivo="${i}" aria-label="Quitar ${esc(nombre)}">Quitar</button>`
+                : `<button class="btn btn-chico btn-peligro" data-quitar="${i}" aria-label="Quitar ${esc(nombre)}">Quitar</button>`);
           const acciones = `<div class="barra-objeto"><div class="barra-cantidad">${cantidadHtml}</div><div class="barra-botones">${botones}</div></div>
             ${restringido ? `<div class="panel-quitar" data-panel-quitar="${i}" hidden></div>` : ""}`;
+          // DM: marking something consumable lives in the card's details (never on weapons or armour)
+          const marcar = modo === "dm" && jugable && !["arma", "armadura"].includes(d ? defDe(srd, o)?.tipo : "")
+            ? `<label class="opcion marcar-consumible"><input type="checkbox" data-marcar-consumible="${i}" ${consumible ? "checked" : ""}> Marcar como consumible (se gasta con «Usar»)</label>` : "";
           const gastadas = Math.min(d?.cargas?.max || 0, est.cargas?.[o.id] || 0);
           const cuerpo = `${jugable && r.carga.contenedores.length && !r.carga.contenedores.some(k => k.id === o.id) ? `<select class="guardar-en" data-contenedor="${i}" aria-label="Dónde lo llevas">
                 <option value="">En la mochila</option>${r.carga.contenedores.map(k => `<option value="${k.id}" ${o.contenedor === k.id ? "selected" : ""}>En ${esc(k.nombre)}</option>`).join("")}</select>` : ""}
-              ${d?.cargas && o.cantidad > 0 ? `<div class="cargas-objeto"><span class="pentagramas">${pentagramas(d.cargas.max, gastadas, jugable, `carga:${o.id}`, "chispa")}</span>
-                <small>${d.cargas.max > 8 ? "" : `${d.cargas.max - gastadas} / ${d.cargas.max} ${o.id === "botiquin" ? "usos" : "cargas"} · `}${esc(textoCargas(d.cargas))}</small></div>` : ""}`;
+              ${d?.cargas && o.cantidad > 0 ? `<div class="cargas-objeto"><span class="pentagramas">${pentagramas(d.cargas.max, gastadas, jugable, `carga:${o.id}`, "chispa", { soloGastar: restringido })}</span>
+                <small>${d.cargas.max > 8 ? "" : `${d.cargas.max - gastadas} / ${d.cargas.max} ${o.id === "botiquin" ? "usos" : "cargas"} · `}${esc(textoCargas(d.cargas))}${o.cantidad > 1 ? ` · ${o.cantidad} unidades: al agotarse una, empieza la siguiente` : ""}${!restringido && jugable ? " · + corrige" : ""}</small></div>` : ""}`;
           const f = fichaObjeto(srd, o, { hoja, r, indice: i, reglas });
           const extra = [
             ...(o.equipado && o.ranura ? [{ t: `equipado · ${NOMBRE_RANURA[o.ranura].toLowerCase()}`, clase: "equipado" }] : []),
@@ -191,7 +195,7 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
             ...(r.carga.modo !== "libre" && o.cantidad > 1 ? [{ t: `${Math.round(pesoObjeto(srd, o) * o.cantidad * 10) / 10} lb en total` }] : [])
           ];
           return `<li class="objeto-inv" ${atributosFiltro("inv", categoriasInventario(srd, o, consumible), `${f.nombre} ${f.tipo}`)}>
-            ${htmlFichaObjeto(f, { clave: `inv:${o.id}:${i}`, cuerpo, chipsExtra: extra })}
+            ${htmlFichaObjeto(f, { clave: `inv:${o.id}:${i}`, cuerpo, chipsExtra: extra, mas: marcar })}
             ${acciones}
           </li>`;
         }).join("")}
@@ -608,7 +612,8 @@ const ICONOS = {
 const svgIcono = (icono) => ICONOS[icono] ? `<svg viewBox="0 0 40 40" aria-hidden="true">${ICONOS[icono]}</svg>` : PENTAGRAMA;
 
 // Up to 8 uses are drawn one icon each; bigger pools (focus or sorcery points) become a counter with − and +.
-function pentagramas(total, gastados, jugable, clave, icono = null) {
+// `soloGastar` (campaign players with item charges): a spent one can't be brought back by hand (rests or the DM do it).
+function pentagramas(total, gastados, jugable, clave, icono = null, { soloGastar = false } = {}) {
   const clases = `pentagrama${icono && ICONOS[icono] ? ` recurso icono-${icono}` : ""}`;
   if (total > 8) {
     const quedan = total - gastados;
@@ -616,13 +621,13 @@ function pentagramas(total, gastados, jugable, clave, icono = null) {
       ${jugable ? `<button class="btn-mini" data-gastar="${esc(clave)}" data-disponible="true" aria-label="Gastar uno" ${quedan ? "" : "disabled"}>−</button>` : ""}
       <span class="${clases} ${quedan ? "disponible" : ""}" role="img" aria-hidden="true">${svgIcono(icono)}</span>
       <span class="cuenta">${quedan} / ${total}</span>
-      ${jugable ? `<button class="btn-mini" data-gastar="${esc(clave)}" data-disponible="false" aria-label="Recuperar uno" ${gastados ? "" : "disabled"}>+</button>` : ""}
+      ${jugable && !soloGastar ? `<button class="btn-mini" data-gastar="${esc(clave)}" data-disponible="false" aria-label="Recuperar uno" ${gastados ? "" : "disabled"}>+</button>` : ""}
     </span>`;
   }
   return Array.from({ length: total }, (_, i) => {
     const disponible = i < total - gastados;
     const etiqueta = `${disponible ? "Disponible" : "Gastado"} (${i + 1} de ${total})`;
-    return jugable
+    return jugable && !(soloGastar && !disponible)
       ? `<button class="${clases} ${disponible ? "disponible" : ""}" data-gastar="${esc(clave)}" data-disponible="${disponible}" aria-label="${etiqueta}">${svgIcono(icono)}</button>`
       : `<span class="${clases} ${disponible ? "disponible" : ""}" role="img" aria-label="${etiqueta}">${svgIcono(icono)}</span>`;
   }).join("");
@@ -927,6 +932,7 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
         const c = srd.objetos[id]?.cargas;
         const o = hoja.inventario.objetos.find(x => x.id === id);
         if (!c || !o) return;
+        if (delta < 0 && modo === "jugador") return; // players don't bring charges back by hand
         const gastadas = Math.max(0, Math.min(c.max, (hoja.estado?.cargas?.[id] || 0) + delta));
         const nombre = nombreDeObjeto(srd, o);
         const seAgota = delta > 0 && c.agota && gastadas >= c.max;
@@ -1021,7 +1027,7 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
     };
   });
   raiz.querySelectorAll("[data-marcar-consumible]").forEach(b => {
-    b.onclick = () => aplicar(h => {
+    b.onchange = () => aplicar(h => {
       const o = h.inventario.objetos[Number(b.dataset.marcarConsumible)];
       o.consumible = !esConsumible(srd, o);
     });
