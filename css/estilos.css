@@ -1120,3 +1120,42 @@ body.con-catalogo .avisos { bottom: 5.5rem; }
 .datos-mesa dd p { margin: 0 0 .3rem; }
 .enlace-campana { display: grid; color: var(--texto); text-decoration: none; min-height: 44px; align-content: center; }
 .enlace-campana:hover strong { color: var(--acento); }
+
+/* ---------- Sheet header, bold direction (A6) ---------- */
+.hoja-cabecera { position: relative; overflow: hidden; display: grid; gap: .9rem;
+  background: radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--clase, var(--acento)) 10%, transparent), var(--panel) 60%); }
+.hoja-cabecera > * { position: relative; }
+.marca-clase { position: absolute !important; top: -.5rem; right: -3.5rem; width: 15rem; height: 15rem; opacity: .1; pointer-events: none; }
+.marca-clase svg { width: 100%; height: 100%; }
+.marca-clase path { fill: none; stroke: var(--clase, var(--acento)); stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
+.hoja-titulo h1 { font-size: clamp(2.2rem, 9vw, 3rem); line-height: .95; margin: .15rem 0 .25rem; }
+.hoja-titulo .sub { margin: 0; }
+.linea-clase { display: flex; align-items: center; gap: .4rem; margin: 0; color: var(--clase, var(--acento));
+  font: 600 .75rem var(--fuente-encabezado); letter-spacing: .1em; text-transform: uppercase; }
+.icono-clase-mini svg { width: 18px; height: 18px; display: block; }
+.icono-clase-mini path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.hoja-vida { display: flex; align-items: center; gap: 1rem; margin: 0; flex-wrap: wrap; }
+.anillo-pg { position: relative; width: 128px; height: 128px; flex-shrink: 0; }
+.anillo-pg svg { width: 100%; height: 100%; }
+.anillo-pg circle { fill: none; stroke-width: 10; }
+.anillo-pg .fondo-anillo { stroke: var(--borde); }
+.anillo-pg .valor-anillo { stroke: var(--acento); stroke-linecap: round; filter: drop-shadow(0 0 6px var(--brillo)); transition: stroke-dasharray .3s ease-out; }
+.anillo-pg.medio .valor-anillo { stroke: var(--aviso); filter: none; }
+.anillo-pg.bajo .valor-anillo { stroke: var(--peligro); filter: none; }
+.anillo-centro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.anillo-centro strong { font: 800 2.6rem/1 var(--fuente-encabezado); }
+.anillo-centro small { color: var(--tenue); font-size: .75rem; }
+.anillo-centro em { font-style: normal; color: var(--acento); font-size: .72rem; font-weight: 600; }
+.vida-controles { flex: 1; min-width: 170px; display: grid; gap: .5rem; font-size: .85rem; color: var(--tenue); }
+.vida-cant { display: flex; align-items: center; gap: .4rem; }
+.vida-cant input[type=number] { width: 4.5rem; padding: .35rem .5rem; }
+.vida-botones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.vida-botones .btn { min-height: 46px; font: 700 .95rem var(--fuente-encabezado); }
+.ajuste-pg.dano { background: var(--peligro-fondo); border-color: var(--peligro-borde); color: var(--peligro); }
+.ajuste-pg.cura { background: var(--ok-fondo); border-color: var(--ok-borde); color: var(--ok); }
+.vida-controles .inspiracion { display: flex; align-items: center; gap: .45rem; }
+.hoja-numeros { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); gap: .8rem .6rem; }
+.hoja-numeros .numero { display: grid; gap: .15rem; min-width: 0; }
+.hoja-numeros .numero-grande { font-size: 2.1rem; }
+.hoja-numeros .texto-clase .numero-grande { color: var(--clase, var(--acento)); }
+.vida-botones .ajuste-pg { width: auto; height: auto; padding: 0 .6rem; font-size: .95rem; white-space: nowrap; }

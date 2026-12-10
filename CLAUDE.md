@@ -184,6 +184,11 @@ Product decisions, user flows, data model and visual identity live in the claude
   Custom species/background (imports, homebrew): `identidad.especie = "propia"` + `especiePropia {nombre, tamano,
   velocidad, vision}`, `identidad.trasfondo = "propio"` + `trasfondoPropio {nombre, habilidades, herramienta}`; always read
   them through `especieDe` / `trasfondoDe` in `js/reglas.js`, never `srd.especies[...]` directly (the builder excepted).
+- Sheet header (A6, bold direction): class line + name + species/background, the class icon large and faint behind it
+  (`.marca-clase`, class colour via `clase-<id>`), HP ring `.anillo-pg` (its `aria-label` "Puntos de golpe: n de max"),
+  "− Daño" / "+ Curar" (`data-pg`), big numbers `.hoja-numeros` (CA first; spell DC and attack in the class colour).
+  `montarHojaJugable` remembers the active tab per route (`PESTANA_RECORDADA`) so full redraws keep it, and the pentagram
+  just tapped gets `.pulso` after the redraw.
 - `js/subida.js` level-up logic: `pasosNivel` (what to choose at level n), `sugerir`, `aplicarNivel`,
   `nivelesPendientes`. `js/vistas/subida.js` the assistant screen, opened from a banner on the playable sheet.
 - `js/vistas/`: `inicio.js`, `jugador.js`, `creador.js` (wizard, draft in localStorage), `personajes.js`,

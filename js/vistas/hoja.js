@@ -10,6 +10,8 @@ import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } f
 import { firmaDe } from "../vivo.js?v=202612092301";
 import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612092301";
 import { nivelesPendientes } from "../subida.js?v=202612092301";
+import { claseDeClase } from "../colores.js?v=202612092301";
+import { svgClase } from "./iconosClase.js?v=202612092301";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],
@@ -43,32 +45,37 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
 
   return `
   <div class="hoja">
-    <header class="hoja-cabecera">
+    <header class="hoja-cabecera ${claseDeClase(hoja.identidad.clase)}">
+      <span class="marca-clase">${svgClase(hoja.identidad.clase)}</span>
       <div class="hoja-titulo">
+        <p class="linea-clase"><span class="icono-clase-mini">${svgClase(hoja.identidad.clase)}</span>${esc(clase.nombre)} ${r.nivel}${r.subclase ? ` · ${esc(r.subclase.nombre)}` : ""}</p>
         <h1>${esc(hoja.historia.nombre || "Sin nombre")}</h1>
-        <p class="sub">${esc(especie.nombre)} · ${esc(clase.nombre)} ${r.nivel}${r.subclase ? ` (${esc(r.subclase.nombre)})` : ""} · ${esc(trasfondo.nombre)}</p>
+        <p class="sub">${esc(especie.nombre)} · ${esc(trasfondo.nombre)}</p>
       </div>
       <div class="hoja-vida">
-        ${jugable ? `<button class="btn ajuste-pg" data-pg="-1" aria-label="Recibir daño">−</button>` : ""}
-        <div class="vida-centro">
-          <div class="vida-texto"><span>Puntos de golpe</span><strong>${pg} / ${r.pgMax}${est.pgTemp ? ` <small>+${est.pgTemp} temp.</small>` : ""}</strong></div>
-          <div class="barra-pg"><span style="--pct:${pct}%"></span></div>
+        <div class="anillo-pg ${pct > 50 ? "" : pct > 25 ? "medio" : "bajo"}" role="img" aria-label="Puntos de golpe: ${pg} de ${r.pgMax}${est.pgTemp ? `, más ${est.pgTemp} temporales` : ""}">
+          <svg viewBox="0 0 132 132" aria-hidden="true"><circle class="fondo-anillo" cx="66" cy="66" r="54"/>
+            <circle class="valor-anillo" cx="66" cy="66" r="54" stroke-dasharray="${(pct * 3.3929).toFixed(1)} 339.3" transform="rotate(-90 66 66)"/></svg>
+          <span class="anillo-centro"><strong>${pg}</strong><small>de ${r.pgMax} PG</small>${est.pgTemp ? `<em>+${est.pgTemp} temp.</em>` : ""}</span>
         </div>
-        ${jugable ? `<button class="btn ajuste-pg" data-pg="1" aria-label="Curar">+</button>` : ""}
+        ${jugable ? `<div class="vida-controles">
+          <label class="vida-cant">Cantidad <input type="number" id="cantidad-pg" min="1" max="999" value="1" inputmode="numeric"></label>
+          <div class="vida-botones">
+            <button class="btn ajuste-pg dano" data-pg="-1" aria-label="Recibir daño">− Daño</button>
+            <button class="btn ajuste-pg cura" data-pg="1" aria-label="Curar">+ Curar</button>
+          </div>
+          <button class="btn btn-chico" id="pg-temp">PG temporales</button>
+          <span class="inspiracion">${pentagramas(1, est.inspiracion ? 0 : 1, !restringido || !!est.inspiracion, "inspiracion")} Inspiración heroica</span>
+        </div>` : est.inspiracion ? `<p class="nota">Tiene inspiración heroica.</p>` : ""}
       </div>
-      ${!jugable && est.inspiracion ? `<p class="nota">Tiene inspiración heroica.</p>` : ""}
       ${htmlConcentracion(est, jugable)}
-      ${jugable ? `<div class="vida-cantidad">
-        <label>Cantidad <input type="number" id="cantidad-pg" min="1" max="999" value="1" inputmode="numeric"></label>
-        <button class="btn btn-chico" id="pg-temp">Dar PG temporales</button>
-        <span class="inspiracion">Inspiración heroica ${pentagramas(1, est.inspiracion ? 0 : 1, !restringido || !!est.inspiracion, "inspiracion")}</span>
-      </div>` : ""}
-      <div class="hoja-resumen">
-        ${dato("CA", r.ca, r.caDetalle)}
-        ${dato("Iniciativa", conSigno(r.iniciativa))}
-        ${dato("Velocidad", `${r.velocidad} pies`)}
-        ${dato("Competencia", conSigno(r.competencia))}
-        ${dato("Percepción pasiva", r.percepcionPasiva)}
+      <div class="hoja-numeros">
+        ${numero(r.ca, "CA", r.caDetalle)}
+        ${numero(conSigno(r.iniciativa), "Iniciativa")}
+        ${numero(r.velocidad, "Pies")}
+        ${r.magia.clase ? numero(r.magia.clase.cd, "CD conjuros", "", true) + numero(conSigno(r.magia.clase.ataque), "Ataque mágico", "", true) : ""}
+        ${numero(conSigno(r.competencia), "Competencia")}
+        ${numero(r.percepcionPasiva, "Perc. pasiva")}
       </div>
       ${jugable && !restringido ? `<div class="acciones descansos">
         <button class="btn" id="descanso-corto">Descanso corto</button>
@@ -251,6 +258,11 @@ function htmlOro(oro, jugable, restringido) {
       <p class="nota">Tu DM verá este cambio y su motivo.</p>
       <div class="acciones"><button class="btn btn-primario" type="submit">Sumar</button><button class="btn" type="button" id="oro-cancelar">Cancelar</button></div>
     </form>` : ""}`;
+}
+
+// Big number of the sheet's header (A6): value on top, small label under it; class numbers take the class colour.
+function numero(valor, etiqueta, titulo = "", deClase = false) {
+  return `<div class="numero ${deClase ? "texto-clase" : ""}" ${titulo ? `title="${esc(titulo)}"` : ""}><strong class="numero-grande">${esc(valor)}</strong><span class="etiqueta-num">${esc(etiqueta)}</span></div>`;
 }
 
 function dato(etiqueta, valor, titulo = "") {
@@ -1207,6 +1219,8 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
   });
 }
 
+const PESTANA_RECORDADA = new Map(); // route → last sheet tab
+
 export function pestanaActiva(raiz) {
   return raiz.querySelector("[data-pestana].activa")?.dataset.pestana || "estadisticas";
 }
@@ -1216,7 +1230,10 @@ export function pestanaActiva(raiz) {
 // `guardar(hoja, antes, motivo)`: `motivo` sums up the reasons given since the last save (for the campaign history).
 export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}, { alElegirNivel = null, enlaceConvoy = "", modo = "personal", alSubirOro = null, alVender = null, enVenta = null, reglas = { carga: "srd" }, subidaPermitida = true, alQuitarPropio = null, alPrivados = null } = {}) {
   let motivos = [];
-  let pestana = "estadisticas";
+  const rutaHoja = location.hash.split("#")[1] || "";
+  let pestana = PESTANA_RECORDADA.get(rutaHoja) || "estadisticas"; // survives full redraws of the screen (A6)
+  let ultimoGasto = null; // pentagram just tapped: pulses after the redraw
+  contenedor.addEventListener("click", (ev) => { const b = ev.target.closest?.("[data-gastar]"); if (b) ultimoGasto = b.dataset.gastar; }, true);
   let temporizador = null;
   let guardada = structuredClone(hoja);
   let guardando = Promise.resolve();
@@ -1250,8 +1267,12 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
       window.scrollTo(0, 0);
     });
     activarPestanas(contenedor, fichasAbiertas, filtrosHoja);
-    contenedor.querySelectorAll("[data-pestana]").forEach(b => b.addEventListener("click", () => { pestana = b.dataset.pestana; }));
+    contenedor.querySelectorAll("[data-pestana]").forEach(b => b.addEventListener("click", () => { pestana = b.dataset.pestana; PESTANA_RECORDADA.set(rutaHoja, pestana); }));
     activarJuego(contenedor, srd, hoja, aplicar, { modo, alSubirOro, alVender, avisar, reglas, alQuitarPropio, alPrivados });
+    if (ultimoGasto) {
+      contenedor.querySelectorAll(`[data-gastar="${CSS.escape(ultimoGasto)}"]`).forEach(b => b.classList.add("pulso"));
+      ultimoGasto = null;
+    }
   };
   const aplicar = (fn, mensaje, motivo = "") => {
     fn(hoja);

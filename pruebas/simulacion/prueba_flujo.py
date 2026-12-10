@@ -81,9 +81,9 @@ with sync_playwright() as p:
     personaje_url = pag.url
 
     # ---- in-play: damage, heal, spend a slot or use, rests
-    antes = pag.inner_text(".vida-texto strong")
+    antes = pag.get_attribute(".anillo-pg", "aria-label")
     pag.fill("#cantidad-pg", "3"); pag.click(".ajuste-pg[data-pg='-1']")
-    despues = pag.inner_text(".vida-texto strong")
+    despues = pag.get_attribute(".anillo-pg", "aria-label")
     if antes == despues: errores.append(f"HP did not change: {antes}")
     if pag.locator("[data-pestana=conjuros]").count():
         pag.click("[data-pestana=conjuros]")
@@ -92,7 +92,7 @@ with sync_playwright() as p:
             pag.locator("[data-gastar^='espacio'].disponible").first.click()
             if pag.locator("[data-gastar^='espacio'].disponible").count() != n0 - 1: errores.append("slot not spent")
     pag.click("#descanso-largo")
-    if pag.inner_text(".vida-texto strong") != antes: errores.append(f"long rest did not restore HP: {pag.inner_text('.vida-texto strong')} vs {antes}")
+    if pag.get_attribute(".anillo-pg", "aria-label") != antes: errores.append(f"long rest did not restore HP: {pag.get_attribute('.anillo-pg', 'aria-label')} vs {antes}")
     pag.wait_for_timeout(900)
     pag.fill("#cantidad-pg", "2"); pag.click(".ajuste-pg[data-pg='-1']"); pag.wait_for_timeout(900)
     guardado = pag.evaluate("() => [...window.__db.entries()].filter(([k]) => k.startsWith('characters/')).map(([,v]) => v.sheet.estado.pg)")
@@ -123,9 +123,9 @@ with sync_playwright() as p:
     if pag.locator(".catalogo-capa").count(): errores.append("catalog still open after adding")
     if "Poción de curación" not in pag.inner_text(".inventario"): errores.append("custom item not added")
     if "Espada de la marea" not in pag.inner_text(".inventario") or "+1 ataque y daño" not in pag.inner_text(".inventario"): errores.append("custom weapon not in the inventory with its bonus")
-    ca0 = pag.inner_text(".hoja-resumen .dato strong")
+    ca0 = pag.inner_text(".hoja-numeros .numero strong")
     pag.locator(".inventario li", has_text="Escudo").locator("[data-equipar]").click()
-    ca1 = pag.inner_text(".hoja-resumen .dato strong")
+    ca1 = pag.inner_text(".hoja-numeros .numero strong")
     pag.wait_for_timeout(900)
     inv = pag.evaluate("() => [...window.__db.entries()].filter(([k]) => k.startsWith('characters/')).map(([,v]) => [v.sheet.inventario.oro, v.sheet.inventario.objetos.length, v.sheet.estado.inspiracion])")
     paso(f"inventory edits work (AC {ca0} → {ca1} with shield), saved: {inv}")
@@ -170,12 +170,12 @@ with sync_playwright() as p:
     barb = pag.evaluate("() => [...window.__db.entries()].find(([k, v]) => k.startsWith('characters/') && v.name === 'PJ barbaro')[0].split('/')[1]")
     pag.evaluate("(id) => { window.__db.get('characters/' + id).sheet.inventario.objetos.push({ id: 'm_cloak_of_protection', cantidad: 1, equipado: false }); }", barb)
     pag.goto(URL + "#/jugador"); pag.wait_for_timeout(300); pag.goto(URL + f"#/jugador/p/{barb}"); pag.wait_for_selector(".hoja-cabecera")
-    ca_antes = int(pag.inner_text(".hoja-resumen .dato strong"))
+    ca_antes = int(pag.inner_text(".hoja-numeros .numero strong"))
     pag.click("[data-pestana=equipo]")
     if pag.locator(".ranura").count() != 13: errores.append(f"expected 13 slots, got {pag.locator('.ranura').count()}")
     pag.select_option("[data-ranura-select=capa]", label="Capa de protección"); pag.wait_for_timeout(700)
     pag.click("[data-pestana=equipo]"); pag.click("[data-sintonizar]"); pag.wait_for_timeout(700)
-    ca_despues = int(pag.inner_text(".hoja-resumen .dato strong"))
+    ca_despues = int(pag.inner_text(".hoja-numeros .numero strong"))
     if ca_despues != ca_antes + 1: errores.append(f"cloak of protection: AC {ca_antes} -> {ca_despues}")
     pag.click("[data-pestana=equipo]")
     pag.select_option("[data-ranura-select=mano_principal]", label="Hacha de mano"); pag.wait_for_timeout(700)
@@ -192,7 +192,8 @@ with sync_playwright() as p:
     pag.click("#pregenerar"); pag.wait_for_selector("#form-pregenerado select[name=clase] option[value=brujo]", state="attached")
     pag.select_option("#form-pregenerado select[name=clase]", "brujo"); pag.select_option("#form-pregenerado select[name=nivel]", "11")
     pag.click("#form-pregenerado button[type=submit]"); pag.wait_for_selector(".hoja-cabecera")
-    cab = pag.inner_text(".hoja-cabecera"); assert "11" in cab and "Brujo" in cab, cab
+    cab = pag.inner_text(".hoja-cabecera"); assert "11" in cab and "brujo" in cab.lower(), cab
+    nombre_dm = pag.inner_text(".hoja-cabecera h1")
     pag.click("[data-pestana=conjuros]"); pag.wait_for_selector("text=Pacto")
     assert "Arcano" in pag.inner_text("#vista"), "Mystic Arcanum missing"
     assert "personaje del dm" in pag.inner_text("#vista").lower()
@@ -204,7 +205,7 @@ with sync_playwright() as p:
     if antes_pacto != 1 or sum(x or 0 for x in usados_de(brujo_id)) != 0: errores.append(f"Magical Cunning: {antes_pacto} -> {usados_de(brujo_id)}")
     if not pag.locator("[data-recuperar-espacios='Astucia mágica'][disabled]").count(): errores.append("Magical Cunning still available after using it")
     paso("warlock: Astucia mágica recovers a spent pact slot, once per long rest")
-    paso(f"DM pregenerated Brujo 11 (DM's own character): {cab.splitlines()[0]}")
+    paso(f"DM pregenerated Brujo 11 (DM's own character): {nombre_dm}")
     pag.goto(URL + "#/dm/personajes"); pag.wait_for_selector("#pregenerar")
     pag.click("#pregenerar"); pag.wait_for_selector("#form-pregenerado select[name=clase] option[value=mago]", state="attached")
     pag.select_option("#form-pregenerado select[name=clase]", "mago"); pag.select_option("#form-pregenerado select[name=nivel]", "5")
@@ -270,7 +271,7 @@ with sync_playwright() as p:
     if (est_h()["estado"].get("cargas") or {}).get("m_wand_of_magic_missiles") != 1: errores.append(f"wand charge not spent: {est_h()['estado'].get('cargas')}")
     for _ in range(10):
         pag.locator(".inventario li", has_text="Botiquín").locator("[data-gastar='carga:botiquin'][data-disponible=true]").click(); pag.wait_for_timeout(650)
-    pag.wait_for_timeout(900)
+    pag.wait_for_timeout(1600)  # the pentagram pulse (A6) makes each click wait for the animation
     if any(o["id"] == "botiquin" for o in est_h()["inventario"]["objetos"]): errores.append(f"Healer's Kit not used up after 10 uses: {[o for o in est_h()['inventario']['objetos'] if o['id'] == 'botiquin']} {est_h()['estado'].get('cargas')}")
     pag.click("#descanso-largo"); pag.wait_for_timeout(900)
     e = est_h()["estado"]
@@ -302,7 +303,7 @@ with sync_playwright() as p:
     pag.goto(URL + "#/dm/personajes"); pag.wait_for_selector("#pregenerar")
     pag.click("text=+ Crear personaje"); pag.wait_for_selector("text=Nuevo personaje"); paso("DM opens the character builder")
     pag.goto(URL + "#/jugador/personajes"); pag.wait_for_selector("text=Mis personajes")
-    assert cab.splitlines()[0].strip() not in pag.inner_text("#vista"), "DM character leaked into player home"
+    assert nombre_dm.strip() not in pag.inner_text("#vista"), "DM character leaked into player home"
     pag.goto(URL + "#/dm/campanas"); pag.wait_for_selector("#nueva")
     pag.click("#nueva"); pag.fill("#form-nueva input[name=nombre]", "Icewind Dale"); pag.click("#form-nueva button[type=submit]")
     pag.wait_for_selector(".barra-campana")
@@ -373,8 +374,10 @@ with sync_playwright() as p:
     pag.wait_for_timeout(800)
     pag.evaluate("""(n) => { for (const [k, v] of window.__db) if (/^campaigns\\/[^/]+\\/sheets\\/[^/]+$/.test(k)) v.sheet.estado = { ...(v.sheet.estado || {}), pg: n }; }""", 3)
     pag.wait_for_timeout(1200)
-    vida = pag.inner_text(".vida-texto strong")
-    if not vida.startswith("3 /"): errores.append(f"live update not shown on player sheet: {vida}")
+    vida = pag.get_attribute(".anillo-pg", "aria-label")
+    if not vida.startswith("Puntos de golpe: 3 de"): errores.append(f"live update not shown on player sheet: {vida}")
+    pag.click("[data-pestana=rasgos]"); pag.evaluate("() => window.dispatchEvent(new HashChangeEvent('hashchange'))"); pag.wait_for_timeout(500)
+    if pag.get_attribute("[data-pestana].activa", "data-pestana") != "rasgos": errores.append("the sheet tab resets to Estadísticas on a full redraw")
     paso(f"live update on the player's sheet ({vida})")
 
     # ---- DM: checkpoint, level-up, history with alert, forced values, revert
@@ -401,13 +404,13 @@ with sync_playwright() as p:
     pag.fill("#form-forzar input[name=ca]", "18"); pag.fill("#form-forzar input[name=motivo]", "Escudo mágico"); pag.click("#form-forzar button")
     pag.wait_for_selector("text=Cambio forzado")
     pag.click("[data-segmento-boton=hoja]")
-    if pag.inner_text(".hoja-resumen .dato strong") != "18": errores.append("forced AC not applied")
+    if pag.inner_text(".hoja-numeros .numero strong") != "18": errores.append("forced AC not applied")
     pag.click("[data-segmento-boton=gestion]")
     pag.locator("[data-revertir]").first.click(); pag.wait_for_selector("text=Reversión")
     pag.click("[data-segmento-boton=hoja]")
     pag.evaluate("""() => { for (const [k, v] of window.__db) if (/^campaigns\\/[^/]+\\/sheets\\/[^/]+$/.test(k)) v.sheet.estado = { ...(v.sheet.estado || {}), pg: 2 }; }""")
     pag.wait_for_timeout(1200)
-    if not pag.inner_text(".vida-texto strong").startswith("2 /"): errores.append("live update not shown on the DM's sheet view")
+    if not pag.get_attribute(".anillo-pg", "aria-label").startswith("Puntos de golpe: 2 de"): errores.append("live update not shown on the DM's sheet view")
     paso("DM history, alert, forced value, revert")
     pag.goto(URL + "#/dm/campanas"); pag.locator("a.campana").first.click(); pag.click("[data-pestana-campana=grupo]"); pag.locator("[data-restaurar]").last.click(); pag.wait_for_timeout(800)
     paso("checkpoint restore")
