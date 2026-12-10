@@ -1,26 +1,26 @@
 // Player: character detail page (sheet + actions: send to campaign, copy, delete).
-import { coloresDeCampana, ocupados } from "../colores.js?v=202612092301";
-import { montarModoLibre } from "./modoLibre.js?v=202612092301";
-import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612092301";
-import { cargarSrd } from "../srd.js?v=202612092301";
+import { coloresDeCampana, ocupados } from "../colores.js?v=202612092329";
+import { montarModoLibre } from "./modoLibre.js?v=202612092329";
+import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612092329";
+import { cargarSrd } from "../srd.js?v=202612092329";
 import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana,
-  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad, ponerColor } from "../personajes.js?v=202612092301";
-import { misCampanasJugador, leerCampana, salirDeCampana } from "../datos.js?v=202612092301";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612092301";
-import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612092301";
-import { htmlNav, NOMBRE_SECCION, cambiarCampanaJugador, cambiarPersonaje, recordarVisita } from "./navegacion.js?v=202612092301";
-import { htmlCronica } from "./cronica.js?v=202612092301";
-import { montarConvoy } from "./convoy.js?v=202612092301";
-import { tratos, pedirVenta } from "../convoy.js?v=202612092301";
-import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612092301";
-import { nivelesPendientes } from "../subida.js?v=202612092301";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612092301";
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612092301";
-import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612092301";
-import { estado, nombreEnPerfil } from "../estado.js?v=202612092301";
+  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad, ponerColor } from "../personajes.js?v=202612092329";
+import { misCampanasJugador, leerCampana, salirDeCampana } from "../datos.js?v=202612092329";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612092329";
+import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612092329";
+import { htmlNav, NOMBRE_SECCION, cambiarCampanaJugador, cambiarPersonaje, recordarVisita } from "./navegacion.js?v=202612092329";
+import { htmlCronica } from "./cronica.js?v=202612092329";
+import { montarConvoy } from "./convoy.js?v=202612092329";
+import { tratos, pedirVenta } from "../convoy.js?v=202612092329";
+import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612092329";
+import { nivelesPendientes } from "../subida.js?v=202612092329";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612092329";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612092329";
+import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612092329";
+import { estado, nombreEnPerfil } from "../estado.js?v=202612092329";
 const nombreYo = () => nombreEnPerfil("player");
-import { db, doc, collection } from "../firebase.js?v=202612092301";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612092301";
+import { db, doc, collection } from "../firebase.js?v=202612092329";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612092329";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
 

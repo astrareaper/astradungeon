@@ -2,7 +2,7 @@
 // Choices are stored in hoja.elecciones.porNivel[n] (keyed by the "alSubir" entry's id or type) so each one is tied to
 // the level that granted it. New cantrips, prepared spells, spellbook spells and weapon masteries also go into the
 // usual lists (elecciones.trucos, conjuros, libro, maestrias) and are recorded under porNivel[n] for reference.
-import { CARS, calcular, caracteristicasFinales, dotesDe } from "./reglas.js?v=202612092301";
+import { CARS, calcular, caracteristicasFinales, dotesDe } from "./reglas.js?v=202612092329";
 
 const LISTA_ES = { Bard: "bardo", Cleric: "clerigo", Druid: "druida", Paladin: "paladin", Ranger: "explorador", Sorcerer: "hechicero", Warlock: "brujo", Wizard: "mago" };
 const ALIAS = { pacto_del_tomo: "pacto_tomo" };
