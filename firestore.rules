@@ -36,6 +36,70 @@ service cloud.firestore {
       match /myRequests/{pointerId} {
         allow read, write: if signedIn() && me() == userId;
       }
+      // Book content (mechanics + page only): never shared, only its owner reads it.
+      match /libro/{eid} {
+        allow read, write: if signedIn() && me() == userId;
+      }
+    }
+
+    // ---------- Libraries (phase D) ----------
+    function esAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/config/admins)
+        && me() in get(/databases/$(database)/documents/config/admins).data.uids;
+    }
+    function bibDoc(bid) { return get(/databases/$(database)/documents/bibliotecas/$(bid)); }
+    // A library anyone may open: public or by link, and not hidden by an admin.
+    function abierta(b) { return b.visibilidad in ['publica', 'enlace'] && b.get('oculta', false) != true; }
+    // Credit on an imported copy: the original exists, is shared, and has that author and version.
+    function origenValido(o, bid) {
+      return o.bibliotecaId != bid
+        && exists(/databases/$(database)/documents/bibliotecas/$(o.bibliotecaId))
+        && abierta(bibDoc(o.bibliotecaId).data)
+        && bibDoc(o.bibliotecaId).data.autorUid == o.autorUid
+        && bibDoc(o.bibliotecaId).data.get('version', 0) == o.version;
+    }
+    // Sharing needs the author's statement that the content is theirs or openly licensed.
+    function visibilidadValida(d) {
+      return d.visibilidad == 'privada' || (d.visibilidad in ['enlace', 'publica'] && d.get('declaracion', false) == true);
+    }
+    match /bibliotecas/{bid} {
+      allow create: if signedIn() && request.resource.data.autorUid == me()
+        && request.resource.data.get('oculta', false) == false
+        && visibilidadValida(request.resource.data)
+        && (request.resource.data.get('origen', null) == null || origenValido(request.resource.data.origen, bid));
+      allow get: if signedIn() && (resource.data.autorUid == me() || abierta(resource.data) || esAdmin());
+      allow list: if signedIn() && (resource.data.autorUid == me()
+        || (resource.data.visibilidad == 'publica' && resource.data.oculta == false) || esAdmin());
+      // The author edits, but can't change the author, unhide, or forge/remove the credit (only move it to a newer
+      // version of the same original). An admin may only hide or show it.
+      allow update: if signedIn() && (
+        (resource.data.autorUid == me()
+          && request.resource.data.autorUid == me()
+          && request.resource.data.get('oculta', false) == resource.data.get('oculta', false)
+          && visibilidadValida(request.resource.data)
+          && (request.resource.data.get('origen', null) == resource.data.get('origen', null)
+            || (resource.data.get('origen', null) != null
+              && request.resource.data.origen.bibliotecaId == resource.data.origen.bibliotecaId
+              && origenValido(request.resource.data.origen, bid))))
+        || (esAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['oculta'])));
+      allow delete: if signedIn() && resource.data.autorUid == me();
+
+      match /elementos/{eid} {
+        allow read: if signedIn() && (bibDoc(bid).data.autorUid == me() || abierta(bibDoc(bid).data) || esAdmin());
+        allow write: if signedIn() && bibDoc(bid).data.autorUid == me();
+      }
+      match /versiones/{n} {
+        allow read: if signedIn() && (bibDoc(bid).data.autorUid == me() || abierta(bibDoc(bid).data) || esAdmin());
+        allow write: if signedIn() && bibDoc(bid).data.autorUid == me();
+      }
+    }
+    // Reports about a shared library: anyone signed in creates one in their own name; admins read them.
+    match /reportes/{rid} {
+      allow create: if signedIn() && request.resource.data.deUid == me();
+      allow read, delete: if esAdmin();
+    }
+    match /config/{docId} {
+      allow read: if signedIn();
     }
 
     // ---------- Campaigns ----------
@@ -250,6 +314,33 @@ service cloud.firestore {
       match /momentos/{mid} {
         allow read: if signedIn() && (isDm(cid) || (isMember(cid) && resource.data.secreto == false));
         allow write: if signedIn() && isDm(cid);
+      }
+
+      // ---------- Libraries in the campaign: public copies the players read; the DM writes them ----------
+      match /biblioteca/{copia} {
+        allow read: if signedIn() && (isDm(cid) || isMember(cid));
+        allow write: if signedIn() && isDm(cid);
+      }
+      // Shops (D5): the DM opens them from a library; players see the open ones and ask to buy (the DM answers with an offer).
+      match /tiendas/{tid} {
+        allow read: if signedIn() && (isDm(cid) || (isMember(cid) && resource.data.abierta == true));
+        allow write: if signedIn() && isDm(cid);
+        match /pedidos/{pid} {
+          allow read: if signedIn() && (isDm(cid) || resource.data.deUid == me());
+          allow create: if signedIn() && isMember(cid) && request.resource.data.deUid == me() && request.resource.data.estado == 'pendiente';
+          allow update: if signedIn() && (isDm(cid)
+            || (resource.data.deUid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'resuelto'])
+              && request.resource.data.estado == 'cancelado'));
+        }
+      }
+      // A player proposes one of their elements; the DM accepts or rejects it; the player may withdraw it.
+      match /propuestas/{pid} {
+        allow read: if signedIn() && (isDm(cid) || resource.data.deUid == me());
+        allow create: if signedIn() && isMember(cid) && request.resource.data.deUid == me() && request.resource.data.estado == 'pendiente';
+        allow update: if signedIn() && (isDm(cid)
+          || (resource.data.deUid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'resuelta'])
+            && request.resource.data.estado == 'retirada'));
+        allow delete: if signedIn() && isDm(cid);
       }
 
       // ---------- DM-only notes (custom objects' private notes, key objects) ----------

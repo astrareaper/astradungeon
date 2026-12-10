@@ -1262,3 +1262,33 @@ details.conjuro > summary { display: flex; flex-wrap: wrap; align-items: center;
 .elegir-pjs legend { padding: 0 .3rem; color: var(--suave); font-size: .9rem; }
 .etiqueta-caido { color: var(--peligro); border-color: var(--peligro-borde); background: var(--peligro-fondo); }
 .tarjeta-pj.caido .tarjeta-pj-enlace { opacity: .6; filter: grayscale(.6); }
+
+/* ---------- Mis bibliotecas (phase D) ---------- */
+.lista-bibliotecas { display: grid; gap: .45rem; margin: .4rem 0 .6rem; }
+.fila-biblioteca { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: .7rem; padding: .6rem .7rem; min-height: 56px;
+  border: 1px solid var(--borde); border-radius: 12px; background: var(--panel); color: var(--texto); text-decoration: none; }
+.fila-biblioteca:hover, .fila-biblioteca:focus-visible { border-color: var(--acento-oscuro); }
+.fila-biblioteca small { display: block; color: var(--tenue); }
+.fila-biblioteca-icono svg { width: 32px; height: 32px; fill: none; stroke: var(--acento); stroke-width: 1.6; }
+.otras-bibliotecas summary { cursor: pointer; color: var(--suave); min-height: 36px; }
+.pagina-biblioteca { display: grid; gap: .8rem; padding-bottom: 5rem; }
+.cabecera-biblioteca .etiquetas, .etiquetas { display: flex; flex-wrap: wrap; gap: .3rem; margin: .3rem 0; }
+.botones-anadir { display: flex; flex-wrap: wrap; gap: .4rem; }
+.lista-elementos { display: grid; gap: .6rem; }
+.elemento-biblioteca > .acciones { margin-top: .4rem; }
+.tarjeta-elemento { padding: .8rem .9rem; border: 1px solid var(--borde); border-radius: 14px; background: var(--panel); }
+.tarjeta-elemento header { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.tarjeta-elemento h3 { margin: .25rem 0; font-family: var(--fuente-titulo); font-weight: 400; font-size: 1.3rem; }
+.nota-dm { color: var(--aviso); }
+.lista-tienda { list-style: none; padding: 0; margin: 0 0 .5rem; display: grid; gap: .4rem; }
+.lista-tienda li { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; padding: .4rem 0; border-bottom: 1px solid var(--borde); }
+.lista-tienda li strong { flex: 1 1 100%; }
+.pasos-kit { padding-left: 1.2rem; display: grid; gap: .4rem; }
+.kit code, .tarjeta code { font-size: .85em; word-break: break-word; }
+.proponer { margin-top: .5rem; }
+.tiendas .tienda { display: grid; gap: .5rem; margin-bottom: .8rem; }
+.tiendas h3 { margin: 0; font-family: var(--fuente-titulo); font-weight: 400; font-size: 1.3rem; }
+.lista-tienda-jugador { display: grid; gap: .5rem; }
+.precio-tienda { color: var(--aviso); white-space: nowrap; }
+.pedido { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .4rem 0; border-top: 1px dashed var(--borde); }
+.pedido span { flex: 1 1 100%; }

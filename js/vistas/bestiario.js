@@ -28,7 +28,7 @@ function lineaAtaque(a) {
 
 function htmlEntrada(e) {
   return `<div class="entrada-monstruo"><strong>${esc(e.nombre)}.</strong> ${lineaAtaque(e.ataque)}
-    ${e.resumen ? `<p>${esc(e.resumen)}</p><details><summary>Texto original</summary><p class="texto-original" lang="en">${esc(e.texto)}</p></details>`
+    ${e.propio ? (e.resumen ? `<p>${esc(e.resumen)}</p>` : "") : e.resumen ? `<p>${esc(e.resumen)}</p><details><summary>Texto original</summary><p class="texto-original" lang="en">${esc(e.texto)}</p></details>`
       : `<p class="texto-original" lang="en">${esc(e.texto)}</p>`}</div>`;
 }
 
@@ -55,7 +55,8 @@ export function htmlFichaMonstruo(m) {
     <p><strong>VD</strong> ${esc(m.vd)} (${m.px.toLocaleString("es-MX")} PX${m.pxGuarida ? `, ${m.pxGuarida.toLocaleString("es-MX")} en su guarida` : ""}; competencia ${signo(m.bonoComp)})</p>
     ${m.equipoEn ? `<p><strong>Equipo</strong> <span lang="en">${esc(m.equipoEn)}</span></p>` : ""}
     ${SECCIONES.filter(([k]) => m[k]?.length).map(([k, t]) => `<h4>${t}</h4>${k === "legendarias" && m.legendariasIntro ? `<p class="nota">${esc(m.legendariasIntro)}</p>` : ""}${m[k].map(htmlEntrada).join("")}`).join("")}
-    <p class="nota fuente-srd">SRD 5.2.1 (CC-BY-4.0). Los textos de rasgos y acciones están en el original mientras se traducen.</p>
+    ${m.propio ? `${m.descripcion ? `<p class="nota">${esc(m.descripcion)}</p>` : ""}<p class="nota">Monstruo propio (homebrew).</p>`
+      : `<p class="nota fuente-srd">SRD 5.2.1 (CC-BY-4.0). Los textos de rasgos y acciones están en el original mientras se traducen.</p>`}
   </article>`;
 }
 

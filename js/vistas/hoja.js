@@ -698,7 +698,7 @@ export function descansar(srd, hoja, tipo) {
 
 // Wires up the in-play controls. `aplicar(fn, mensaje, motivo)` runs fn on the sheet, then saves and re-renders
 // (`motivo` goes to the campaign history). `alSubirOro(n, motivo)`: a campaign player added gold.
-export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSubirOro = null, alVender = null, avisar = () => {}, reglas = { carga: "srd" }, alQuitarPropio = null, alPrivados = null } = {}) {
+export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSubirOro = null, alVender = null, avisar = () => {}, reglas = { carga: "srd" }, alQuitarPropio = null, alPrivados = null, extrasObjetos = () => [], alUsarObjetos = null } = {}) {
   const restringido = modo === "jugador";
   const r = calcular(srd, hoja, reglas);
   const cantidad = () => Math.max(1, Number(raiz.querySelector("#cantidad-pg")?.value) || 1);
@@ -1199,11 +1199,12 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
   // "+ Añadir objetos": the catalog, measuring every card against this sheet; several objects and quantities at once.
   raiz.querySelector("#abrir-catalogo")?.addEventListener("click", () => {
     abrirCatalogoObjetos(srd, {
-      titulo: `Añadir a ${hoja.historia?.nombre || "la hoja"}`, propio: true, propioConsumible: modo === "dm", propioDm: modo === "dm" && !!alPrivados,
+      titulo: `Añadir a ${hoja.historia?.nombre || "la hoja"}`, propio: true, propioConsumible: modo === "dm", propioDm: modo === "dm" && !!alPrivados, extras: extrasObjetos(),
       para: () => ({ clave: "hoja", hoja, reglas }),
       revisar: { boton: "Añadir a la hoja", ir: "Revisar y añadir" },
       alConfirmar: async (cesta) => {
         const nuevos = cesta.map(x => objetoDeCesta(srd, x));
+        alUsarObjetos?.(nuevos);
         aplicar(h => {
           for (const o of nuevos) {
             const ya = !o.id.startsWith("propio_") && h.inventario.objetos.find(x => x.id === o.id);
@@ -1237,7 +1238,7 @@ export function pestanaActiva(raiz) {
 // Mounts a playable sheet in `contenedor`: re-renders on every change and saves with a short delay.
 // `guardar(hoja, antes)` receives the sheet and the last saved version (needed for the campaign history).
 // `guardar(hoja, antes, motivo)`: `motivo` sums up the reasons given since the last save (for the campaign history).
-export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}, { alElegirNivel = null, enlaceConvoy = "", modo = "personal", alSubirOro = null, alVender = null, enVenta = null, reglas = { carga: "srd" }, subidaPermitida = true, alQuitarPropio = null, alPrivados = null, xp = null } = {}) {
+export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}, { alElegirNivel = null, enlaceConvoy = "", modo = "personal", alSubirOro = null, alVender = null, enVenta = null, reglas = { carga: "srd" }, subidaPermitida = true, alQuitarPropio = null, alPrivados = null, xp = null, extrasObjetos = () => [], alUsarObjetos = null } = {}) {
   let motivos = [];
   const rutaHoja = location.hash.split("#")[1] || "";
   let pestana = PESTANA_RECORDADA.get(rutaHoja) || "estadisticas"; // survives full redraws of the screen (A6)
@@ -1277,7 +1278,7 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
     });
     activarPestanas(contenedor, fichasAbiertas, filtrosHoja);
     contenedor.querySelectorAll("[data-pestana]").forEach(b => b.addEventListener("click", () => { pestana = b.dataset.pestana; PESTANA_RECORDADA.set(rutaHoja, pestana); }));
-    activarJuego(contenedor, srd, hoja, aplicar, { modo, alSubirOro, alVender, avisar, reglas, alQuitarPropio, alPrivados });
+    activarJuego(contenedor, srd, hoja, aplicar, { modo, alSubirOro, alVender, avisar, reglas, alQuitarPropio, alPrivados, extrasObjetos, alUsarObjetos });
     if (ultimoGasto) {
       contenedor.querySelectorAll(`[data-gastar="${CSS.escape(ultimoGasto)}"]`).forEach(b => b.classList.add("pulso"));
       ultimoGasto = null;

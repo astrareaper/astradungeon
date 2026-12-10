@@ -2,6 +2,8 @@
 // again at level 1 or rebuild in the builder, up to 5 named checkpoints. Turning it on saves a checkpoint; turning it off
 // keeps the result, goes back to that checkpoint or saves the result as a copy (the original returns to the checkpoint).
 // Campaign copies are never touched from here.
+import { misElementosParaHoja, montarDesdeBiblioteca } from "./misBibliotecas.js?v=202612100150";
+import { aplicarElementoAHoja } from "../homebrew.js?v=202612100150";
 import { esc, toast, conCarga } from "../ui.js?v=202612100150";
 import { calcular, CARS } from "../reglas.js?v=202612100150";
 import { bajarNivel } from "../subida.js?v=202612100150";
@@ -65,6 +67,7 @@ export function montarModoLibre(contenedor, { personaje: p, srd, perfil = "playe
         <button class="btn btn-primario" type="submit">Aplicar</button>
       </form>
     </section>
+    <section class="bloque-libre" id="desde-biblioteca"></section>
     <section class="bloque-libre"><h3>Puntos de control</h3>
       <form id="form-punto-libre" class="formulario en-linea">
         <input name="nombre" maxlength="60" required placeholder="Ej. Nivel 5 con dote de Alerta" aria-label="Nombre del punto">
@@ -80,6 +83,11 @@ export function montarModoLibre(contenedor, { personaje: p, srd, perfil = "playe
       </div>
     </section></div>`;
 
+  // D6: a species, background, feat or subclass from my libraries
+  misElementosParaHoja().then(els => montarDesdeBiblioteca(contenedor.querySelector("#desde-biblioteca"), els, async (el) => {
+    await guardarPersonaje(p.id, aplicarElementoAHoja(hoja, el));
+    recargar(`${el.nombre} aplicado`);
+  })).catch(e => console.warn(e));
   // level up: +1 level, HP grow by what the rules add; the Hoja tab's assistant asks for the picks
   contenedor.querySelectorAll("[data-nivel]").forEach(b => {
     b.onclick = () => conCarga(b, async () => {

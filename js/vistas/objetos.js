@@ -168,12 +168,31 @@ export const camposPropio = (srd, conConsumible = true, { dm = false } = {}) => 
   <div class="propio-vista" aria-live="polite"></div>`;
 
 // FormData → the plain object construirDef expects.
-function datosPropio(form) {
+export function datosPropio(form) {
   const f = new FormData(form);
   const d = Object.fromEntries([...f.entries()].filter(([k]) => !k.startsWith("efecto_") && k !== "propiedades"));
   d.propiedades = f.getAll("propiedades");
   d.efectos = Array.from({ length: MAX_EFECTOS }, (_, i) => ({ tipo: f.get(`efecto_tipo_${i}`), valor: f.get(`efecto_valor_${i}`), car: f.get(`efecto_car_${i}`), dano: f.get(`efecto_dano_${i}`) })).filter(e => e.tipo);
   return d;
+}
+// Fills the custom object form with what was typed before (library elements keep it as `entrada`), so they can be edited.
+export function rellenarPropio(form, d = {}) {
+  for (const [k, v] of Object.entries(d)) {
+    if (k === "propiedades") { form.querySelectorAll("input[name=propiedades]").forEach(x => { x.checked = (v || []).includes(x.value); }); continue; }
+    if (k === "efectos") {
+      (v || []).forEach((e, i) => {
+        for (const [c, val] of [["tipo", e.tipo], ["valor", e.valor], ["car", e.car], ["dano", e.dano]]) {
+          const campo = form.elements[`efecto_${c}_${i}`]; if (campo && val != null) campo.value = val;
+        }
+      });
+      continue;
+    }
+    const campo = form.elements[k];
+    if (!campo || campo instanceof RadioNodeList) continue;
+    if (campo.type === "checkbox") campo.checked = !!v && v !== "false"; else campo.value = v ?? "";
+  }
+  if ((d.rareza || (d.efectos || []).length || Number(d.cargas) > 0) && form.querySelector("[data-magia]")) form.querySelector("[data-magia]").open = true;
+  form.dispatchEvent(new Event("change"));
 }
 let vistaPrevia = 0;
 // Shows the fields of the chosen type, the extra fields of some properties/effects, and the live preview + checks.
@@ -236,11 +255,13 @@ export const objetoDeCesta = (srd, { el, cantidad }) => ({
 // quantity is the most you can pick); without it, the whole SRD equipment. `para()` → {clave, hoja, reglas} | null:
 // the character the cards measure "para ti" against (may change while open, e.g. the reward's "Para").
 // Other options go to abrirCatalogo (titulo, uno, cabecera, revisar, alConfirmar, unidad).
-export function abrirCatalogoObjetos(srd, { fuente = null, para = () => null, propio = false, propioConsumible = true, propioDm = false, ...resto }) {
+// `extras`: custom objects that join the SRD list (the libraries active in the campaign, D2), each {id, nombre, def, …}.
+export function abrirCatalogoObjetos(srd, { fuente = null, para = () => null, propio = false, propioConsumible = true, propioDm = false, extras = [], ...resto }) {
+  const masObjetos = fuente ? [] : extras.map(o => ({ ...o, clave: o.id, detalle: o.detalle || "De tu biblioteca" }));
   const elementos = fuente
     ? fuente.filter(o => o.cantidad > 0).map(o => ({ ...o, clave: o.clave || o.id, nombre: srd.objetos[o.id]?.nombre || o.nombre || o.id, max: o.cantidad,
         detalle: srd.objetos[o.id] ? lineaDe(ficha(srd, o)) : "Objeto propio" }))
-    : todosLosObjetos(srd).map(o => ({ ...o, clave: o.id, nombre: srd.objetos[o.id].nombre, detalle: lineaDe(ficha(srd, o)) }));
+    : [...masObjetos, ...todosLosObjetos(srd).map(o => ({ ...o, clave: o.id, nombre: srd.objetos[o.id].nombre, detalle: lineaDe(ficha(srd, o)) }))];
   const cache = new Map();
   const r = new Map();
   const fichaDe = (el) => {

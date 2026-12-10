@@ -27,6 +27,9 @@ import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTa
 import { htmlNav, NOMBRE_SECCION, cambiarCampanaDM, cambiarPersonaje, htmlBarraSecciones, recordarVisita } from "./navegacion.js?v=202612100150";
 import { htmlCronica, activarCronica, firmaSesiones, sesionActual } from "./cronica.js?v=202612100150";
 import { momentoDeNivel } from "../momentos.js?v=202612100150";
+import { prepararBibliotecas, objetosDeCampana, revelarObjetos, montarAjustesBibliotecas, elementosDeCampana } from "./bibliotecaCampana.js?v=202612100150";
+import { montarDesdeBiblioteca } from "./misBibliotecas.js?v=202612100150";
+import { aplicarElementoAHoja } from "../homebrew.js?v=202612100150";
 import { porExperiencia, listaParaSubir, subenConElGrupo, companerosQueSiguen, umbral, PROGRESIONES, limiteNivel, difNivel, progresionDe, nivelGrupo, opcionesProgresion } from "../experiencia.js?v=202612100150";
 import { htmlExperienciaGrupo, htmlProgresionPj, grupoListo, darExperiencia, infoXp } from "./experiencia.js?v=202612100150";
 import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612100150";
@@ -267,7 +270,7 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
       </section>`,
     ajustes: async () => `
       <h2 class="titulo-ajustes">Ajustes de la campaña</h2>
-      ${htmlSegmentos([["jugadores", `Jugadores${pendientes.length ? ` <span class="insignia">${pendientes.length}</span>` : ""}`], ["reglas", "Reglas"], ["almacenes", "Almacenes"], ["objetos", "Objetos clave"], ["datos", "Datos"]])}
+      ${htmlSegmentos([["jugadores", `Jugadores${pendientes.length ? ` <span class="insignia">${pendientes.length}</span>` : ""}`], ["reglas", "Reglas"], ["bibliotecas", "Bibliotecas"], ["almacenes", "Almacenes"], ["objetos", "Objetos clave"], ["datos", "Datos"]])}
       <div data-segmento="jugadores">
       <section class="tarjeta">
         <h2>Solicitudes ${pendientes.length ? `<span class="insignia">${pendientes.length}</span>` : ""}</h2>
@@ -317,6 +320,7 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
         </form>
       </section>
       </div>
+      <div data-segmento="bibliotecas"><div id="ajustes-bibliotecas"></div></div>
       <div data-segmento="almacenes"><div id="ajustes-almacenes"></div></div>
       <div data-segmento="objetos"><div id="ajustes-objetos"></div></div>
       <div data-segmento="datos">
@@ -347,7 +351,8 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
   const [sesiones, momentos] = seccion === "cronica" ? await Promise.all([sesionesDe(id).catch(() => []), momentosDe(id, true).catch(() => [])]) : [[], []];
   vista.innerHTML = `${cabecera}<div class="con-barra">${await (SECCIONES[seccion] || SECCIONES.grupo)()}</div>${barra}`;
   if (seccion === "ajustes") {
-    activarSegmentos(vista, `ajustes:${id}`, ["jugadores", "reglas", "almacenes", "objetos", "datos"].includes(extra) ? extra : null);
+    activarSegmentos(vista, `ajustes:${id}`, ["jugadores", "reglas", "bibliotecas", "almacenes", "objetos", "datos"].includes(extra) ? extra : null);
+    montarAjustesBibliotecas(vista.querySelector("#ajustes-bibliotecas"), c);
     await montarAjustesAlmacenes(vista.querySelector("#ajustes-almacenes"), id);
     await montarObjetosClave(vista.querySelector("#ajustes-objetos"), id, hojas);
   }
@@ -781,6 +786,7 @@ export async function vistaHojaDM(vista, cid, sid) {
         <form id="form-color">${htmlSelectorColor(coloresDeCampana(activas)[sid], ocupados(activas, sid), { forzar: true })}</form></section>`}
 
       <section class="tarjeta" id="historial">${htmlHistorial()}</section>
+      <section class="tarjeta" id="desde-biblioteca"></section>
 
       <section class="tarjeta">
         <h2>Forzar valores</h2>
@@ -803,11 +809,18 @@ export async function vistaHojaDM(vista, cid, sid) {
     ${htmlBarra(pestanasDM(cid, sinLeer(avisos).length), "grupo")}`;
   vigilarAvisos(vista, cid, true);
   vigilarConvoy(vista, cid, true);
+  await prepararBibliotecas(c).catch(e => console.warn(e)); // D2: objects of the campaign's libraries in "+ Añadir objetos"
   const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, async (hoja, _antes, motivo) => { await guardarDM(hoja, "edit", motivo); return guardada; }, toast, {
     modo: "dm", reglas: c.reglas || { carga: "libre" }, xp: infoXp(c, h, activas),
+    extrasObjetos: () => objetosDeCampana(cid), alUsarObjetos: (objs) => revelarObjetos(c, objs),
     alPrivados: (lista) => guardarNotasObjetos(cid, lista).then(() => toast("Nota privada guardada (⚙ → Objetos clave)")).catch(e => toast(mensajeError(e), "error"))
   });
   activarQuien(vista, cid, h, c, activas);
+  // D6: species, background, feat or subclass from the libraries active in this campaign
+  montarDesdeBiblioteca(vista.querySelector("#desde-biblioteca"), elementosDeCampana(cid), async (el) => {
+    await guardarDM(aplicarElementoAHoja(guardada, el), "edit", `${el.nombre} (de la biblioteca)`);
+    toast(`${el.nombre} aplicado`); estado.render();
+  }, { titulo: "Desde las bibliotecas de la campaña" });
   vista.querySelector("#form-color")?.addEventListener("change", (ev) => {
     ponerColor(cid, sid, Number(ev.target.value)).then(() => { toast("Color guardado"); estado.render(); }).catch(e => toast(mensajeError(e), "error"));
   });

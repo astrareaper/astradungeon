@@ -66,7 +66,7 @@ export async function vistaInicioPerfil(vista, perfil) {
             detalle: campanas.length ? `${plural(campanas.length, "campaña", "campañas")}${totalSol ? ` · ${plural(totalSol, "solicitud", "solicitudes")}` : ""}` : "Crea tu primera campaña",
             chips: campanas.slice(0, 3).map(c => `${c.name} · ${c.memberUids.length}`) },
           { href: r.personajes, icono: "personajes", titulo: "Personajes", detalle: personajes.length ? `${plural(personajes.length, "PNJ", "PNJ")} · crear, importar` : "Crea PNJ y pregenerados" },
-          { href: r.biblioteca, icono: "biblioteca", titulo: "Biblioteca", detalle: "SRD, bestiario y, pronto, tu homebrew" }
+          { href: r.biblioteca, icono: "biblioteca", titulo: "Biblioteca", detalle: "SRD, bestiario y tu homebrew" }
         ], pendientes
       }) + htmlBarraSecciones("dm", "inicio", { campanas: totalSol });
       return;

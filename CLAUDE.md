@@ -38,7 +38,7 @@ Product decisions, user flows, data model and visual identity live in the claude
   ("Continuar donde lo dejaste" from `recordarVisita`/`ultimaVisita`, three doors with context, "Pendiente" list: yellow dot
   = for you, blue = campaign). Section pages: `#/{dm|jugador}/personajes` and `/campanas` (`vistaInicioDM(vista, seccion)` /
   `vistaInicioJugador(vista, seccion)`, the old homes split in two) and `/biblioteca[/hechizos|/objetos|/bestiario]`
-  (`js/vistas/biblioteca.js`, both profiles; "Mis bibliotecas" shows as pronto; old `#/dm/bestiario` still works).
+  (`js/vistas/biblioteca.js`, both profiles, with Mis bibliotecas — phase D below; old `#/dm/bestiario` still works).
   The bottom bar there is `htmlBarraSecciones(perfil, activa)` (Inicio · Personajes · Campañas · Biblioteca).
 - Crónica (A5): `js/vistas/cronica.js` `htmlCronica(c, {soyDm})` / `activarCronica` — the campaign's front page: "La última vez…"
   (campaign doc `ultimaVez {texto, sesion, editado}`, DM publishes with `guardarUltimaVez` + optional blue notice) and
@@ -64,6 +64,25 @@ Product decisions, user flows, data model and visual identity live in the claude
   highlighted (or newest public) moment. A public "Caído" moment sets `caido {momentoId, en}` on the sheet doc
   (`marcarCaido`): "Caído" tag + dimmed party card, left out of the party level-up, "Volver a la vida" on the DM's card.
   "Subir de nivel al grupo" has "Guardarlo en el Memorial" (on by default) → a "nivel" moment.
+- Biblioteca / homebrew (phase D). Pure: `js/homebrew.js` (`TIPOS_ELEMENTO` objeto|monstruo|pnj|tienda|especie|trasfondo|dote|subclase,
+  `objetoDeElemento` → catalog object with stable id `propio_lib_<eid>` (`eidDeObjeto`), `publicoDe` (what players may see: a monster
+  only name/size/type/description, never numbers or `notaDm`), `copiaElemento`, `diferencias`, `desactualizada`, `visDe`,
+  `aplicarElementoAHoja` (species/background become the sheet's own `especiePropia`/`trasfondoPropio` + a trait; feats/subclasses →
+  `rasgosPropios`)), `js/monstruosPropios.js` (`construirMonstruo` → monstruos.json shape; action mini-syntax "Mordisco: +5, 2d6+3
+  perforante, alcance 5" / "salvación de DES CD 13, 6d6 fuego"), `js/kit.js` (CSV templates `COLUMNAS`/`EJEMPLOS`, `parsearCsv`
+  (comma or semicolon), `leerArchivo` (CSV objects/monsters or JSON `astradungeon-biblioteca`; bad rows reported and left out),
+  `exportarJson`/`exportarCsv`, effects mini-syntax "ca+1; resistencia fuego; car_fija fue 19"). Firestore ops: `js/bibliotecas.js`
+  (`bibliotecas/{bid}` {autorUid, perfil, principal, visibilidad privada|enlace|publica, declaracion, version, cuentas, origen?, oculta},
+  `/elementos`, `/versiones` (last 5); `users/{uid}/libro` = "Del libro" (owner-only, never shared; `LIBRO`); campaign
+  `bibliotecas {bid: {nombre, ver}}`, `campaigns/{cid}/biblioteca/{bid_eid}` public copies, `/propuestas`, `/tiendas/{tid}/pedidos`;
+  `reportes`, `config/admins {uids}`). Screens: `js/vistas/misBibliotecas.js` (Biblioteca home section, `#/…/biblioteca/b/{bid}`
+  [`/e/{eid}` | `/nuevo/{tipo}`], `/explorar`, `/p/{bid}`, `/kit`, `/campanas`; editors reuse the custom object form with
+  `datosPropio`/`rellenarPropio`), `js/vistas/bibliotecaCampana.js` (⚙ → Bibliotecas: activate, visibility per kind, reveal by hand,
+  proposals; `prepararBibliotecas(c)` cache → `objetosDeCampana` (extras in reward/offer/DM-sheet catalogs, `abrirCatalogoObjetos({extras})`),
+  `bestiarioConBiblioteca` (monsters `lib_<eid>` in encounters), `revelarObjetos`/`revelarMonstruos` (reward, offer, shop opening,
+  encounter start)), `js/vistas/tiendas.js` (Comercio › Tiendas: DM opens a library shop, players "Pedir", DM answers with
+  `ofrecerCompra`, stock goes down). Rules: credit (`origen`) checked against the original's author/version and immutable;
+  sharing needs `declaracion`; players read only campaign copies.
 - Navigation shell (A2): `js/vistas/navegacion.js` — `htmlNav({atras, ruta, extra})` (44 px ‹ = one level up, tappable
   breadcrumb), `htmlCambiar` (⇄ menu), `cambiarCampanaDM` / `cambiarCampanaJugador` / `cambiarPersonaje` (⇄ lists, cached 2 min,
   keep the current tab). Used on every screen below a home (the old "← …" `.migas` links are gone, except inside the
@@ -315,7 +334,8 @@ Product decisions, user flows, data model and visual identity live in the claude
   `node pruebas/combate.test.mjs` (initiative scale, table/timeline reorder rules, initials), `node pruebas/colores.test.mjs`
   `node pruebas/avisos.test.mjs` (notification levels, 90-day window, counts, news) and `node pruebas/experiencia.test.mjs` (XP table,
   progression rules, who levels with the party), `node pruebas/sesiones.test.mjs` (next session, numbering, attendance, minimum),
-  `node pruebas/momentos.test.mjs` (Memorial order, secrets, highlighted moment, level-up and fallen moments).
+  `node pruebas/momentos.test.mjs` (Memorial order, secrets, highlighted moment, level-up and fallen moments),
+  `node pruebas/biblioteca.test.mjs` (library elements, public copies, versions, monster builder, CSV/JSON kit, elements onto sheets).
 - `node --check` misses some template-literal errors: the simulation (or loading the page) is the real syntax check.
 - `node pruebas/motor.test.mjs`: 432 class/species/background combinations through the engine, plus every class
   levelled 1→20 with the assistant's suggested picks.

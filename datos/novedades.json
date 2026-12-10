@@ -1,5 +1,15 @@
 [
   {
+    "id": "2026-12-10-biblioteca",
+    "titulo": "Bibliotecas de homebrew",
+    "texto": "En Biblioteca › Mis bibliotecas: crea objetos, monstruos, PNJ, tiendas, especies, trasfondos, dotes y subclases; impórtalos desde una hoja de cálculo; compártelos y explora los de otros. El DM decide qué ve cada campaña."
+  },
+  {
+    "id": "2026-12-10-cronica",
+    "titulo": "Sesiones y Memorial",
+    "texto": "La Crónica de cada campaña tiene la próxima sesión con asistencia (Asisto · No asisto · Que me cubran), la lista de sesiones y el Memorial con los momentos del grupo."
+  },
+  {
     "id": "2026-12-09",
     "titulo": "Navegación nueva",
     "texto": "Inicio con accesos directos, secciones Personajes · Campañas · Biblioteca, cabecera con ‹ y ⇄, y una sola campana para todas tus notificaciones."

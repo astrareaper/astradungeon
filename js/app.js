@@ -106,7 +106,7 @@ async function render() {
       if (partes[1] === "c" && partes[2] && partes[3] === "h" && partes[4]) return await vistaHojaDM(vista, partes[2], partes[4]);
       if (partes[1] === "crear") return await vistaCreador(vista, { perfil: "dm" });
       if (partes[1] === "bestiario") return await vistaBiblioteca(vista, "dm", "bestiario");
-      if (partes[1] === "biblioteca") return await vistaBiblioteca(vista, "dm", partes[2] || "");
+      if (partes[1] === "biblioteca") return await vistaBiblioteca(vista, "dm", partes[2] || "", ...partes.slice(3));
       if (partes[1] === "notificaciones") return await vistaNotificaciones(vista, "dm", partes[2] || "");
       if (partes[1] === "c" && partes[2] && partes[3] === "avisos") return location.replace(`#/dm/notificaciones/${partes[2]}`);
       if (partes[1] === "campanas" || partes[1] === "personajes") return await vistaInicioDM(vista, partes[1]);
@@ -120,7 +120,7 @@ async function render() {
       if (partes[1] === "p" && partes[2]) return await vistaPersonaje(vista, partes[2]);
       if (partes[1] === "c" && partes[2] && partes[3] === "h" && partes[4]) return await vistaHojaCampanaJugador(vista, partes[2], partes[4], partes[5] || "hoja");
       if (partes[1] === "c" && partes[2] && (!partes[3] || partes[3] === "ir")) return await irACampanaJugador(vista, partes[2], partes[4] || "hoja");
-      if (partes[1] === "biblioteca") return await vistaBiblioteca(vista, "player", partes[2] || "");
+      if (partes[1] === "biblioteca") return await vistaBiblioteca(vista, "player", partes[2] || "", ...partes.slice(3));
       if (partes[1] === "notificaciones") return await vistaNotificaciones(vista, "player", partes[2] || "");
       if (partes[1] === "c" && partes[2] && partes[3] === "h" && partes[5] === "avisos") return location.replace(`#/jugador/notificaciones/${partes[2]}`);
       if (partes[1] === "campanas" || partes[1] === "personajes") return await vistaInicioJugador(vista, partes[1]);

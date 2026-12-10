@@ -6,6 +6,7 @@ import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612100150";
 import { db, doc, collection, query, where } from "../firebase.js?v=202612100150";
 import { escuchar } from "../vivo.js?v=202612100150";
 import { cargarMonstruos } from "../srd.js?v=202612100150";
+import { prepararBibliotecas, bestiarioConBiblioteca, revelarMonstruos } from "./bibliotecaCampana.js?v=202612100150";
 import { porExperiencia, repartir } from "../experiencia.js?v=202612100150";
 import { darExperiencia } from "./experiencia.js?v=202612100150";
 import { calcular } from "../reglas.js?v=202612100150";
@@ -63,6 +64,8 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas, c = null }) {
   try {
     [e, b] = await Promise.all([leerEncuentro(cid, eid), cargarMonstruos()]);
     if (!e) throw new Error("Este encuentro ya no existe.");
+    // D1b/D2: monsters of the libraries active in the campaign join the bestiary
+    if (c) { await prepararBibliotecas(c).catch(err => console.warn(err)); b = bestiarioConBiblioteca(b, cid); }
   } catch (err) {
     caja.innerHTML = `<p class="error">${esc(mensajeError(err))}</p><a class="btn" href="#/dm/c/${esc(cid)}/combate">Volver</a>`;
     return;
@@ -288,6 +291,7 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas, c = null }) {
     }
     if (t.id === "empezar") {
       if (e.participantes.some(p => p.iniciativa == null) && !confirm("Hay participantes sin iniciativa: quedarán al final. ¿Empezar?")) return;
+      if (c) revelarMonstruos(c, e.participantes.map(p => p.monstruoId).filter(Boolean)); // library monsters the party now faces
       return cambiar(() => { e.estado = "en_curso"; e.ronda = 1; e.turnoId = ordenar(e.participantes)[0]?.id || null; });
     }
     if (t.id === "turno-siguiente" || t.id === "turno-anterior") {

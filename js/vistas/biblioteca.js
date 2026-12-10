@@ -11,11 +11,22 @@ import { claseEscuela } from "../colores.js?v=202612100150";
 import { icono } from "./campana.js?v=202612100150";
 import { htmlNav, htmlBarraSecciones, baseDe } from "./navegacion.js?v=202612100150";
 import { vistaBestiario } from "./bestiario.js?v=202612100150";
+import { htmlMisBibliotecas, activarMisBibliotecas, vistaLibreria, vistaElemento, vistaExplorar, vistaPublica, vistaKit, vistaDeCampanas } from "./misBibliotecas.js?v=202612100150";
 
 const filtros = {}; // pills and search survive redraws
 
-export async function vistaBiblioteca(vista, perfil, sub = "") {
+export async function vistaBiblioteca(vista, perfil, sub = "", ...resto) {
   if (sub === "bestiario") return vistaBestiario(vista, perfil);
+  // Mis bibliotecas (phase D)
+  if (sub === "b" && resto[0]) {
+    if (resto[1] === "e" && resto[2]) return vistaElemento(vista, perfil, resto[0], resto[2]);
+    if (resto[1] === "nuevo" && resto[2]) return vistaElemento(vista, perfil, resto[0], null, resto[2]);
+    return vistaLibreria(vista, perfil, resto[0]);
+  }
+  if (sub === "p" && resto[0]) return vistaPublica(vista, perfil, resto[0]);
+  if (sub === "explorar") return vistaExplorar(vista, perfil);
+  if (sub === "kit") return vistaKit(vista, perfil);
+  if (sub === "campanas") return vistaDeCampanas(vista, perfil);
   cargando(vista, "Abriendo la biblioteca…");
   let srd;
   try { srd = await cargarSrd(); } catch (e) { vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p>`; return; }
@@ -58,7 +69,7 @@ export async function vistaBiblioteca(vista, perfil, sub = "") {
   const nMagicos = (srd.equipo?.magicos || []).length;
   vista.innerHTML = `<div class="con-barra biblioteca">
     <h1 class="titulo-pagina">Biblioteca</h1>
-    <p class="sub">Tuya, seas jugador o DM. Por ahora, el SRD 5.2.1 en español.</p>
+    <p class="sub">Tuya, seas jugador o DM: el SRD 5.2.1 en español y tu homebrew.</p>
     <section class="tarjeta biblioteca-srd">
       <header class="encabezado"><h2 class="titulo-seccion">SRD 5.2.1</h2><span class="etiqueta">Siempre activa</span></header>
       <div class="mosaico-biblioteca">
@@ -67,9 +78,7 @@ export async function vistaBiblioteca(vista, perfil, sub = "") {
         <a href="${base}/bestiario">${icono("combate")}<strong class="numero-grande">330</strong><span>Bestiario</span></a>
       </div>
     </section>
-    <section class="tarjeta pronto" aria-disabled="true">
-      <h2 class="titulo-seccion">Mis bibliotecas <span class="etiqueta-pronto">pronto</span></h2>
-      <p class="nota">Crea, importa y comparte tu homebrew: objetos, monstruos, PNJ, tiendas… y úsalo en las campañas que diriges.</p>
-    </section>
+    ${await htmlMisBibliotecas(perfil)}
   </div>${htmlBarraSecciones(perfil, "biblioteca")}`;
+  activarMisBibliotecas(vista, perfil);
 }
