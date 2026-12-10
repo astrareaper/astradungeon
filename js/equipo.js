@@ -1,7 +1,7 @@
 // Equipment slots: where each equipped object sits (hands, body, head…), two-handed and versatile weapons,
 // magic items built on a base weapon/armor, attunement (max 3) and the magic effects that are active.
 // Pure functions: the engine (js/reglas.js) and the sheet (js/vistas/hoja.js) use them.
-import { registrarPropio } from "./objetosPropios.js?v=202612091847";
+import { registrarPropio } from "./objetosPropios.js?v=202612092009";
 
 export const RANURAS = [
   ["mano_principal", "Mano principal"], ["mano_secundaria", "Mano secundaria"], ["cuerpo", "Armadura"],

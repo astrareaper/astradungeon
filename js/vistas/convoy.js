@@ -1,22 +1,22 @@
 // Convoy section of the campaign space (players and DM): the party's storages (the convoy, always open, and the ones the
 // DM creates: bank, house…, opened and closed by the DM), inbox "Por recibir", requests waiting for approval,
 // trade, DM rewards and undo, and each storage's history.
-import { guardarNotasObjetos } from "../notasDm.js?v=202612091847";
-import { esc, toast, conCarga } from "../ui.js?v=202612091847";
-import { controlDe } from "../personajes.js?v=202612091847";
-import { estado } from "../estado.js?v=202612091847";
-import { db, doc, collection } from "../firebase.js?v=202612091847";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612091847";
-import { nombreDeObjeto, esConsumible } from "./hoja.js?v=202612091847";
-import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612091847";
-import { fichaObjeto } from "../objetos.js?v=202612091847";
-import { pesoObjeto } from "../reglas.js?v=202612091847";
+import { guardarNotasObjetos } from "../notasDm.js?v=202612092009";
+import { esc, toast, conCarga } from "../ui.js?v=202612092009";
+import { controlDe } from "../personajes.js?v=202612092009";
+import { estado } from "../estado.js?v=202612092009";
+import { db, doc, collection } from "../firebase.js?v=202612092009";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612092009";
+import { nombreDeObjeto, esConsumible } from "./hoja.js?v=202612092009";
+import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612092009";
+import { fichaObjeto } from "../objetos.js?v=202612092009";
+import { pesoObjeto } from "../reglas.js?v=202612092009";
 import {
   almacenes as listaAlmacenes, crearAlmacen, configurarAlmacen, moverEntreAlmacenes, envios, solicitudes, movimientos, pendientesPara, textoObjetos, textoSolicitud, partes, DESHACIBLES,
   cambiarModo, darRecompensa, moverAlConvoy, deshacer, tomar, depositar, enviar, repartir,
   aceptarEnvio, rechazarEnvio, pedir, cancelarSolicitud, resolverSolicitud,
   tratos, precioSugerido, textoSugerido, responderVenta, ofrecerCompra, aceptarTrato, cerrarTrato
-} from "../convoy.js?v=202612091847";
+} from "../convoy.js?v=202612092009";
 
 const MODOS = {
   libre: ["Libre", "Cualquiera puede tomar, enviar o repartir sin pedir permiso. Todos reciben un aviso de quién tomó qué."],

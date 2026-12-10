@@ -1,5 +1,5 @@
 // Loads the static SRD data files once and indexes them by id.
-import { PROVISIONES, PROVISION_SRD } from "./provisiones.js?v=202612091847";
+import { PROVISIONES, PROVISION_SRD } from "./provisiones.js?v=202612092009";
 let cache = null;
 
 const ARCHIVOS = ["clases", "origenes", "conjuros", "equipo", "reglas", "niveles", "magicos"];
@@ -7,7 +7,7 @@ const ARCHIVOS = ["clases", "origenes", "conjuros", "equipo", "reglas", "niveles
 export async function cargarSrd(base = "datos/srd/") {
   if (cache) return cache;
   const leer = async (nombre) => {
-    const r = await fetch(`${base}${nombre}.json?v=202612091847`);
+    const r = await fetch(`${base}${nombre}.json?v=202612092009`);
     if (!r.ok) throw new Error(`No se pudo cargar ${nombre}.json`);
     return r.json();
   };
@@ -21,7 +21,7 @@ let bestiario = null;
 export async function cargarMonstruos(base = "datos/srd/") {
   if (bestiario) return bestiario;
   const nombre = "monstruos"; // same URL form as above, so versionar.py stamps it too
-  const r = await fetch(`${base}${nombre}.json?v=202612091847`);
+  const r = await fetch(`${base}${nombre}.json?v=202612092009`);
   if (!r.ok) throw new Error("No se pudo cargar monstruos.json");
   const { monstruos } = await r.json();
   bestiario = { lista: monstruos, porId: Object.fromEntries(monstruos.map(m => [m.id, m])) };
