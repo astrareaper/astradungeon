@@ -1172,3 +1172,21 @@ details.conjuro > summary { display: flex; flex-wrap: wrap; align-items: center;
   font: 700 .72rem var(--fuente-encabezado); color: var(--sig, var(--tenue)); background: color-mix(in srgb, var(--sig, var(--tenue)) 15%, transparent); }
 .filtro-escuela { display: inline-flex; align-items: center; gap: .4rem; font-size: .82rem; color: var(--tenue); margin: .2rem 0; }
 .filtro-escuela select { width: auto; min-height: 36px; padding: .25rem .5rem; }
+
+/* ---------- Party view (A8): one row per character, HP readable at a glance ---------- */
+.rejilla-grupo { grid-template-columns: minmax(0, 1fr); gap: .55rem; }
+@media (min-width: 720px) { .rejilla-grupo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rejilla-grupo .tarjeta-pj { padding: .75rem .85rem; border-radius: 14px; background: var(--panel); }
+.rejilla-grupo .tarjeta-pj-enlace { display: flex; flex-direction: row; align-items: center; gap: .75rem; }
+.rejilla-grupo .token-pj { width: 42px; height: 42px; }
+.rejilla-grupo .token-pj svg { width: 24px; height: 24px; }
+.pj-info { flex: 1; min-width: 0; display: grid; gap: .2rem; }
+.pj-info .tarjeta-pj-cabeza { display: flex; align-items: baseline; gap: .4rem; flex-wrap: wrap; }
+.pj-info .nombre-pj { margin: 0; }
+.pg-num { margin-left: auto; font: 500 .85rem var(--fuente-encabezado); color: var(--tenue); }
+.pg-num strong { font: 800 1.15rem var(--fuente-encabezado); color: var(--texto); }
+.pg-num.herida strong { color: var(--aviso); }
+.pg-num.critica strong { color: var(--peligro); }
+.pg-num em { font-style: normal; color: var(--acento); font-size: .75rem; }
+.pj-info .barra-pg { margin: .1rem 0 .15rem; height: 7px; }
+.pj-info small { white-space: nowrap; }

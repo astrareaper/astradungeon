@@ -10,6 +10,7 @@ import { envios, solicitudes, tratos, pendientesPara, aceptarAutomaticos, resolv
 import { PALETA_PJ, coloresDeCampana } from "../colores.js?v=202612092338";
 import { loJuega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612092338";
 import { htmlNav, NOMBRE_SECCION } from "./navegacion.js?v=202612092338";
+import { svgClase } from "./iconosClase.js?v=202612092338";
 import { estado } from "../estado.js?v=202612092338";
 
 const ICONOS = {
@@ -194,20 +195,26 @@ export function htmlSelectorPj(mias, actual, href, miUid = null, colores = {}) {
 export function htmlTarjetasGrupo(srd, hojas, { miUid = null, enlace = () => null, acciones = () => "" } = {}) {
   if (!hojas.length) return `<p class="nota">Aún no hay personajes aprobados en esta campaña.</p>`;
   const colores = coloresDeCampana(hojas);
-  return `<div class="rejilla-personajes">${ordenGrupo(hojas).map(h => {
+  return `<div class="rejilla-personajes rejilla-grupo">${ordenGrupo(hojas).map(h => {
     const r = calcular(srd, h.sheet);
     const clase = srd.clases[h.sheet.identidad.clase];
     const pg = h.sheet.estado?.pg ?? r.pgMax;
     const pct = Math.max(0, Math.min(100, Math.round(100 * pg / r.pgMax)));
     const href = enlace(h);
+    const quien = lineaQuien(h, hojas);
+    const est = h.sheet.estado || {};
+    // A8: token in the player's colour with the class icon, HP as a big number and a bar everyone can read at a glance
     const cuerpo = `
-      <div class="tarjeta-pj-cabeza"><strong class="nombre-pj">${esc(h.name)}</strong>${etiquetasGrupo(h, hojas, miUid)}</div>
-      <small>${esc(clase?.nombre || "")} ${r.nivel}${r.subclase ? ` · ${esc(r.subclase.nombre)}` : ""}</small>
-      <small>${lineaQuien(h, hojas)}</small>
-      <progress class="barra-pg ${pct <= 25 ? "critica" : pct <= 50 ? "herida" : ""}" max="${r.pgMax}" value="${Math.max(0, pg)}" aria-label="Puntos de golpe ${pg} de ${r.pgMax}"></progress>
-      <div class="datos-pj"><span>PG <strong>${pg}/${r.pgMax}</strong></span><span>CA <strong>${r.ca}</strong></span><span>Perc. <strong>${r.percepcionPasiva}</strong></span></div>
-      ${h.sheet.estado?.concentracion ? `<small class="concentrando">Concentrando: ${esc(h.sheet.estado.concentracion.nombre)}${h.sheet.estado.concentracion.salvacion ? ` · salvación CD ${h.sheet.estado.concentracion.salvacion} pendiente` : ""}</small>` : ""}`;
-    return `<div class="tarjeta-pj con-color color-pj-${colores[h.id]} ${h.asignacion === "acompanante" ? "acompanante" : ""}">${href ? `<a href="${esc(href)}" class="tarjeta-pj-enlace">${cuerpo}</a>` : cuerpo}${acciones(h, r)}</div>`;
+      <span class="token token-pj" aria-hidden="true">${svgClase(h.sheet.identidad.clase)}</span>
+      <div class="pj-info">
+        <div class="tarjeta-pj-cabeza"><strong class="nombre-pj">${esc(h.name)}</strong>${etiquetasGrupo(h, hojas, miUid)}
+          <span class="pg-num ${pct <= 25 ? "critica" : pct <= 50 ? "herida" : ""}"><strong>${pg}</strong>/${r.pgMax}${est.pgTemp ? ` <em>+${est.pgTemp}</em>` : ""}</span></div>
+        <progress class="barra-pg ${pct <= 25 ? "critica" : pct <= 50 ? "herida" : ""}" max="${r.pgMax}" value="${Math.max(0, pg)}" aria-label="Puntos de golpe ${pg} de ${r.pgMax}"></progress>
+        <small>${esc(clase?.nombre || "")} ${r.nivel}${r.subclase ? ` · ${esc(r.subclase.nombre)}` : ""} · CA ${r.ca} · Perc. ${r.percepcionPasiva}</small>
+        ${quien ? `<small>${quien}</small>` : ""}
+        ${est.concentracion ? `<small class="concentrando">Concentrando: ${esc(est.concentracion.nombre)}${est.concentracion.salvacion ? ` · salvación CD ${est.concentracion.salvacion} pendiente` : ""}</small>` : ""}
+      </div>`;
+    return `<div class="tarjeta-pj con-color color-pj-${colores[h.id]} ${h.asignacion === "acompanante" ? "acompanante" : ""}">${href ? `<a href="${esc(href)}" class="tarjeta-pj-enlace">${cuerpo}</a>` : `<div class="tarjeta-pj-enlace">${cuerpo}</div>`}${acciones(h, r)}</div>`;
   }).join("")}</div>`;
 }
 

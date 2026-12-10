@@ -56,7 +56,8 @@ Product decisions, user flows, data model and visual identity live in the claude
   (requests + invite + members, rules incl. convoy mode and rests, storages `montarAjustesAlmacenes`, key objects, data; old
   `/jugadores` and `/campana` routes land there), player `#/jugador/c/{cid}/h/{sid}/ajustes` (colour, "¿Vas a faltar?",
   give back a loan, leave the campaign). Party cards, notices list with quick "Aprobar", `vigilarConvoy` badges (Convoy and
-  Comercio apart) + automatic receipt of approved requests. Player home
+  Comercio apart) + automatic receipt of approved requests. Party cards (A8, `htmlTarjetasGrupo`, `.rejilla-grupo`): one row per
+  character — token with the class icon in the player's colour, name + tags, HP as a big number and a bar, then class · CA · Perc. Player home
   "Mis personajes" is a card grid with one card per copy (Personal original, Campaña, Esperando al DM, Rechazado) and filters.
 - `js/avisos.js` campaign notices (the bell): `enviarAviso`, `misAvisos`, `sinLeer`, `marcarLeidos`. Sent on DM level-up
   (to the owner), character approved/rejected, player level-up picks (to "dm"), and DM messages to the party.
