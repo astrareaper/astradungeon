@@ -1,10 +1,10 @@
 // Crónica tab (A5): the campaign's front page — "La última vez…" (the DM's summary of the last session) and "La mesa"
 // (schedule, place, minimum of players, notes). Sesiones, Memorial and Historia arrive in phases B/C and later; until
 // then they show as one "pronto" chip. Players read; the DM edits in place and publishing a summary notifies the party.
-import { esc, toast, conCarga, fecha } from "../ui.js?v=202612092338";
-import { guardarMesa, guardarUltimaVez } from "../datos.js?v=202612092338";
-import { enviarAviso } from "../avisos.js?v=202612092338";
-import { estado } from "../estado.js?v=202612092338";
+import { esc, toast, conCarga, fecha } from "../ui.js?v=202612092346";
+import { guardarMesa, guardarUltimaVez } from "../datos.js?v=202612092346";
+import { enviarAviso } from "../avisos.js?v=202612092346";
+import { estado } from "../estado.js?v=202612092346";
 
 const parrafos = (t) => esc(t || "").split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
 

@@ -1,8 +1,8 @@
 // Level-up assistant screen: shown over the playable sheet when a level still has choices to make.
-import { pasosNivel, pasoCompleto, rasgosNuevos, sugerir, aplicarNivel, nivelesPendientes, NOMBRE_CAR } from "../subida.js?v=202612092338";
-import { caracteristicasFinales, calcular, CARS } from "../reglas.js?v=202612092338";
-import { esc } from "../ui.js?v=202612092338";
-import { tarjetaConjuro } from "./conjuros.js?v=202612092338";
+import { pasosNivel, pasoCompleto, rasgosNuevos, sugerir, aplicarNivel, nivelesPendientes, NOMBRE_CAR } from "../subida.js?v=202612092346";
+import { caracteristicasFinales, calcular, CARS } from "../reglas.js?v=202612092346";
+import { esc } from "../ui.js?v=202612092346";
+import { tarjetaConjuro } from "./conjuros.js?v=202612092346";
 
 // Banner at the top of the sheet when some level has pending choices.
 export function htmlAvisoSubida(srd, hoja) {
