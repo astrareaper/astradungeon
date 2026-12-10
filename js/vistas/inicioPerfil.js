@@ -55,8 +55,8 @@ export async function vistaInicioPerfil(vista, perfil) {
       const pendientes = [];
       campanas.forEach((c, i) => {
         const n = solicitudes[i].length, a = sinLeer(avisos[i]).length;
-        if (n) pendientes.push({ texto: `${plural(n, "solicitud", "solicitudes")} · ${c.name}`, href: `#/dm/c/${c.id}/ajustes/jugadores`, tono: "para-ti" });
-        if (a) pendientes.push({ texto: `${plural(a, "aviso nuevo", "avisos nuevos")} · ${c.name}`, href: `#/dm/c/${c.id}/avisos`, tono: "de-campana" });
+        if (n) pendientes.push({ texto: `${plural(n, "solicitud", "solicitudes")} · ${c.name}`, href: `#/dm/c/${c.id}/ajustes/jugadores`, tono: "tono-ti" });
+        if (a) pendientes.push({ texto: `${plural(a, "aviso nuevo", "avisos nuevos")} · ${c.name}`, href: `#/dm/notificaciones/${c.id}`, tono: "tono-campana" });
       });
       const totalSol = solicitudes.reduce((s, l) => s + l.length, 0);
       for (const c of campanas) escuchar(collection(db, "campaigns", c.id, "avisos"), () => refrescarVista(vista), (l) => l.map(x => [x.id, (x.leidoPor || []).length]));
@@ -78,11 +78,11 @@ export async function vistaInicioPerfil(vista, perfil) {
       Promise.all(campanas.map(c => misEntregas(c.id).catch(() => [])))]);
     const pendientes = [];
     const subidas = copias.flat().filter(c => c.status === "activo" && c.sheet && nivelesPendientes(srd, c.sheet).length);
-    for (const c of subidas) pendientes.push({ texto: `Mejoras de nivel · ${c.sheet.historia?.nombre || "tu personaje"} en ${c.campaignName}`, href: `#/jugador/c/${c.campaignId}/h/${c.sheetId}`, tono: "para-ti" });
+    for (const c of subidas) pendientes.push({ texto: `Mejoras de nivel · ${c.sheet.historia?.nombre || "tu personaje"} en ${c.campaignName}`, href: `#/jugador/c/${c.campaignId}/h/${c.sheetId}`, tono: "tono-ti" });
     campanas.forEach((c, i) => {
-      if (ofertas[i].length) pendientes.push({ texto: `El DM de ${c.name} te ofrece un personaje`, href: r.personajes, tono: "para-ti" });
+      if (ofertas[i].length) pendientes.push({ texto: `El DM de ${c.name} te ofrece un personaje`, href: r.personajes, tono: "tono-ti" });
       const a = sinLeer(avisos[i]).length;
-      if (a) pendientes.push({ texto: `${plural(a, "aviso nuevo", "avisos nuevos")} · ${c.name}`, href: `#/jugador/c/${c.id}/ir/avisos`, tono: "de-campana" });
+      if (a) pendientes.push({ texto: `${plural(a, "aviso nuevo", "avisos nuevos")} · ${c.name}`, href: `#/jugador/notificaciones/${c.id}`, tono: "tono-campana" });
     });
     const esperando = solicitudes.filter(s => s.status === "pendiente");
     for (const s of esperando) pendientes.push({ texto: `Esperando al DM · ${s.campaignName}`, href: r.campanas });

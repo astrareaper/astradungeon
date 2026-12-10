@@ -1045,8 +1045,8 @@ body.con-catalogo .avisos { bottom: 5.5rem; }
   border-radius: 12px; background: var(--panel); border: 1px solid var(--borde); color: var(--texto); text-decoration: none; font-size: .9rem; }
 .fila-pendiente::before { content: ""; width: 8px; height: 8px; border-radius: 99px; background: var(--tenue); flex-shrink: 0; }
 .fila-pendiente > span:first-child { flex: 1; }
-.fila-pendiente.para-ti::before { background: var(--aviso); }
-.fila-pendiente.de-campana::before { background: var(--campana); }
+.fila-pendiente.tono-ti::before { background: var(--aviso); }
+.fila-pendiente.tono-campana::before { background: var(--campana); }
 .fila-pendiente:hover { border-color: var(--borde-fuerte); }
 
 /* Biblioteca */
@@ -1065,3 +1065,37 @@ body.con-catalogo .avisos { bottom: 5.5rem; }
 .lista-biblioteca .conjuro > summary small { color: var(--sig, var(--tenue)); }
 @media (max-width: 400px) { .mosaico-biblioteca .numero-grande { font-size: 1.3rem; } }
 .puertas-dos .puerta-titulo { font-size: 1.45rem; }
+
+/* ---------- Notifications (A4): one bell in the top bar ---------- */
+.boton-campana { position: relative; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; border: 1px solid var(--borde); background: var(--panel); color: var(--texto); }
+.boton-campana svg { width: 22px; height: 22px; }
+.boton-campana path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.boton-campana.con-para-ti { color: var(--aviso); border-color: var(--aviso-borde); background: var(--aviso-fondo); }
+.boton-campana:hover { border-color: var(--acento-oscuro); }
+.cuenta-campana { position: absolute; top: -4px; right: -4px; min-width: 19px; height: 19px; padding: 0 4px; border-radius: 99px;
+  background: var(--aviso); color: var(--sobre-acento); font: 700 .7rem/19px var(--fuente-encabezado); text-align: center; }
+.punto-campana { position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border-radius: 99px; background: var(--campana); border: 2px solid var(--fondo); }
+.notificaciones { display: grid; gap: .7rem; max-width: 640px; margin: 0 auto; }
+.notif-seccion { margin: .6rem 0 0; font: 600 .75rem var(--fuente-encabezado); letter-spacing: .08em; text-transform: uppercase; }
+.notif-seccion.tono-ti { color: var(--aviso); }
+.notif-seccion.tono-campana { color: var(--campana); }
+.notif-lista { display: grid; gap: .55rem; }
+.notif.tono-ti { display: grid; gap: .35rem; padding: .75rem .9rem; border-radius: 14px; background: var(--panel); border: 1px solid var(--borde); }
+.notif.tono-ti.nueva { background: var(--aviso-fondo); border-color: var(--aviso-borde); }
+.notif header { display: flex; justify-content: space-between; gap: .5rem; font-size: .72rem; }
+.notif.tono-ti .notif-origen { color: var(--aviso); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.notif header small, .notif small { color: var(--tenue); }
+.notif-titulo { margin: 0; font-weight: 600; }
+.notif-texto { margin: 0; color: var(--suave); font-size: .88rem; }
+.notif .acciones { margin: 0; }
+.notif-filas { gap: 0; border: 1px solid var(--borde); border-radius: 14px; background: var(--panel); overflow: hidden; }
+.notif.tono-campana { display: flex; align-items: baseline; gap: .6rem; padding: .7rem .9rem; min-height: 46px; color: var(--texto); text-decoration: none;
+  border-bottom: 1px solid var(--borde); font-size: .9rem; }
+.notif.tono-campana:last-child { border-bottom: 0; }
+.notif.tono-campana .notif-origen { color: var(--campana); font-weight: 600; font-size: .74rem; flex-shrink: 0; }
+.notif.tono-campana .notif-titulo { flex: 1; font-weight: 500; }
+.notif.tono-campana.nueva .notif-titulo { font-weight: 700; }
+.notif.tono-campana:hover { background: var(--panel-2); }
+.escribir-grupo > summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.notificaciones > section { display: grid; gap: .55rem; }

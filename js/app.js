@@ -12,6 +12,8 @@ import { vistaHojaDM, vistaPersonajeDM } from "./vistas/dm.js?v=202612092028";
 import { soltarEscuchas } from "./vivo.js?v=202612092028";
 import { vistaBiblioteca } from "./vistas/biblioteca.js?v=202612092028";
 import { vistaInicioPerfil } from "./vistas/inicioPerfil.js?v=202612092028";
+import { vistaNotificaciones } from "./vistas/notificaciones.js?v=202612092028";
+import { iniciarCampana, pararCampana } from "./notificaciones.js?v=202612092028";
 import { irACampanaJugador } from "./vistas/campana.js?v=202612092028";
 
 const MARCA = (ruta) => `<a href="${ruta}" class="marca" aria-label="Astra Dungeon, inicio"><img src="img/astra-estrella.png" alt=""><span>Dungeon</span></a>`;
@@ -39,8 +41,9 @@ function dibujarBarra() {
   barra.innerHTML = `
     ${MARCA(inicio)}
     <div class="barra-derecha">
-      <a href="${inicio}" class="btn btn-chico btn-inicio" aria-label="Inicio: ${actual === "dm" ? "Mis campañas" : "Mis personajes"}">
-        <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 19 L20 7 L34 19 M10 16 V33 H17 V24 H23 V33 H30 V16"/></svg><span>Inicio</span></a>
+      <a href="${inicio}/notificaciones" class="boton-campana" data-campana-global aria-label="Notificaciones">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6 C14 6 11 10 11 16 V23 L8 28 H32 L29 23 V16 C29 10 26 6 20 6 Z M16 31 C16 34 18 35 20 35 C22 35 24 34 24 31"/></svg>
+        <span class="cuenta-campana" hidden></span><span class="punto-campana" hidden></span></a>
       <details class="menu-perfil">
         <summary><span class="modo modo-${actual}">${PERFILES[actual].nombre}</span><span class="usuario-nombre">${esc(nombreEnPerfil())}</span></summary>
         <div class="menu-perfil-lista">
@@ -54,13 +57,15 @@ function dibujarBarra() {
   barra.querySelector("#cambiar").onclick = async () => {
     try {
       await cambiarPerfil(otro);
+      iniciarCampana(otro, true);
       location.hash = PERFILES[otro].ruta;
       render();
     } catch (e) {
       toast(mensajeError(e), "error");
     }
   };
-  barra.querySelector("#salir").onclick = () => signOut(auth);
+  barra.querySelector("#salir").onclick = () => { pararCampana(); signOut(auth); };
+  iniciarCampana(actual);
 }
 
 // Makes sure the active profile matches the section being visited.
@@ -102,6 +107,8 @@ async function render() {
       if (partes[1] === "crear") return await vistaCreador(vista, { perfil: "dm" });
       if (partes[1] === "bestiario") return await vistaBiblioteca(vista, "dm", "bestiario");
       if (partes[1] === "biblioteca") return await vistaBiblioteca(vista, "dm", partes[2] || "");
+      if (partes[1] === "notificaciones") return await vistaNotificaciones(vista, "dm", partes[2] || "");
+      if (partes[1] === "c" && partes[2] && partes[3] === "avisos") return location.replace(`#/dm/notificaciones/${partes[2]}`);
       if (partes[1] === "campanas" || partes[1] === "personajes") return await vistaInicioDM(vista, partes[1]);
       if (partes[1] === "p" && partes[2]) return await vistaPersonajeDM(vista, partes[2]);
       if (partes[1] === "c" && partes[2]) return await vistaCampanaDM(vista, partes[2], partes[3] || "grupo", partes[4]);
@@ -114,6 +121,8 @@ async function render() {
       if (partes[1] === "c" && partes[2] && partes[3] === "h" && partes[4]) return await vistaHojaCampanaJugador(vista, partes[2], partes[4], partes[5] || "hoja");
       if (partes[1] === "c" && partes[2] && (!partes[3] || partes[3] === "ir")) return await irACampanaJugador(vista, partes[2], partes[4] || "hoja");
       if (partes[1] === "biblioteca") return await vistaBiblioteca(vista, "player", partes[2] || "");
+      if (partes[1] === "notificaciones") return await vistaNotificaciones(vista, "player", partes[2] || "");
+      if (partes[1] === "c" && partes[2] && partes[3] === "h" && partes[5] === "avisos") return location.replace(`#/jugador/notificaciones/${partes[2]}`);
       if (partes[1] === "campanas" || partes[1] === "personajes") return await vistaInicioJugador(vista, partes[1]);
       return await vistaInicioPerfil(vista, "player");
     }

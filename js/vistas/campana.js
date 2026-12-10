@@ -1,6 +1,6 @@
 // Campaign space: the bar fixed to the bottom of the screen and the shared pieces of its sections
-// (notices list, party cards). The bar is for playing: Players: Hoja · Grupo · Convoy · Comercio · Combate · Avisos.
-// DM: Grupo · Convoy · Comercio · Combate · Avisos. Settings live behind the ⚙ in the campaign header (`htmlCabeceraCampana`).
+// (notices list, party cards). The bar is for playing: Players: Hoja · Grupo · Convoy · Comercio · Combate.
+// DM: Grupo · Convoy · Comercio · Combate (notices live in the bell of the top bar since A4). Settings live behind the ⚙ in the campaign header (`htmlCabeceraCampana`).
 import { esc, fecha, toast, conCarga } from "../ui.js?v=202612092028";
 import { calcular } from "../reglas.js?v=202612092028";
 import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js?v=202612092028";
@@ -44,8 +44,7 @@ export function pestanasJugador(cid, sid, noLeidos = 0) {
     { id: "grupo", texto: "Grupo", icono: "grupo", href: `${base}/grupo` },
     { id: "convoy", texto: "Convoy", icono: "convoy", href: `${base}/convoy` },
     { id: "comercio", texto: "Comercio", icono: "comercio", href: `${base}/comercio` },
-    { id: "combate", texto: "Combate", icono: "combate", href: `${base}/combate` },
-    { id: "avisos", texto: "Avisos", icono: "avisos", href: `${base}/avisos`, cuenta: noLeidos }
+    { id: "combate", texto: "Combate", icono: "combate", href: `${base}/combate` }
   ];
 }
 
@@ -55,8 +54,7 @@ export function pestanasDM(cid, noLeidos = 0) {
     { id: "grupo", texto: "Grupo", icono: "grupo", href: base },
     { id: "convoy", texto: "Convoy", icono: "convoy", href: `${base}/convoy` },
     { id: "comercio", texto: "Comercio", icono: "comercio", href: `${base}/comercio` },
-    { id: "combate", texto: "Combate", icono: "combate", href: `${base}/combate` },
-    { id: "avisos", texto: "Avisos", icono: "avisos", href: `${base}/avisos`, cuenta: noLeidos }
+    { id: "combate", texto: "Combate", icono: "combate", href: `${base}/combate` }
   ];
 }
 
@@ -89,14 +87,8 @@ export async function irACampanaJugador(vista, cid, seccion = "hoja") {
   location.replace(`#/jugador/c/${cid}/h/${h.id}${sec}`);
 }
 
-// Keeps the bell's counter up to date while the campaign is open.
-export function vigilarAvisos(vista, cid, soyDm) {
-  escuchar(collection(db, "campaigns", cid, "avisos"), async () => {
-    const n = sinLeer(await misAvisos(cid, soyDm)).length;
-    const el = vista.querySelector('[data-pestana-campana="avisos"] .cuenta-barra');
-    if (el) { el.textContent = n || ""; el.hidden = !n; }
-  }, (l) => l.map(a => [a.id, (a.leidoPor || []).length]));
-}
+// The campaign bell moved to the top bar (A4, js/notificaciones.js); kept so older callers still work.
+export function vigilarAvisos() {}
 
 // Keeps the Convoy tab's counter (things to accept, requests to approve) and the Comercio tab's (trades to answer) up to date, and players
 // receive automatically what an approved request of theirs sent them.

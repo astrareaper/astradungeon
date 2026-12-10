@@ -21,7 +21,15 @@ Product decisions, user flows, data model and visual identity live in the claude
 
 ## Files
 - `index.html` shell (`#barra`, `#vista`, `#avisos`, footer with "hecho por astra" + SRD attribution). The top bar
-  (`dibujarBarra` in `app.js`) has the logo, an "Inicio" (house) button and a profile menu (switch profile, sign out).
+  (`dibujarBarra` in `app.js`) has the logo (= home), the notification bell and a profile menu (switch profile, sign out).
+- Notifications (A4): one bell in the top bar for everything. `js/notificaciones.js` keeps listeners on the avisos of every
+  campaign of the active profile (outside `soltarEscuchas`; `iniciarCampana(perfil, forzar)` / `pararCampana`) and paints
+  the badge: yellow count = "Para ti" (+ unseen `datos/novedades.json` news), blue dot = unread campaign log.
+  `js/clasificarAvisos.js` (pure): `nivelAviso` ("para_ti" when sent to a uid or "dm", "campana" when sent to "todos";
+  stored as `nivel` by `enviarAviso`), `recientes` (90 days), `cuentas`, `novedadesSinVer`. Screen
+  `#/{dm|jugador}/notificaciones[/{cid}]` (`js/vistas/notificaciones.js`): Para ti cards (with Aprobar / Abrir) and
+  the campaign rows, filter pills, marks read on open (actionable ones stay), DM "Escribir al grupo" when filtered to a
+  campaign. There is no Avisos tab any more: old `/avisos` routes redirect to the filtered screen.
 - `css/estilos.css` all styles, Astra palette as CSS variables (no inline styles).
 - `js/app.js` router (`#/jugador`, `#/jugador/crear`, `#/jugador/p/{id}`, `#/jugador/c/{cid}/h/{sid}[/grupo|/convoy|/comercio|/combate|/avisos]`,
   `#/dm`, `#/dm/bestiario`, `#/dm/c/{id}[/jugadores|/convoy|/comercio|/combate[/{eid}]|/avisos|/campana]`, `#/dm/c/{cid}/h/{sid}`, `#/unirse/{code}`); calls `soltarEscuchas()`
@@ -38,7 +46,7 @@ Product decisions, user flows, data model and visual identity live in the claude
   builder's steps and the encounter panel). `#/jugador/c/{cid}[/ir/{seccion}]` opens the character last played there
   (`irACampanaJugador` in campana.js) — what the player's ⇄ links to.
 - Campaign space: every campaign screen has a bottom bar for playing (`js/vistas/campana.js`: `htmlBarra`, `pestanasJugador`
-  Hoja · Grupo · Convoy · Comercio · Combate · Avisos, `pestanasDM` Grupo · Convoy · Comercio · Combate · Avisos) and settings behind
+  Hoja · Grupo · Convoy · Comercio · Combate, `pestanasDM` Grupo · Convoy · Comercio · Combate; Crónica arrives in A5) and settings behind
   the ⚙ of the campaign header (`htmlCabeceraCampana`: nav row ‹ · breadcrumb · ⚙, then the title with ⇄): DM `#/dm/c/{cid}/ajustes[/jugadores|/reglas|/almacenes|/objetos|/datos]`
   (requests + invite + members, rules incl. convoy mode and rests, storages `montarAjustesAlmacenes`, key objects, data; old
   `/jugadores` and `/campana` routes land there), player `#/jugador/c/{cid}/h/{sid}/ajustes` (colour, "¿Vas a faltar?",
@@ -254,7 +262,8 @@ Product decisions, user flows, data model and visual identity live in the claude
 - `node pruebas/lanzar.test.mjs` (casting), `node pruebas/equipo.test.mjs` (slots, hands, magic effects, carrying, charges)
   and `node pruebas/importar.test.mjs` (JSON import/export round trip, custom species/background).
 - `node pruebas/objetos.test.mjs` (object cards, "para ti", catalog filters, custom objects with rules),
-  `node pruebas/combate.test.mjs` (initiative scale, table/timeline reorder rules, initials) and `node pruebas/colores.test.mjs`.
+  `node pruebas/combate.test.mjs` (initiative scale, table/timeline reorder rules, initials), `node pruebas/colores.test.mjs`
+  and `node pruebas/avisos.test.mjs` (notification levels, 90-day window, counts, news).
 - `node --check` misses some template-literal errors: the simulation (or loading the page) is the real syntax check.
 - `node pruebas/motor.test.mjs`: 432 class/species/background combinations through the engine, plus every class
   levelled 1→20 with the assistant's suggested picks.
