@@ -907,3 +907,29 @@ body.con-catalogo .avisos { bottom: 5.5rem; }
 .opcion-tarjeta small { color: var(--tenue); }
 .opcion-tarjeta:has(input:checked) { border-color: var(--acento-oscuro); background: var(--acento-fondo); }
 .segmentos { grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); }
+
+/* ---------- Accent colours ---------- */
+.color-pj-8 { --pj: #c4e05a; } .color-pj-9 { --pj: #cfd8dc; }
+.tarjeta-pj.con-color { border-left: 4px solid var(--pj); }
+.tarjeta-pj.con-color .nombre-pj { color: var(--pj); }
+.chip-pj.con-color .inicial-pj { background: color-mix(in srgb, var(--pj) 25%, var(--panel)); color: var(--pj); border-color: var(--pj); }
+.chip-pj.con-color.activo { border-color: var(--pj); }
+#hoja.con-color .hoja-cabecera { border-left: 5px solid var(--pj); }
+#hoja.con-color .hoja-cabecera h1, #hoja.con-color .hoja-cabecera .nombre { color: var(--pj); }
+/* monster ranks (reserved, never offered to players) */
+.token-monstruo.rango-normal { border-color: #b04a4a; background: #2a1717; color: #ffb4b4; }
+.token-monstruo.rango-elite { border-color: #e07a2e; background: #2c1a0c; color: #ffc48f; }
+.token-monstruo.rango-jefe { border-color: #9b5de5; background: #1f1430; color: #d6b8ff; }
+.token-monstruo.rango-legendario { border-color: #e8b730; background: #2a220b; color: #ffe08a; box-shadow: 0 0 0 1px #e8b73055, 0 0 10px #e8b73044; }
+.rango-select { margin-top: .25rem; padding: .15rem .4rem; font-size: .78rem; min-height: 30px; width: auto; }
+/* colour picker */
+.selector-color { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); gap: .4rem; }
+.muestra-color { display: flex !important; flex-direction: column; align-items: center; gap: .25rem; padding: .45rem .3rem; border: 1px solid var(--borde); border-radius: 10px; cursor: pointer; text-align: center; }
+.muestra-color input { position: absolute; opacity: 0; pointer-events: none; }
+.muestra-color .punto { width: 28px; height: 28px; border-radius: 50%; background: var(--pj); border: 2px solid transparent; }
+.muestra-color small { font-size: .72rem; color: var(--tenue); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.muestra-color.elegido { border-color: var(--pj); background: color-mix(in srgb, var(--pj) 12%, var(--panel)); }
+.muestra-color.elegido .punto { border-color: var(--texto); }
+.muestra-color.ocupado:not(.elegido) { opacity: .45; }
+.muestra-color:has(input:focus-visible) { outline: 2px solid var(--acento); }
+.muestra-color:has(input:disabled) { cursor: not-allowed; }

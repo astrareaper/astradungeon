@@ -1,26 +1,27 @@
 // DM profile: campaign list, create campaign, campaign detail (invite code, requests, players).
-import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091826";
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091826";
-import { htmlCombateDM, activarCombateDM } from "./combate.js?v=202612091826";
-import { estado } from "../estado.js?v=202612091826";
+import { coloresDeCampana, colorLibre, ocupados } from "../colores.js?v=202612091831";
+import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091831";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091831";
+import { htmlCombateDM, activarCombateDM } from "./combate.js?v=202612091831";
+import { estado } from "../estado.js?v=202612091831";
 import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, editarReglas, nuevoCodigo, desactivarCodigo,
   enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana
-} from "../datos.js?v=202612091826";
-import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl,
-  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612091826";
-import { cargarSrd } from "../srd.js?v=202612091826";
-import { calcular, conSigno, CARS, especieDe } from "../reglas.js?v=202612091826";
-import { montarHojaJugable, descansar } from "./hoja.js?v=202612091826";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612091826";
-import { db, doc, collection } from "../firebase.js?v=202612091826";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612091826";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091826";
-import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana } from "./campana.js?v=202612091826";
-import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612091826";
-import { configurarAlmacen, leerConvoy, cambiarModo } from "../convoy.js?v=202612091826";
-import { generarPregenerado } from "../pregenerado.js?v=202612091826";
-import { sugerir, aplicarNivel } from "../subida.js?v=202612091826";
+} from "../datos.js?v=202612091831";
+import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, ponerColor, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl,
+  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612091831";
+import { cargarSrd } from "../srd.js?v=202612091831";
+import { calcular, conSigno, CARS, especieDe } from "../reglas.js?v=202612091831";
+import { montarHojaJugable, descansar } from "./hoja.js?v=202612091831";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612091831";
+import { db, doc, collection } from "../firebase.js?v=202612091831";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612091831";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091831";
+import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612091831";
+import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612091831";
+import { configurarAlmacen, leerConvoy, cambiarModo } from "../convoy.js?v=202612091831";
+import { generarPregenerado } from "../pregenerado.js?v=202612091831";
+import { sugerir, aplicarNivel } from "../subida.js?v=202612091831";
 
 // Campaign rules form fields (creation and the Campaña tab): carrying weight, coin weight, convoy capacities.
 const CARGA = [["libre", "Sin límite (casual): no se cuenta el peso"], ["srd", "Reglas del SRD: capacidad FUE × 15; si te pasas, velocidad 5 pies"],
@@ -636,7 +637,7 @@ export async function vistaHojaDM(vista, cid, sid) {
   const pendiente = h.status === "pendiente";
   const activas = hojas.filter(x => x.status === "activo");
   // The same switch players have: the other characters this player plays here (companions, loans).
-  const selector = htmlSelectorPj(activas.filter(x => controlDe(x) === controlDe(h) && controlDe(h) !== estado.user.uid), sid, (x) => `#/dm/c/${cid}/h/${x.id}`);
+  const selector = htmlSelectorPj(activas.filter(x => controlDe(x) === controlDe(h) && controlDe(h) !== estado.user.uid), sid, (x) => `#/dm/c/${cid}/h/${x.id}`, null, coloresDeCampana(activas));
   const r = calcular(srd, h.sheet);
   const aj = h.sheet.ajustes || {};
   const TIPOS = { edit: "Edición", force: "Cambio forzado", revert: "Reversión", restore: "Restaurado desde punto de control", levelup: "Subida de nivel" };
@@ -668,10 +669,13 @@ export async function vistaHojaDM(vista, cid, sid) {
     </section>` : ""}
     ${selector}
     ${htmlSegmentos([["hoja", "Hoja"], ["gestion", `Gestión del DM <span id="alertas-gestion">${alertasGestion()}</span>`]])}
-    <div data-segmento="hoja"><div id="hoja"></div></div>
+    <div data-segmento="hoja"><div id="hoja" class="con-color color-pj-${coloresDeCampana(activas)[sid] ?? 0}"></div></div>
     <div data-segmento="gestion">
       <p class="nota">Lo que cambia toda la hoja. Los objetos se añaden en Equipo → Inventario y los rasgos propios en Rasgos.</p>
       ${pendiente ? "" : htmlQuien(h, c, activas, entregas.find(e => e.id === sid && e.estado === "ofrecida"))}
+      ${pendiente ? "" : `<section class="tarjeta"><h2>Color de acento</h2>
+        <p class="nota">Lo elige su jugador; tú puedes cambiarlo siempre, incluso repetir uno ocupado.</p>
+        <form id="form-color">${htmlSelectorColor(coloresDeCampana(activas)[sid], ocupados(activas, sid), { forzar: true })}</form></section>`}
 
       <section class="tarjeta" id="historial">${htmlHistorial()}</section>
 
@@ -698,6 +702,9 @@ export async function vistaHojaDM(vista, cid, sid) {
   vigilarConvoy(vista, cid, true);
   const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, async (hoja, _antes, motivo) => { await guardarDM(hoja, "edit", motivo); return guardada; }, toast, { modo: "dm", reglas: c.reglas || { carga: "libre" } });
   activarQuien(vista, cid, h, c, activas);
+  vista.querySelector("#form-color")?.addEventListener("change", (ev) => {
+    ponerColor(cid, sid, Number(ev.target.value)).then(() => { toast("Color guardado"); estado.render(); }).catch(e => toast(mensajeError(e), "error"));
+  });
   // Hoja | Gestión del DM: the DM's whole-sheet tools live apart, so they don't follow every tab of the sheet
   activarSegmentos(vista, `dm:${sid}`, location.hash.endsWith("#quien") ? "gestion" : null);
   if (location.hash.endsWith("#quien")) vista.querySelector("#quien")?.scrollIntoView();
@@ -707,7 +714,7 @@ export async function vistaHojaDM(vista, cid, sid) {
     // a character sent together with the join request: approving it lets the player in too
     const entrada = (await solicitudesPendientes(cid)).find(x => x.type === "unirse" && x.fromUid === h.ownerUid);
     if (entrada) await responderSolicitud(cid, entrada, true);
-    await responderPersonaje(cid, { id: solicitudId, sheetId: sid }, true, vista.querySelector("#nota").value);
+    await responderPersonaje(cid, { id: solicitudId, sheetId: sid }, true, vista.querySelector("#nota").value, colorLibre(activas));
     await enviarAviso(cid, { tipo: "personaje", titulo: `${h.name} fue aprobado en ${c.name}`, texto: vista.querySelector("#nota").value,
       para: [h.ownerUid], enlace: `#/jugador/c/${cid}/h/${sid}` }).catch(e => console.warn(e));
     toast(`${h.name} se unió a ${c.name}`);

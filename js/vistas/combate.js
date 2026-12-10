@@ -2,16 +2,17 @@
 // (monster HP, conditions) and everyone sees it at once. DM: list of encounters, prepare (party, bestiary monsters, quick
 // creatures), initiative, run (optional turn tracker, HP, conditions) and finish (XP, reward). Players: the public order.
 // Updates redraw only the encounter panel, never the whole page.
-import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612091826";
-import { db, doc, collection, query, where } from "../firebase.js?v=202612091826";
-import { escuchar } from "../vivo.js?v=202612091826";
-import { cargarMonstruos } from "../srd.js?v=202612091826";
-import { calcular } from "../reglas.js?v=202612091826";
+import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612091831";
+import { db, doc, collection, query, where } from "../firebase.js?v=202612091831";
+import { escuchar } from "../vivo.js?v=202612091831";
+import { cargarMonstruos } from "../srd.js?v=202612091831";
+import { calcular } from "../reglas.js?v=202612091831";
 import { CONDICIONES, VIDA, estadoVida, ordenar, moverTurno, tirarD20, nuevoId, pxTotal, escalaIniciativa, moverEnTabla, moverEnLinea,
-  iniciales, siguienteColor, encuentros, leerEncuentro, guardarEncuentro, crearEncuentro, borrarEncuentro } from "../combate.js?v=202612091826";
-import { htmlFichaMonstruo, VD_NUM } from "./bestiario.js?v=202612091826";
-import { abrirCatalogo } from "./catalogo.js?v=202612091826";
-import { svgClase } from "./iconosClase.js?v=202612091826";
+  iniciales, siguienteColor, encuentros, leerEncuentro, guardarEncuentro, crearEncuentro, borrarEncuentro } from "../combate.js?v=202612091831";
+import { htmlFichaMonstruo, VD_NUM } from "./bestiario.js?v=202612091831";
+import { abrirCatalogo } from "./catalogo.js?v=202612091831";
+import { coloresDeCampana, rangoDe, RANGOS } from "../colores.js?v=202612091831";
+import { svgClase } from "./iconosClase.js?v=202612091831";
 
 const ESTADOS = { preparando: "Preparando", en_curso: "En curso", terminado: "Terminado" };
 const signo = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
@@ -19,7 +20,7 @@ const chipVida = (v) => v ? `<span class="vida vida-${v}">${VIDA[v]}</span>` : "
 // Token: players get their class icon in their accent colour (the same colour as their name in the table); monsters
 // their initials (Lobo 1 → L1).
 const token = (p) => p.tipo === "monstruo"
-  ? `<span class="token token-monstruo" title="${esc(p.nombre)}">${esc(p.iniciales || iniciales(p.nombre))}</span>`
+  ? `<span class="token token-monstruo rango-${esc(p.rango || "normal")}" title="${esc(p.nombre)}">${esc(p.iniciales || iniciales(p.nombre))}</span>`
   : `<span class="token token-pj color-pj-${p.color ?? 0}" title="${esc(p.nombre)}">${svgClase(p.clase)}</span>`;
 const nombreColor = (p) => p.tipo === "monstruo" ? "" : `nombre-pj color-pj-${p.color ?? 0}`;
 const chipsCondicion = (lista) => (lista || []).map(c => `<span class="chip-condicion">${esc(c)}</span>`).join("");
@@ -65,6 +66,10 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
     return;
   }
   const activas = hojas.filter(h => h.status === "activo");
+  // each character's accent colour comes from its campaign sheet (the player or the DM chose it)
+  const colores = coloresDeCampana(activas);
+  let cambioColor = false;
+  for (const p of e.participantes) if (p.sheetId && colores[p.sheetId] != null && p.color !== colores[p.sheetId]) { p.color = colores[p.sheetId]; cambioColor = true; }
   let abiertas = new Set(); // stat blocks open
   let editandoIni = null; // participant whose fixed initiative is being corrected by hand
   const conEstados = new Set(); // condition pickers open
@@ -76,7 +81,7 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
   const anadirMonstruo = (m, cuantos) => {
     const ya = e.participantes.filter(p => p.monstruoId === m.id).length;
     for (let i = 0; i < cuantos; i++) {
-      e.participantes.push({ id: nuevoId(), tipo: "monstruo", monstruoId: m.id, base: m.nombre, nombre: m.nombre, bonoIni: m.iniciativa,
+      e.participantes.push({ id: nuevoId(), tipo: "monstruo", monstruoId: m.id, base: m.nombre, nombre: m.nombre, bonoIni: m.iniciativa, rango: rangoDe({}, m),
         iniciativa: null, ca: m.ca, pg: m.pg, pgMax: m.pg, px: m.px, condiciones: [] });
     }
     // number them when there's more than one of the same kind: Lobo 1, Lobo 2…
@@ -109,7 +114,8 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
               <input type="number" inputmode="numeric" data-ini="${esc(p.id)}" value="${p.iniciativa ?? ""}" placeholder="—"></label>`
           : `<button type="button" class="ini-numero" data-editar-ini="${esc(p.id)}" aria-label="Iniciativa ${p.iniciativa} de ${esc(p.nombre)}. Tocar para corregir">${p.iniciativa}</button>`}
         <div class="participante-nombre"><strong class="${nombreColor(p)}">${actual ? "▶ " : ""}${esc(p.nombre)}</strong>
-          <small>${p.tipo === "monstruo" ? `${esc(m?.tipo || "Criatura")}${m ? ` · VD ${esc(m.vd)}` : ""} · ini ${signo(p.bonoIni || 0)}` : p.tipo === "pnj" ? "PNJ" : "Personaje"}</small></div>
+          <small>${p.tipo === "monstruo" ? `${esc(m?.tipo || "Criatura")}${m ? ` · VD ${esc(m.vd)}` : ""} · ini ${signo(p.bonoIni || 0)}` : p.tipo === "pnj" ? "PNJ" : "Personaje"}</small>
+          ${p.tipo === "monstruo" && e.estado !== "terminado" ? `<select class="rango-select" data-rango="${esc(p.id)}" aria-label="Rango de ${esc(p.nombre)}">${RANGOS.map(([v, t]) => `<option value="${v}" ${(p.rango || "normal") === v ? "selected" : ""}>${t}</option>`).join("")}</select>` : ""}</div>
         <div class="participante-botones">
           ${m ? `<button class="btn btn-chico" data-ficha="${esc(p.id)}" aria-expanded="${abiertas.has(p.id)}">Ficha</button>` : ""}
           <button class="btn btn-chico" data-quitar="${esc(p.id)}" aria-label="Quitar a ${esc(p.nombre)}">✕</button>
@@ -220,7 +226,7 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
         for (const h of activas.filter(x => !enGrupo.has(x.id))) {
           const v = pgHoja(h);
           e.participantes.push({ id: nuevoId(), tipo: h.mode === "pnj" ? "pnj" : "pj", sheetId: h.id, nombre: h.name, bonoIni: v?.ini || 0, iniciativa: null, condiciones: [],
-            clase: h.sheet?.identidad?.clase || null, color: siguienteColor(e.participantes) });
+            clase: h.sheet?.identidad?.clase || null, color: colores[h.id] ?? siguienteColor(e.participantes) });
         }
       });
     }
@@ -283,6 +289,7 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
   });
   // initiative typed by hand: saved on change, the order rearranges
   caja.addEventListener("change", (ev) => {
+    if (ev.target.dataset?.rango) return cambiar(() => { participante(ev.target.dataset.rango).rango = ev.target.value; });
     const id = ev.target.dataset?.ini;
     if (!id) return;
     const v = ev.target.value === "" ? null : Math.round(Number(ev.target.value));
@@ -304,6 +311,7 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas }) {
   });
   activarArrastre();
   dibujar();
+  if (cambioColor) guardar();
 
   // ---- dragging: ≡ in the table (vertical) and tokens on the timeline (sideways) ----
   function activarArrastre() {

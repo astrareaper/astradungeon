@@ -1,22 +1,23 @@
 // Player: character detail page (sheet + actions: send to campaign, copy, delete).
-import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091826";
-import { cargarSrd } from "../srd.js?v=202612091826";
+import { coloresDeCampana, ocupados } from "../colores.js?v=202612091831";
+import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091831";
+import { cargarSrd } from "../srd.js?v=202612091831";
 import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana,
-  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad } from "../personajes.js?v=202612091826";
-import { misCampanasJugador, leerCampana, salirDeCampana } from "../datos.js?v=202612091826";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091826";
-import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana } from "./campana.js?v=202612091826";
-import { montarConvoy } from "./convoy.js?v=202612091826";
-import { tratos, pedirVenta } from "../convoy.js?v=202612091826";
-import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612091826";
-import { nivelesPendientes } from "../subida.js?v=202612091826";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612091826";
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091826";
-import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612091826";
-import { estado, nombreEnPerfil } from "../estado.js?v=202612091826";
+  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad, ponerColor } from "../personajes.js?v=202612091831";
+import { misCampanasJugador, leerCampana, salirDeCampana } from "../datos.js?v=202612091831";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091831";
+import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612091831";
+import { montarConvoy } from "./convoy.js?v=202612091831";
+import { tratos, pedirVenta } from "../convoy.js?v=202612091831";
+import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612091831";
+import { nivelesPendientes } from "../subida.js?v=202612091831";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612091831";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091831";
+import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612091831";
+import { estado, nombreEnPerfil } from "../estado.js?v=202612091831";
 const nombreYo = () => nombreEnPerfil("player");
-import { db, doc, collection } from "../firebase.js?v=202612091826";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612091826";
+import { db, doc, collection } from "../firebase.js?v=202612091831";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612091831";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
 
@@ -137,7 +138,8 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
   }
   recordarPj(cid, sid);
   const sufijo = seccion === "hoja" ? "" : `/${seccion}`;
-  const selector = htmlSelectorPj(mias, sid, (x) => `#/jugador/c/${cid}/h/${x.id}${sufijo}`, yo);
+  const colores = coloresDeCampana(activas);
+  const selector = htmlSelectorPj(mias, sid, (x) => `#/jugador/c/${cid}/h/${x.id}${sufijo}`, yo, colores);
   const barra = htmlBarra(pestanasJugador(cid, sid, seccion === "avisos" ? 0 : sinLeer(avisos).length), seccion);
   const cabecera = `<a href="#/jugador" class="migas">← Mis personajes</a>
     ${htmlCabeceraCampana({ etiqueta: "Campaña", nombre: c.name, ajustes: `#/jugador/c/${cid}/h/${sid}/ajustes`, activo: seccion === "ajustes", tituloAjustes: "Mi personaje en esta campaña" })}${selector}`;
@@ -191,6 +193,9 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
     const prestadaA = h.jugadorUid === yo && h.ownerUid !== yo;
     vista.innerHTML = `${cabecera}<div class="con-barra">
       <h2 class="titulo-ajustes">${esc(h.name)} en ${esc(c.name)}</h2>
+      <section class="tarjeta color-pj-${colores[sid]}"><h2>Tu color</h2>
+        <p class="nota">Se ve en tu ficha del combate, en Grupo y en la cabecera de tu hoja. Los que ya usa alguien salen apagados.</p>
+        <form id="form-color">${htmlSelectorColor(colores[sid], ocupados(activas, sid))}</form></section>
       ${!prestadaA && h.mode !== "pnj" ? htmlDisponibilidad(h) : ""}
       ${prestadaA ? `<section class="tarjeta"><h2>Este personaje no es tuyo</h2><p class="nota">${esc(textoAsignacion(h, activas))}</p>
         <button class="btn" id="devolver-ajustes">Devolver a ${esc(h.name)}</button></section>` : ""}
@@ -199,6 +204,10 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
         <button class="btn btn-peligro" id="salir-campana">Salir de ${esc(c.name)}</button></section>
     </div>${barra}`;
     activarDisponibilidad(vista, cid, h, sid);
+    vista.querySelector("#form-color").addEventListener("change", (ev) => {
+      const color = Number(ev.target.value);
+      ponerColor(cid, sid, color).then(() => { toast("Color guardado"); estado.render(); }).catch(e => toast(mensajeError(e), "error"));
+    });
     vista.querySelector("#devolver-ajustes")?.addEventListener("click", (ev) => {
       if (!confirm(`¿Devolver a ${h.name}?`)) return;
       conCarga(ev.currentTarget, async () => { await liberarHoja(cid, sid); toast(`Devolviste a ${h.name}`); location.hash = "#/jugador"; });
@@ -238,7 +247,7 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
   vista.innerHTML = `${cabecera}${franja}
     <p class="nota">Hoja oficial en la campaña. Puedes llevar ${prestada ? "sus" : "tus"} PG, recursos y oro y gastar consumibles${eligeNivel ? ", y elegir las mejoras al subir de nivel" : ""}; el DM ve cada cambio. Los descansos y los objetos nuevos los da el DM.</p>
     ${disponibilidad}
-    <div id="hoja" class="con-barra"></div>${barra}`;
+    <div id="hoja" class="con-barra con-color color-pj-${colores[sid]}"></div>${barra}`;
   vista.querySelector("#devolver")?.addEventListener("click", (ev) => {
     if (!confirm(`¿Devolver a ${h.name}? Ya no aparecerá entre tus personajes.`)) return;
     conCarga(ev.currentTarget, async () => {

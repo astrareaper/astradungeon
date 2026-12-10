@@ -1,13 +1,14 @@
 // Campaign space: the bar fixed to the bottom of the screen and the shared pieces of its sections
 // (notices list, party cards). The bar is for playing: Players: Hoja · Grupo · Convoy · Comercio · Combate · Avisos.
 // DM: Grupo · Convoy · Comercio · Combate · Avisos. Settings live behind the ⚙ in the campaign header (`htmlCabeceraCampana`).
-import { esc, fecha, toast, conCarga } from "../ui.js?v=202612091826";
-import { calcular } from "../reglas.js?v=202612091826";
-import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js?v=202612091826";
-import { db, collection } from "../firebase.js?v=202612091826";
-import { escuchar } from "../vivo.js?v=202612091826";
-import { envios, solicitudes, tratos, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js?v=202612091826";
-import { loJuega, textoAsignacion } from "../personajes.js?v=202612091826";
+import { esc, fecha, toast, conCarga } from "../ui.js?v=202612091831";
+import { calcular } from "../reglas.js?v=202612091831";
+import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js?v=202612091831";
+import { db, collection } from "../firebase.js?v=202612091831";
+import { escuchar } from "../vivo.js?v=202612091831";
+import { envios, solicitudes, tratos, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js?v=202612091831";
+import { PALETA_PJ, coloresDeCampana } from "../colores.js?v=202612091831";
+import { loJuega, textoAsignacion } from "../personajes.js?v=202612091831";
 
 const ICONOS = {
   hoja: `<path d="M11 5 H25 L31 11 V35 H11 Z M25 5 V11 H31 M16 18 H26 M16 23 H26 M16 28 H22"/>`,
@@ -158,12 +159,12 @@ function lineaQuien(h, hojas) {
 
 // Character switch (option A): one chip per active character I play in this campaign; hidden with only one.
 // `href(h)` gives where each chip leads (same section of the campaign).
-export function htmlSelectorPj(mias, actual, href, miUid = null) {
+export function htmlSelectorPj(mias, actual, href, miUid = null, colores = {}) {
   if (mias.length < 2) return "";
   return `<nav class="selector-pj" aria-label="Cambiar de personaje">${ordenGrupo(mias).map(h => {
     const extra = !h.jugadorUid ? "" : h.asignacion === "acompanante" ? "acompañante" : h.mode === "pnj" ? "préstamo"
       : h.ownerUid === miUid ? `lo cubre ${h.jugadorNombre || ""}` : `cubriendo a ${h.ownerName || ""}`;
-    return `<a class="chip-pj ${h.id === actual ? "activo" : ""}" href="${esc(href(h))}" ${h.id === actual ? 'aria-current="true"' : ""}>
+    return `<a class="chip-pj ${colores[h.id] != null ? `con-color color-pj-${colores[h.id]}` : ""} ${h.id === actual ? "activo" : ""}" href="${esc(href(h))}" ${h.id === actual ? 'aria-current="true"' : ""}>
       <span class="inicial-pj" aria-hidden="true">${esc((h.name || "?").trim().charAt(0).toUpperCase())}</span>
       <span>${esc(h.name)}${h.id === actual ? ` · Nv ${h.sheet?.identidad?.nivel || 1}` : ""}</span>${extra ? `<span class="etiqueta-chip">${esc(extra)}</span>` : ""}</a>`;
   }).join("")}</nav>`;
@@ -172,6 +173,7 @@ export function htmlSelectorPj(mias, actual, href, miUid = null) {
 // Party cards: one per active sheet. `enlace(h)` gives where a card leads (or null for none).
 export function htmlTarjetasGrupo(srd, hojas, { miUid = null, enlace = () => null, acciones = () => "" } = {}) {
   if (!hojas.length) return `<p class="nota">Aún no hay personajes aprobados en esta campaña.</p>`;
+  const colores = coloresDeCampana(hojas);
   return `<div class="rejilla-personajes">${ordenGrupo(hojas).map(h => {
     const r = calcular(srd, h.sheet);
     const clase = srd.clases[h.sheet.identidad.clase];
@@ -179,13 +181,13 @@ export function htmlTarjetasGrupo(srd, hojas, { miUid = null, enlace = () => nul
     const pct = Math.max(0, Math.min(100, Math.round(100 * pg / r.pgMax)));
     const href = enlace(h);
     const cuerpo = `
-      <div class="tarjeta-pj-cabeza"><strong>${esc(h.name)}</strong>${etiquetasGrupo(h, hojas, miUid)}</div>
+      <div class="tarjeta-pj-cabeza"><strong class="nombre-pj">${esc(h.name)}</strong>${etiquetasGrupo(h, hojas, miUid)}</div>
       <small>${esc(clase?.nombre || "")} ${r.nivel}${r.subclase ? ` · ${esc(r.subclase.nombre)}` : ""}</small>
       <small>${lineaQuien(h, hojas)}</small>
       <progress class="barra-pg ${pct <= 25 ? "critica" : pct <= 50 ? "herida" : ""}" max="${r.pgMax}" value="${Math.max(0, pg)}" aria-label="Puntos de golpe ${pg} de ${r.pgMax}"></progress>
       <div class="datos-pj"><span>PG <strong>${pg}/${r.pgMax}</strong></span><span>CA <strong>${r.ca}</strong></span><span>Perc. <strong>${r.percepcionPasiva}</strong></span></div>
       ${h.sheet.estado?.concentracion ? `<small class="concentrando">Concentrando: ${esc(h.sheet.estado.concentracion.nombre)}${h.sheet.estado.concentracion.salvacion ? ` · salvación CD ${h.sheet.estado.concentracion.salvacion} pendiente` : ""}</small>` : ""}`;
-    return `<div class="tarjeta-pj ${h.asignacion === "acompanante" ? "acompanante" : ""}">${href ? `<a href="${esc(href)}" class="tarjeta-pj-enlace">${cuerpo}</a>` : cuerpo}${acciones(h, r)}</div>`;
+    return `<div class="tarjeta-pj con-color color-pj-${colores[h.id]} ${h.asignacion === "acompanante" ? "acompanante" : ""}">${href ? `<a href="${esc(href)}" class="tarjeta-pj-enlace">${cuerpo}</a>` : cuerpo}${acciones(h, r)}</div>`;
   }).join("")}</div>`;
 }
 
@@ -200,4 +202,15 @@ export function recordarPj(cid, sid) {
 }
 export function ultimosPj() {
   try { return JSON.parse(localStorage.getItem(CLAVE_ULTIMO) || "{}"); } catch { return {}; }
+}
+
+// Colour picker: the 10 player colours; taken ones are greyed out with who has them (the DM may still pick them).
+export function htmlSelectorColor(actual, ocupados = {}, { forzar = false, nombre = "color" } = {}) {
+  return `<div class="selector-color" role="radiogroup" aria-label="Color de acento">${PALETA_PJ.map(([t], i) => {
+    const de = ocupados[i];
+    const bloqueado = de && !forzar && i !== actual;
+    return `<label class="muestra-color color-pj-${i} ${i === actual ? "elegido" : ""} ${de ? "ocupado" : ""}" title="${esc(de ? `${t} · lo usa ${de}` : t)}">
+      <input type="radio" name="${nombre}" value="${i}" ${i === actual ? "checked" : ""} ${bloqueado ? "disabled" : ""} aria-label="${esc(t)}${de ? ` (lo usa ${de})` : ""}">
+      <span class="punto" aria-hidden="true"></span><small>${esc(de ? de : t)}</small></label>`;
+  }).join("")}</div>`;
 }

@@ -1,18 +1,18 @@
 // Player profile: home (characters placeholder, my campaigns, join with code, my requests) and the join page.
-import { htmlImportar, montarImportar } from "./importar.js?v=202612091826";
-import { estado, tienePerfil } from "../estado.js?v=202612091826";
+import { htmlImportar, montarImportar } from "./importar.js?v=202612091831";
+import { estado, tienePerfil } from "../estado.js?v=202612091831";
 import {
   misCampanasJugador, misSolicitudes, leerInvitacion, enviarSolicitud, salirDeCampana, cambiarPerfil
-} from "../datos.js?v=202612091826";
-import { misPersonajes, enviarACampana, leerPersonaje, estadoEnCampanas, hojasAsignadasA, misEntregas, aceptarEntrega, rechazarEntrega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612091826";
-import { ultimosPj } from "./campana.js?v=202612091826";
-import { nivelesPendientes } from "../subida.js?v=202612091826";
-import { calcular } from "../reglas.js?v=202612091826";
-import { misAvisos, sinLeer } from "../avisos.js?v=202612091826";
-import { db, doc, collection, query, where } from "../firebase.js?v=202612091826";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612091826";
-import { cargarSrd } from "../srd.js?v=202612091826";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612091826";
+} from "../datos.js?v=202612091831";
+import { misPersonajes, enviarACampana, leerPersonaje, estadoEnCampanas, hojasAsignadasA, misEntregas, aceptarEntrega, rechazarEntrega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612091831";
+import { ultimosPj } from "./campana.js?v=202612091831";
+import { nivelesPendientes } from "../subida.js?v=202612091831";
+import { calcular } from "../reglas.js?v=202612091831";
+import { misAvisos, sinLeer } from "../avisos.js?v=202612091831";
+import { db, doc, collection, query, where } from "../firebase.js?v=202612091831";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612091831";
+import { cargarSrd } from "../srd.js?v=202612091831";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612091831";
 
 const ESTADOS = {
   pendiente: { texto: "Pendiente", clase: "pendiente" },
@@ -253,7 +253,7 @@ function htmlCuadricula(srd, personajes, noLeidos, asignadas = [], campanas = []
       const t = TIPOS_COPIA[c.status] || TIPOS_COPIA.desconocido;
       const hoja = c.sheet || p.sheet;
       const jugable = c.status === "activo" && c.sheet;
-      const datos = { href: jugable ? `#/jugador/c/${c.campaignId}/h/${c.sheetId}` : `#/jugador/p/${p.id}`, etiqueta: t, nombre, hoja,
+      const datos = { href: jugable ? `#/jugador/c/${c.campaignId}/h/${c.sheetId}` : `#/jugador/p/${p.id}`, etiqueta: t, nombre, hoja, color: c.color,
         extras: extrasDe(c.campaignId, hoja, jugable), reciente: ultimos[c.campaignId]?.sid === c.sheetId };
       seccion(c.campaignId, c.campaignName).tarjetas.push({ nombre, html: tarjetaCopia(srd, { ...datos, lugar: "" }) });
       grupo.push(tarjetaCopia(srd, { ...datos, lugar: c.campaignName }));
@@ -287,11 +287,11 @@ function htmlCuadricula(srd, personajes, noLeidos, asignadas = [], campanas = []
     <div class="rejilla-personajes cuadricula agrupada" data-vista="personaje" hidden>${porPersonaje.join("")}</div>`;
 }
 
-function tarjetaCopia(srd, { href, etiqueta, nombre, hoja, lugar, extras, reciente = false }) {
+function tarjetaCopia(srd, { href, etiqueta, nombre, hoja, lugar, extras, reciente = false, color = null }) {
   const clase = srd.clases[hoja.identidad.clase];
   let sub = "";
   try { sub = calcular(srd, hoja).subclase?.nombre || ""; } catch { /* old or custom sheets */ }
-  return `<a class="tarjeta-pj tarjeta-pj-enlace ${reciente ? "reciente" : ""}" href="${esc(href)}">
+  return `<a class="tarjeta-pj tarjeta-pj-enlace ${Number.isInteger(color) ? `con-color color-pj-${color}` : ""} ${reciente ? "reciente" : ""}" href="${esc(href)}">
     <span class="etiqueta ${etiqueta.clase}">${esc(etiqueta.texto)}</span>
     <strong class="nombre-pj">${esc(nombre)}</strong>
     <small>${esc(clase?.nombre || "")} ${hoja.identidad.nivel}${sub ? ` · ${esc(sub)}` : ""}</small>

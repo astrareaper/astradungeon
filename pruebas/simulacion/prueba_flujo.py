@@ -715,6 +715,14 @@ with sync_playwright() as p:
     paso("companion next to its character, Recuperar")
 
     como("u_bea", "Bea"); pag.goto(URL + f"#/jugador/c/{cid}/h/brom/ajustes"); pag.wait_for_selector("[data-disponibilidad]")
+    # accent colour: Bea picks Mandarina (4); taken ones are disabled for her
+    if not pag.locator("#form-color input:disabled").count(): errores.append("colour picker: taken colours not disabled")
+    pag.click("#form-color .muestra-color.color-pj-4"); pag.wait_for_timeout(700)
+    if pag.evaluate("(cid) => window.__db.get(`campaigns/${cid}/sheets/brom`).color", cid) != 4: errores.append("colour not saved")
+    pag.goto(URL + f"#/jugador/c/{cid}/h/brom/grupo"); pag.wait_for_selector(".tarjeta-pj")
+    if not pag.locator(".tarjeta-pj.color-pj-4", has_text="Brom").count(): errores.append("party card without Brom's colour")
+    paso("accent colour picked in ⚙ and shown on the party card")
+    pag.goto(URL + f"#/jugador/c/{cid}/h/brom/ajustes"); pag.wait_for_selector("[data-disponibilidad]")
     pag.click("[data-disponibilidad=cubranme]"); pag.wait_for_timeout(700)
     if hoja_doc("brom")["d"] != "cubranme": errores.append("Cúbranme not saved")
     como(None, "Erik"); dar("brom", "prestamo", "u_prueba")
