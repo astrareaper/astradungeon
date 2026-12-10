@@ -10,7 +10,7 @@ import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } f
 import { firmaDe } from "../vivo.js?v=202612092329";
 import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612092329";
 import { nivelesPendientes } from "../subida.js?v=202612092329";
-import { claseDeClase } from "../colores.js?v=202612092329";
+import { claseDeClase, claseRareza, claseEscuela, ESCUELAS } from "../colores.js?v=202612092329";
 import { svgClase } from "./iconosClase.js?v=202612092329";
 
 const PESTANAS = [
@@ -201,7 +201,7 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
             ...(o.sintonizado ? [{ t: "sintonizado", clase: "equipado" }] : []),
             ...(r.carga.modo !== "libre" && o.cantidad > 1 ? [{ t: `${Math.round(pesoObjeto(srd, o) * o.cantidad * 10) / 10} lb en total` }] : [])
           ];
-          return `<li class="objeto-inv" ${atributosFiltro("inv", categoriasInventario(srd, o, consumible), `${f.nombre} ${f.tipo}`)}>
+          return `<li class="objeto-inv ${f.rareza ? `con-rareza brilla-rareza ${claseRareza(f.rareza)}` : ""}" ${atributosFiltro("inv", categoriasInventario(srd, o, consumible), `${f.nombre} ${f.tipo}`)}>
             ${htmlFichaObjeto(f, { clave: `inv:${o.id}:${i}`, cuerpo, chipsExtra: extra, mas: marcar })}
             ${acciones}
           </li>`;
@@ -467,7 +467,7 @@ function htmlConjuros(srd, hoja, r, est, jugable, modo) {
       }
     }
     todos.add(id);
-    return `<div class="conjuro-item" ${atributosFiltro("conj", [`n${c.nivel}`, ...(c.ritual ? ["ritual"] : []), ...(c.concentracion ? ["concentracion"] : [])], `${c.nombre} ${c.en || ""} ${c.escuela || ""}`)}>${tarjetaConjuro(srd, id)}${partes.length ? `<div class="acciones-conjuro">${partes.join("")}</div>` : ""}</div>`;
+    return `<div class="conjuro-item" ${atributosFiltro("conj", [`n${c.nivel}`, ...(c.ritual ? ["ritual"] : []), ...(c.concentracion ? ["concentracion"] : []), claseEscuela(c.escuela)], `${c.nombre} ${c.en || ""} ${c.escuela || ""}`)}>${tarjetaConjuro(srd, id)}${partes.length ? `<div class="acciones-conjuro">${partes.join("")}</div>` : ""}</div>`;
   };
   const todos = new Set();
   const seccion = (cabeza, cuerpo) => `<div class="seccion-conjuros" data-seccion-filtrable="conj">${cabeza}${cuerpo}</div>`;
@@ -498,7 +498,7 @@ function htmlConjuros(srd, hoja, r, est, jugable, modo) {
   const niveles = [...new Set(ids.map(id => srd.conjuros[id].nivel))].sort((a, b) => a - b);
   const filtros = ids.length >= 6 ? htmlFiltros("conj", [["", "Todos", ids.length], ...niveles.map(n => [`n${n}`, n === 0 ? "Trucos" : `Nv ${n}`, cuenta(c => c.nivel === n)]),
     ...(cuenta(c => c.ritual) ? [["ritual", "Rituales", cuenta(c => c.ritual)]] : []), ...(cuenta(c => c.concentracion) ? [["concentracion", "Concentración", cuenta(c => c.concentracion)]] : [])],
-    { buscar: ids.length > 12 ? "Buscar conjuro…" : "", etiqueta: "Nivel de conjuro" }) : "";
+    { buscar: ids.length > 12 ? "Buscar conjuro…" : "", etiqueta: "Nivel de conjuro", escuelas: escuelasDe(ids.map(id => srd.conjuros[id])) }) : "";
   return `${cl ? `
       <div class="hoja-resumen">
         ${dato("CD de salvación", cl.cd)}
@@ -1217,6 +1217,13 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
       }
     });
   });
+}
+
+// Schools present in a spell list, for the school filter (A7): [[cat, nombre, n]].
+export function escuelasDe(conjuros) {
+  const n = {};
+  for (const c of conjuros) { const k = claseEscuela(c.escuela); if (k) n[k] = [k, c.escuela, (n[k]?.[2] || 0) + 1]; }
+  return ESCUELAS.map(e => n[`escuela-${e}`]).filter(Boolean);
 }
 
 const PESTANA_RECORDADA = new Map(); // route → last sheet tab

@@ -5,6 +5,7 @@ import { cargarSrd } from "../srd.js?v=202612092329";
 import { fichaObjeto, GRUPOS, grupoDe } from "../objetos.js?v=202612092329";
 import { htmlFichaObjeto, activarFichas } from "./objetos.js?v=202612092329";
 import { tarjetaConjuro } from "./conjuros.js?v=202612092329";
+import { escuelasDe } from "./hoja.js?v=202612092329";
 import { htmlFiltros, atributosFiltro, activarFiltros } from "./filtros.js?v=202612092329";
 import { claseEscuela } from "../colores.js?v=202612092329";
 import { icono } from "./campana.js?v=202612092329";
@@ -27,8 +28,8 @@ export async function vistaBiblioteca(vista, perfil, sub = "") {
     const niveles = [...new Set(lista.map(c => c.nivel))];
     vista.innerHTML = `${nav("Hechizos")}<section class="lista-biblioteca">
       <h1 class="titulo-pagina">Hechizos <small>${lista.length} del SRD</small></h1>
-      ${htmlFiltros("conj", [["", "Todos", lista.length], ...niveles.map(n => [`n${n}`, n === 0 ? "Trucos" : `Nv ${n}`, cuantos(n)])], { buscar: "Buscar por nombre, escuela o clase" })}
-      ${lista.map(c => `<div class="${claseEscuela(c.escuela)}" ${atributosFiltro("conj", [`n${c.nivel}`], `${c.nombre} ${c.en || ""} ${c.escuela} ${(c.clases || []).join(" ")}`)}>${tarjetaConjuro(srd, c.id)}</div>`).join("")}
+      ${htmlFiltros("conj", [["", "Todos", lista.length], ...niveles.map(n => [`n${n}`, n === 0 ? "Trucos" : `Nv ${n}`, cuantos(n)])], { buscar: "Buscar por nombre, escuela o clase", escuelas: escuelasDe(lista) })}
+      ${lista.map(c => `<div ${atributosFiltro("conj", [`n${c.nivel}`, claseEscuela(c.escuela)], `${c.nombre} ${c.en || ""} ${c.escuela} ${(c.clases || []).join(" ")}`)}>${tarjetaConjuro(srd, c.id)}</div>`).join("")}
     </section>`;
     activarFiltros(vista, filtros);
     return;

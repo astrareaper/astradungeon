@@ -1062,7 +1062,6 @@ body.con-catalogo .avisos { bottom: 5.5rem; }
 .etiqueta-pronto { font: 600 .7rem var(--fuente-encabezado); letter-spacing: .06em; text-transform: uppercase; color: var(--tenue);
   border: 1px dashed var(--borde-fuerte); border-radius: 99px; padding: .1rem .5rem; vertical-align: middle; }
 .lista-biblioteca { display: grid; gap: .5rem; }
-.lista-biblioteca .conjuro > summary small { color: var(--sig, var(--tenue)); }
 @media (max-width: 400px) { .mosaico-biblioteca .numero-grande { font-size: 1.3rem; } }
 .puertas-dos .puerta-titulo { font-size: 1.45rem; }
 
@@ -1159,3 +1158,17 @@ body.con-catalogo .avisos { bottom: 5.5rem; }
 .hoja-numeros .numero-grande { font-size: 2.1rem; }
 .hoja-numeros .texto-clase .numero-grande { color: var(--clase, var(--acento)); }
 .vida-botones .ajuste-pg { width: auto; height: auto; padding: 0 .6rem; font-size: .95rem; white-space: nowrap; }
+
+/* ---------- Inventory by rarity, spells by school (A7) ---------- */
+.lista.inventario li.objeto-inv.con-rareza { border: 1px solid color-mix(in srgb, var(--sig) 40%, var(--borde)); border-radius: 14px;
+  padding: .75rem .85rem; margin: .45rem 0; background: var(--panel); }
+.con-rareza .ficha-nombre strong::before { content: "◆"; color: var(--sig); margin-right: .45rem; }
+.con-rareza .ficha-tipo { color: color-mix(in srgb, var(--sig) 70%, var(--tenue)); }
+.lista.inventario li.objeto-inv.con-rareza.rareza-legendaria, .lista.inventario li.objeto-inv.con-rareza.rareza-artefacto {
+  background: radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--sig) 13%, transparent), var(--panel) 55%); }
+details.conjuro[class*="escuela-"] { border-color: color-mix(in srgb, var(--sig) 28%, var(--borde)); }
+details.conjuro > summary { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
+.tile-escuela { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex-shrink: 0; border-radius: 9px;
+  font: 700 .72rem var(--fuente-encabezado); color: var(--sig, var(--tenue)); background: color-mix(in srgb, var(--sig, var(--tenue)) 15%, transparent); }
+.filtro-escuela { display: inline-flex; align-items: center; gap: .4rem; font-size: .82rem; color: var(--tenue); margin: .2rem 0; }
+.filtro-escuela select { width: auto; min-height: 36px; padding: .25rem .5rem; }

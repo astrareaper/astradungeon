@@ -189,6 +189,10 @@ Product decisions, user flows, data model and visual identity live in the claude
   "− Daño" / "+ Curar" (`data-pg`), big numbers `.hoja-numeros` (CA first; spell DC and attack in the class colour).
   `montarHojaJugable` remembers the active tab per route (`PESTANA_RECORDADA`) so full redraws keep it, and the pentagram
   just tapped gets `.pulso` after the redraw.
+- Rarity and school (A7): inventory rows of magic items get `con-rareza brilla-rareza rareza-<slug>` (card, ◆ and tinted type
+  line in the rarity colour, glow for legendary/artifact); spell cards (`tarjetaConjuro`) carry `escuela-<slug>`, a 2-letter
+  tile `.tile-escuela` and the school name in its colour. `htmlFiltros(..., {escuelas})` adds a school select (`data-filtro2`,
+  must match too; `escuelasDe(conjuros)` in hoja.js) — used by the Conjuros tab and Biblioteca › Hechizos.
 - `js/subida.js` level-up logic: `pasosNivel` (what to choose at level n), `sugerir`, `aplicarNivel`,
   `nivelesPendientes`. `js/vistas/subida.js` the assistant screen, opened from a banner on the playable sheet.
 - `js/vistas/`: `inicio.js`, `jugador.js`, `creador.js` (wizard, draft in localStorage), `personajes.js`,
