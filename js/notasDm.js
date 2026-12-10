@@ -1,8 +1,8 @@
 // DM-only notes about custom objects (campaigns/{cid}/dm/objetos, readable and writable only by the DM):
 // { objetos: { <objectId>: { nombre, nota, clave, oculto, creado } } }. A key object that "doesn't show" keeps its
 // mark only here, so players can't find it in their sheets.
-import { db, doc, getDoc, setDoc } from "./firebase.js?v=202612092346";
-import { limpiar } from "./personajes.js?v=202612092346";
+import { db, doc, getDoc, setDoc } from "./firebase.js?v=202612100115";
+import { limpiar } from "./personajes.js?v=202612100115";
 
 const ref = (cid) => doc(db, "campaigns", cid, "dm", "objetos");
 

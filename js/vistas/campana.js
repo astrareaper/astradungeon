@@ -1,17 +1,17 @@
 // Campaign space: the bar fixed to the bottom of the screen and the shared pieces of its sections
 // (notices list, party cards). The bar is for playing: Players: Hoja · Grupo · Convoy · Comercio · Combate.
 // DM: Grupo · Convoy · Comercio · Combate (notices live in the bell of the top bar since A4). Settings live behind the ⚙ in the campaign header (`htmlCabeceraCampana`).
-import { esc, fecha, toast, conCarga } from "../ui.js?v=202612092346";
-import { calcular } from "../reglas.js?v=202612092346";
-import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js?v=202612092346";
-import { db, collection } from "../firebase.js?v=202612092346";
-import { escuchar } from "../vivo.js?v=202612092346";
-import { envios, solicitudes, tratos, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js?v=202612092346";
-import { PALETA_PJ, coloresDeCampana } from "../colores.js?v=202612092346";
-import { loJuega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612092346";
-import { htmlNav, NOMBRE_SECCION } from "./navegacion.js?v=202612092346";
-import { svgClase } from "./iconosClase.js?v=202612092346";
-import { estado } from "../estado.js?v=202612092346";
+import { esc, fecha, toast, conCarga } from "../ui.js?v=202612100115";
+import { calcular } from "../reglas.js?v=202612100115";
+import { misAvisos, sinLeer, marcarLeidos } from "../avisos.js?v=202612100115";
+import { db, collection } from "../firebase.js?v=202612100115";
+import { escuchar } from "../vivo.js?v=202612100115";
+import { envios, solicitudes, tratos, pendientesPara, aceptarAutomaticos, resolverSolicitud } from "../convoy.js?v=202612100115";
+import { PALETA_PJ, coloresDeCampana } from "../colores.js?v=202612100115";
+import { loJuega, textoAsignacion, hojasDeCampana } from "../personajes.js?v=202612100115";
+import { htmlNav, NOMBRE_SECCION } from "./navegacion.js?v=202612100115";
+import { svgClase } from "./iconosClase.js?v=202612100115";
+import { estado } from "../estado.js?v=202612100115";
 
 const ICONOS = {
   hoja: `<path d="M11 5 H25 L31 11 V35 H11 Z M25 5 V11 H31 M16 18 H26 M16 23 H26 M16 28 H22"/>`,

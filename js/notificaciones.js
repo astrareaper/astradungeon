@@ -1,11 +1,11 @@
 // The one bell of the top bar (block A4): listens to the notices of every campaign of the active profile and keeps the
 // badge up to date — a yellow number for "Para ti" (plus unseen app news), a blue dot for unread campaign news.
 // Listeners live outside the screens (they survive soltarEscuchas) and restart when the profile changes.
-import { db, collection, onSnapshot } from "./firebase.js?v=202612092346";
-import { estado } from "./estado.js?v=202612092346";
-import { misCampanasDM, misCampanasJugador } from "./datos.js?v=202612092346";
-import { paraMi } from "./avisos.js?v=202612092346";
-import { recientes, cuentas, novedadesSinVer } from "./clasificarAvisos.js?v=202612092346";
+import { db, collection, onSnapshot } from "./firebase.js?v=202612100115";
+import { estado } from "./estado.js?v=202612100115";
+import { misCampanasDM, misCampanasJugador } from "./datos.js?v=202612100115";
+import { paraMi } from "./avisos.js?v=202612100115";
+import { recientes, cuentas, novedadesSinVer } from "./clasificarAvisos.js?v=202612100115";
 
 const CLAVE_NOVEDAD = "astra:novedadVista";
 let subs = [], perfilActual = null, porCampana = {}, novedades = null;

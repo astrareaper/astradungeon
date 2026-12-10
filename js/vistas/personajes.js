@@ -1,27 +1,27 @@
 // Player: character detail page (sheet + actions: send to campaign, copy, delete).
-import { coloresDeCampana, ocupados } from "../colores.js?v=202612092346";
-import { montarModoLibre } from "./modoLibre.js?v=202612092346";
-import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612092346";
-import { cargarSrd } from "../srd.js?v=202612092346";
+import { coloresDeCampana, ocupados } from "../colores.js?v=202612100115";
+import { montarModoLibre } from "./modoLibre.js?v=202612100115";
+import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612100115";
+import { cargarSrd } from "../srd.js?v=202612100115";
 import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana,
-  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad, ponerColor } from "../personajes.js?v=202612092346";
-import { misCampanasJugador, leerCampana, salirDeCampana } from "../datos.js?v=202612092346";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612092346";
-import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612092346";
-import { htmlNav, NOMBRE_SECCION, cambiarCampanaJugador, cambiarPersonaje, recordarVisita } from "./navegacion.js?v=202612092346";
-import { htmlCronica } from "./cronica.js?v=202612092346";
-import { infoXp } from "./experiencia.js?v=202612092346";
-import { montarConvoy } from "./convoy.js?v=202612092346";
-import { tratos, pedirVenta } from "../convoy.js?v=202612092346";
-import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612092346";
-import { nivelesPendientes } from "../subida.js?v=202612092346";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612092346";
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612092346";
-import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612092346";
-import { estado, nombreEnPerfil } from "../estado.js?v=202612092346";
+  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad, ponerColor } from "../personajes.js?v=202612100115";
+import { misCampanasJugador, leerCampana, salirDeCampana } from "../datos.js?v=202612100115";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612100115";
+import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612100115";
+import { htmlNav, NOMBRE_SECCION, cambiarCampanaJugador, cambiarPersonaje, recordarVisita } from "./navegacion.js?v=202612100115";
+import { htmlCronica } from "./cronica.js?v=202612100115";
+import { infoXp } from "./experiencia.js?v=202612100115";
+import { montarConvoy } from "./convoy.js?v=202612100115";
+import { tratos, pedirVenta } from "../convoy.js?v=202612100115";
+import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612100115";
+import { nivelesPendientes } from "../subida.js?v=202612100115";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612100115";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612100115";
+import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612100115";
+import { estado, nombreEnPerfil } from "../estado.js?v=202612100115";
 const nombreYo = () => nombreEnPerfil("player");
-import { db, doc, collection } from "../firebase.js?v=202612092346";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612092346";
+import { db, doc, collection } from "../firebase.js?v=202612100115";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612100115";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
 

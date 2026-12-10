@@ -3,17 +3,17 @@
 // Every row names its campaign. Actionable rows (a request you can approve) keep their button and stay unread until
 // resolved; the rest are marked read when shown. With a campaign in the route the list shows only that one and the DM
 // can write to the party from here (this replaces the old Avisos tab).
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612092346";
-import { estado } from "../estado.js?v=202612092346";
-import { misCampanasDM, misCampanasJugador } from "../datos.js?v=202612092346";
-import { misAvisos, marcarLeidos, enviarAviso } from "../avisos.js?v=202612092346";
-import { nivelAviso, recientes, novedadesSinVer } from "../clasificarAvisos.js?v=202612092346";
-import { leerNovedades, novedadVista, marcarNovedadesVistas, iniciarCampana } from "../notificaciones.js?v=202612092346";
-import { aprobables, activarAprobar } from "./campana.js?v=202612092346";
-import { htmlFiltros, atributosFiltro, activarFiltros } from "./filtros.js?v=202612092346";
-import { htmlNav, baseDe } from "./navegacion.js?v=202612092346";
-import { db, collection } from "../firebase.js?v=202612092346";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612092346";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612100115";
+import { estado } from "../estado.js?v=202612100115";
+import { misCampanasDM, misCampanasJugador } from "../datos.js?v=202612100115";
+import { misAvisos, marcarLeidos, enviarAviso } from "../avisos.js?v=202612100115";
+import { nivelAviso, recientes, novedadesSinVer } from "../clasificarAvisos.js?v=202612100115";
+import { leerNovedades, novedadVista, marcarNovedadesVistas, iniciarCampana } from "../notificaciones.js?v=202612100115";
+import { aprobables, activarAprobar } from "./campana.js?v=202612100115";
+import { htmlFiltros, atributosFiltro, activarFiltros } from "./filtros.js?v=202612100115";
+import { htmlNav, baseDe } from "./navegacion.js?v=202612100115";
+import { db, collection } from "../firebase.js?v=202612100115";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612100115";
 
 const TIPOS = { nivel: "Nivel", dm: "Del DM", personaje: "Personaje", oro: "Oro", objeto: "Objeto", descanso: "Descanso", comercio: "Comercio",
   convoy: "Convoy", recompensa: "Recompensa", general: "Aviso" };

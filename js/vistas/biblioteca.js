@@ -1,16 +1,16 @@
 // Biblioteca (block A3): a profile section for the player and the DM. Today it holds the SRD (spells, objects, bestiary)
 // to browse; "Mis bibliotecas" (create, import, use, share) is phase D and shows as "pronto".
-import { esc, cargando, mensajeError } from "../ui.js?v=202612092346";
-import { cargarSrd } from "../srd.js?v=202612092346";
-import { fichaObjeto, GRUPOS, grupoDe } from "../objetos.js?v=202612092346";
-import { htmlFichaObjeto, activarFichas } from "./objetos.js?v=202612092346";
-import { tarjetaConjuro } from "./conjuros.js?v=202612092346";
-import { escuelasDe } from "./hoja.js?v=202612092346";
-import { htmlFiltros, atributosFiltro, activarFiltros } from "./filtros.js?v=202612092346";
-import { claseEscuela } from "../colores.js?v=202612092346";
-import { icono } from "./campana.js?v=202612092346";
-import { htmlNav, htmlBarraSecciones, baseDe } from "./navegacion.js?v=202612092346";
-import { vistaBestiario } from "./bestiario.js?v=202612092346";
+import { esc, cargando, mensajeError } from "../ui.js?v=202612100115";
+import { cargarSrd } from "../srd.js?v=202612100115";
+import { fichaObjeto, GRUPOS, grupoDe } from "../objetos.js?v=202612100115";
+import { htmlFichaObjeto, activarFichas } from "./objetos.js?v=202612100115";
+import { tarjetaConjuro } from "./conjuros.js?v=202612100115";
+import { escuelasDe } from "./hoja.js?v=202612100115";
+import { htmlFiltros, atributosFiltro, activarFiltros } from "./filtros.js?v=202612100115";
+import { claseEscuela } from "../colores.js?v=202612100115";
+import { icono } from "./campana.js?v=202612100115";
+import { htmlNav, htmlBarraSecciones, baseDe } from "./navegacion.js?v=202612100115";
+import { vistaBestiario } from "./bestiario.js?v=202612100115";
 
 const filtros = {}; // pills and search survive redraws
 
