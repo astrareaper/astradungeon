@@ -2,7 +2,7 @@
 // group chips, subfilters and order, pick several things with quantities (− n +), add custom ones, then review and
 // confirm. The same panel serves rewards, adding objects to a sheet, trade offers, the convoy and encounter monsters;
 // each caller gives the cards, the filtering and what "confirm" does.
-import { esc, toast, conCarga } from "../ui.js?v=202612092040";
+import { esc, toast, conCarga } from "../ui.js?v=202612092301";
 
 const POR_PAGINA = 40;
 

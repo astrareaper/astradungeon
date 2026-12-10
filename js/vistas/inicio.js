@@ -1,8 +1,8 @@
 // Sign-in screen and first-time welcome (choose a name and the first profile).
-import { auth, proveedorGoogle, signInWithPopup } from "../firebase.js?v=202612092040";
-import { estado, PERFILES } from "../estado.js?v=202612092040";
-import { crearUsuario } from "../datos.js?v=202612092040";
-import { esc, toast, conCarga } from "../ui.js?v=202612092040";
+import { auth, proveedorGoogle, signInWithPopup } from "../firebase.js?v=202612092301";
+import { estado, PERFILES } from "../estado.js?v=202612092301";
+import { crearUsuario } from "../datos.js?v=202612092301";
+import { esc, toast, conCarga } from "../ui.js?v=202612092301";
 
 export function vistaLogin(vista) {
   const invitado = location.hash.startsWith("#/unirse/");
