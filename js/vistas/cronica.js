@@ -9,7 +9,9 @@ import { guardarMesa, guardarUltimaVez, crearSesion, editarSesion, borrarSesion,
 import { marcarDisponibilidad } from "../personajes.js?v=202612100132";
 import { enviarAviso } from "../avisos.js?v=202612100132";
 import { estado, nombreEnPerfil } from "../estado.js?v=202612100132";
-import { proxima, ordenadas, siguienteNumero, conteo, minimo, coberturasPendientes, fechaSesion, cuando, RESPUESTAS, ESTADOS } from "../sesiones.js?v=202612100132";
+import { proxima, ordenadas, siguienteNumero, conteo, minimo, coberturasPendientes, fechaSesion, cuando, diasHasta, RESPUESTAS, ESTADOS } from "../sesiones.js?v=202612100132";
+import { htmlMemorial, activarMemorial, htmlMomentoPortada } from "./memorial.js?v=202612100132";
+import { visibles } from "../momentos.js?v=202612100132";
 import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612100132";
 
 const parrafos = (t) => esc(t || "").split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
@@ -105,18 +107,27 @@ function htmlSesiones(c, sesiones, { soyDm }) {
   }).join("")}</ul>`;
 }
 
-export function htmlCronica(c, { soyDm = false, grupo = "", sesiones = [], hojas = [] } = {}) {
+// The session a new moment belongs to: today's (or an overdue) programmed one, otherwise the last played.
+export function sesionActual(c, sesiones) {
+  const p = proxima(sesiones);
+  if (p && diasHasta(p.fecha) <= 0) return p.numero;
+  return siguienteNumero(sesiones, c.ultimaVez) - 1 || null;
+}
+
+export function htmlCronica(c, { soyDm = false, grupo = "", sesiones = [], hojas = [], momentos = [] } = {}) {
   const u = c.ultimaVez || null, m = c.mesa || {};
   const yo = estado.user?.uid;
   const filas = [["Horario", m.horario], ["Dónde", m.lugar], ["Mínimo", m.minimo ? `${m.minimo} jugadores para jugar` : ""], ["Notas", m.notas]].filter(([, v]) => v);
   return `<div class="cronica">
     <div class="cronica-pestanas">
-      ${htmlSegmentos([["portada", "Portada"], ["sesiones", `Sesiones${sesiones.length ? ` <small>${sesiones.length}</small>` : ""}`]])}
-      <span class="etiqueta-pronto">Memorial · Historia — pronto</span>
+      ${htmlSegmentos([["portada", "Portada"], ["sesiones", `Sesiones${sesiones.length ? ` <small>${sesiones.length}</small>` : ""}`],
+        ["memorial", `Memorial${visibles(momentos, soyDm).length ? ` <small>${visibles(momentos, soyDm).length}</small>` : ""}`]])}
+      <span class="etiqueta-pronto">Historia — pronto</span>
     </div>
     <div data-segmento="portada">
     ${c.description ? `<p class="cronica-descripcion">${esc(c.description)}</p>` : ""}
     ${htmlProxima(c, proxima(sesiones), { soyDm, sesiones, hojas, yo })}
+    ${htmlMomentoPortada(momentos, soyDm)}
     <section class="tarjeta ultima-vez">
       <header class="encabezado"><h2 class="titulo-seccion">La última vez…</h2>
         ${u ? `<small>${u.sesion ? `Sesión ${esc(u.sesion)} · ` : ""}${esc(fecha(u.editado))}</small>` : ""}</header>
@@ -147,6 +158,7 @@ export function htmlCronica(c, { soyDm = false, grupo = "", sesiones = [], hojas
     ${grupo}
     </div>
     <div data-segmento="sesiones">${htmlSesiones(c, sesiones, { soyDm })}</div>
+    <div data-segmento="memorial">${htmlMemorial(c, momentos, { soyDm, hojas, sesionActual: sesionActual(c, sesiones) })}</div>
   </div>`;
 }
 
@@ -191,8 +203,11 @@ export async function limpiarCoberturas(cid, sesiones, misHojas) {
   }
 }
 
-export function activarCronica(vista, c, soyDm, { sesiones = [], misHojas = [] } = {}) {
-  activarSegmentos(vista, `cronica:${c.id}`, location.hash.endsWith("#sesiones") ? "sesiones" : null);
+export function activarCronica(vista, c, soyDm, { sesiones = [], misHojas = [], momentos = [], hojas = [] } = {}) {
+  const ancla = location.hash.split("#")[2];
+  const poner = activarSegmentos(vista, `cronica:${c.id}`, ["sesiones", "memorial"].includes(ancla) ? ancla : null);
+  vista.querySelectorAll("[data-ir-segmento]").forEach(b => { b.onclick = () => { poner(b.dataset.irSegmento); window.scrollTo(0, 0); }; });
+  activarMemorial(vista, c, momentos, { soyDm, hojas });
   const s = proxima(sesiones);
   const enviar = (form, fn) => {
     if (!form) return;

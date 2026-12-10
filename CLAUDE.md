@@ -55,6 +55,15 @@ Product decisions, user flows, data model and visual identity live in the claude
   the bell (`responderSesion`; answers other than a first "sí" notify the DM). "Que me cubran" sets `disponibilidad:
   "cubranme"` on the player's own sheets (DM picks who covers via `#quien` links on the card); `limpiarCoberturas` puts the
   previous value back from the player's app once the session is closed.
+  Memorial (phase C): third Crónica segment (`js/vistas/memorial.js`; only Historia is still "pronto"). `campaigns/{cid}/momentos/{id}`
+  `{titulo, texto, tipo (hazana|caido|hallazgo|traicion|nivel|encuentro|otro), sesion, personajes [sheetId], nombres, secreto,
+  destacado, creado, autorUid}`; DM writes, players read only `secreto == false` (`momentosDe(cid, soyDm)` queries with that
+  filter for players, as the rules require). Pure logic in `js/momentos.js` (`TIPOS_MOMENTO`, `ordenarMomentos`, `visibles`,
+  `destacado`, `porTipo`, `momentoDeNivel`, `caidosPorMarcar`). DM: "+ Nuevo momento" (kind, session from `sesionActual`,
+  characters, secret, put on the Portada — one at a time), Revelar (then the blue notice), Borrar; the Portada shows the
+  highlighted (or newest public) moment. A public "Caído" moment sets `caido {momentoId, en}` on the sheet doc
+  (`marcarCaido`): "Caído" tag + dimmed party card, left out of the party level-up, "Volver a la vida" on the DM's card.
+  "Subir de nivel al grupo" has "Guardarlo en el Memorial" (on by default) → a "nivel" moment.
 - Navigation shell (A2): `js/vistas/navegacion.js` — `htmlNav({atras, ruta, extra})` (44 px ‹ = one level up, tappable
   breadcrumb), `htmlCambiar` (⇄ menu), `cambiarCampanaDM` / `cambiarCampanaJugador` / `cambiarPersonaje` (⇄ lists, cached 2 min,
   keep the current tab). Used on every screen below a home (the old "← …" `.migas` links are gone, except inside the
@@ -305,7 +314,8 @@ Product decisions, user flows, data model and visual identity live in the claude
 - `node pruebas/objetos.test.mjs` (object cards, "para ti", catalog filters, custom objects with rules),
   `node pruebas/combate.test.mjs` (initiative scale, table/timeline reorder rules, initials), `node pruebas/colores.test.mjs`
   `node pruebas/avisos.test.mjs` (notification levels, 90-day window, counts, news) and `node pruebas/experiencia.test.mjs` (XP table,
-  progression rules, who levels with the party), `node pruebas/sesiones.test.mjs` (next session, numbering, attendance, minimum).
+  progression rules, who levels with the party), `node pruebas/sesiones.test.mjs` (next session, numbering, attendance, minimum),
+  `node pruebas/momentos.test.mjs` (Memorial order, secrets, highlighted moment, level-up and fallen moments).
 - `node --check` misses some template-literal errors: the simulation (or loading the page) is the real syntax check.
 - `node pruebas/motor.test.mjs`: 432 class/species/background combinations through the engine, plus every class
   levelled 1→20 with the assistant's suggested picks.

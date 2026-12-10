@@ -246,6 +246,12 @@ service cloud.firestore {
             && request.resource.data.asistencia[me()].r in ['si', 'no', 'cubranme']));
       }
 
+      // ---------- Memorial: moments the DM records; secret ones stay DM-only until revealed ----------
+      match /momentos/{mid} {
+        allow read: if signedIn() && (isDm(cid) || (isMember(cid) && resource.data.secreto == false));
+        allow write: if signedIn() && isDm(cid);
+      }
+
       // ---------- DM-only notes (custom objects' private notes, key objects) ----------
       match /dm/{docId} {
         allow read, write: if signedIn() && isDm(cid);

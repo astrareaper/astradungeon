@@ -1210,7 +1210,7 @@ details.conjuro > summary { display: flex; flex-wrap: wrap; align-items: center;
 .etiqueta-atras { background: var(--peligro-fondo); color: var(--peligro); border: 1px solid var(--peligro-borde); }
 
 /* ---------- Sessions and attendance (phase B) ---------- */
-.cronica-pestanas .segmentos { flex: 1 1 14rem; margin: 0; }
+.cronica-pestanas .segmentos { flex: 1 1 100%; margin: 0; grid-template-columns: repeat(3, 1fr); }
 .cronica-pestanas .segmento small { color: var(--tenue); font-weight: 600; }
 .proxima-sesion { border-color: var(--acento-oscuro); }
 .proxima-sesion .encabezado { align-items: baseline; }
@@ -1234,3 +1234,31 @@ details.conjuro > summary { display: flex; flex-wrap: wrap; align-items: center;
 .sesion-fila summary span:first-of-type { color: var(--suave); }
 .sesion-fila.estado-cancelada { opacity: .75; }
 .sesion-fila .texto-cronica { margin-top: .5rem; }
+
+/* ---------- Memorial (phase C) ---------- */
+.memorial { display: grid; gap: .8rem; }
+.lista-momentos { display: grid; gap: .7rem; }
+.momento, .momento-portada { --momento: var(--acento); }
+.momento { position: relative; padding: .8rem .9rem .8rem 1.1rem; border: 1px solid var(--borde); border-radius: 14px; background: var(--panel); }
+.momento::before { content: ""; position: absolute; left: 0; top: .8rem; bottom: .8rem; width: 3px; border-radius: 3px; background: var(--momento); }
+.momento header { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.momento header small { color: var(--tenue); }
+.momento-tipo { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--momento); margin: 0; }
+.momento-titulo { font-family: var(--fuente-titulo); font-size: 1.35rem; font-weight: 400; margin: .25rem 0 .35rem; }
+.momento-quienes { display: flex; flex-wrap: wrap; gap: .3rem; margin: .4rem 0 0; }
+.momento.secreto { border-style: dashed; opacity: .85; }
+.etiqueta-secreto { color: var(--aviso); border-color: var(--borde-fuerte); }
+.momento-portada { border-color: var(--acento-oscuro); }
+.momento-portada .encabezado { align-items: baseline; }
+.btn-texto { background: none; border: 0; color: var(--acento); font: inherit; font-weight: 600; cursor: pointer; min-height: 36px; }
+.tipo-hazana { --momento: #d9b56a; }
+.tipo-caido { --momento: #f08a7e; }
+.tipo-hallazgo { --momento: #8fc79e; }
+.tipo-traicion { --momento: #a98fd6; }
+.tipo-nivel { --momento: var(--acento); }
+.tipo-encuentro { --momento: #e0906f; }
+.tipo-otro { --momento: var(--campana); }
+.elegir-pjs { border: 1px solid var(--borde); border-radius: 10px; padding: .4rem .7rem; display: flex; flex-wrap: wrap; gap: .2rem .9rem; }
+.elegir-pjs legend { padding: 0 .3rem; color: var(--suave); font-size: .9rem; }
+.etiqueta-caido { color: var(--peligro); border-color: var(--peligro-borde); background: var(--peligro-fondo); }
+.tarjeta-pj.caido .tarjeta-pj-enlace { opacity: .6; filter: grayscale(.6); }

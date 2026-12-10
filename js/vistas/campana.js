@@ -163,6 +163,7 @@ export function ordenGrupo(hojas) {
 // Tags of a party card: PNJ / Tú, absence, who plays it.
 function etiquetasGrupo(h, hojas, miUid) {
   const t = [];
+  if (h.caido) t.push(`<span class="etiqueta etiqueta-caido">Caído</span>`);
   if (h.mode === "pnj") t.push(`<span class="etiqueta etiqueta-pnj">PNJ</span>`);
   if (miUid && loJuega(h, miUid)) t.push(`<span class="etiqueta etiqueta-tu">Tú</span>`);
   if (h.disponibilidad === "bloqueado") t.push(`<span class="etiqueta etiqueta-ausente">Ausente</span>`);
@@ -214,7 +215,7 @@ export function htmlTarjetasGrupo(srd, hojas, { miUid = null, enlace = () => nul
         ${quien ? `<small>${quien}</small>` : ""}
         ${est.concentracion ? `<small class="concentrando">Concentrando: ${esc(est.concentracion.nombre)}${est.concentracion.salvacion ? ` · salvación CD ${est.concentracion.salvacion} pendiente` : ""}</small>` : ""}
       </div>`;
-    return `<div class="tarjeta-pj con-color color-pj-${colores[h.id]} ${h.asignacion === "acompanante" ? "acompanante" : ""}">${href ? `<a href="${esc(href)}" class="tarjeta-pj-enlace">${cuerpo}</a>` : `<div class="tarjeta-pj-enlace">${cuerpo}</div>`}${acciones(h, r)}</div>`;
+    return `<div class="tarjeta-pj con-color color-pj-${colores[h.id]} ${h.asignacion === "acompanante" ? "acompanante" : ""} ${h.caido ? "caido" : ""}">${href ? `<a href="${esc(href)}" class="tarjeta-pj-enlace">${cuerpo}</a>` : `<div class="tarjeta-pj-enlace">${cuerpo}</div>`}${acciones(h, r)}</div>`;
   }).join("")}</div>`;
 }
 

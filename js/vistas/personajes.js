@@ -5,7 +5,7 @@ import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612100132";
 import { cargarSrd } from "../srd.js?v=202612100132";
 import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana,
   controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad, ponerColor } from "../personajes.js?v=202612100132";
-import { misCampanasJugador, leerCampana, salirDeCampana, sesionesDe } from "../datos.js?v=202612100132";
+import { misCampanasJugador, leerCampana, salirDeCampana, sesionesDe, momentosDe } from "../datos.js?v=202612100132";
 import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612100132";
 import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612100132";
 import { htmlNav, NOMBRE_SECCION, cambiarCampanaJugador, cambiarPersonaje, recordarVisita } from "./navegacion.js?v=202612100132";
@@ -20,7 +20,7 @@ import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?
 import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612100132";
 import { estado, nombreEnPerfil } from "../estado.js?v=202612100132";
 const nombreYo = () => nombreEnPerfil("player");
-import { db, doc, collection } from "../firebase.js?v=202612100132";
+import { db, doc, collection, query, where } from "../firebase.js?v=202612100132";
 import { escuchar, refrescarVista } from "../vivo.js?v=202612100132";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
@@ -193,9 +193,10 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
     return;
   }
   if (seccion === "cronica") {
-    const sesiones = await sesionesDe(cid).catch(() => []);
-    vista.innerHTML = `${cabecera}<div class="con-barra">${htmlCronica(c, { soyDm: false, sesiones })}</div>${barra}`;
-    activarCronica(vista, c, false, { sesiones, misHojas: propias });
+    const [sesiones, momentos] = await Promise.all([sesionesDe(cid).catch(() => []), momentosDe(cid, false).catch(() => [])]);
+    vista.innerHTML = `${cabecera}<div class="con-barra">${htmlCronica(c, { soyDm: false, sesiones, momentos })}</div>${barra}`;
+    activarCronica(vista, c, false, { sesiones, misHojas: propias, momentos });
+    escuchar(query(collection(db, "campaigns", cid, "momentos"), where("secreto", "==", false)), () => refrescarVista(vista), (l) => l.map(m => [m.id, m.titulo, m.destacado]));
     escuchar(doc(db, "campaigns", cid), () => refrescarVista(vista), (x) => x && { mesa: x.mesa, ultimaVez: x.ultimaVez?.texto, d: x.description });
     escuchar(collection(db, "campaigns", cid, "sesiones"), () => refrescarVista(vista), firmaSesiones);
     vigilarConvoy(vista, cid, false);

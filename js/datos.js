@@ -281,6 +281,31 @@ export async function responderAsistencia(cid, id, respuesta) {
   await updateDoc(doc(db, "campaigns", cid, "sesiones", id), { [`asistencia.${uid()}`]: { ...respuesta, en: serverTimestamp() } });
 }
 
+// ---------- Memorial (phase C) ----------
+// campaigns/{cid}/momentos/{id}: the DM writes; players may only list the public ones (the query must say so for the rules).
+const colMomentos = (cid) => collection(db, "campaigns", cid, "momentos");
+export async function momentosDe(cid, soyDm) {
+  const snap = await getDocs(soyDm ? colMomentos(cid) : query(colMomentos(cid), where("secreto", "==", false)));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+export async function crearMomento(cid, m) {
+  const ref = doc(colMomentos(cid));
+  await setDoc(ref, { titulo: m.titulo, texto: m.texto || "", tipo: m.tipo || "otro", sesion: m.sesion || null,
+    personajes: m.personajes || [], nombres: m.nombres || [], secreto: !!m.secreto, destacado: !!m.destacado,
+    creado: serverTimestamp(), autorUid: uid() });
+  return ref.id;
+}
+export async function editarMomento(cid, id, campos) {
+  await updateDoc(doc(db, "campaigns", cid, "momentos", id), campos);
+}
+export async function borrarMomento(cid, id) {
+  const lote = writeBatch(db); lote.delete(doc(db, "campaigns", cid, "momentos", id)); await lote.commit();
+}
+// A fallen character (from a public "Caído" moment); `null` brings them back. Only the DM; the sheet itself doesn't change.
+export async function marcarCaido(cid, sid, momentoId) {
+  await updateDoc(doc(db, "campaigns", cid, "sheets", sid), { caido: momentoId ? { momentoId, en: serverTimestamp() } : deleteField() });
+}
+
 // XP levelling (A9): the party's shared XP (each member's XP) lives on the campaign doc; only the DM writes it.
 export async function guardarXpGrupo(cid, xp) {
   await updateDoc(doc(db, "campaigns", cid), { xpGrupo: Math.max(0, Math.floor(xp)) });

@@ -19,7 +19,7 @@ import { db, collection } from "../firebase.js?v=202612100132";
 import { escuchar, refrescarVista } from "../vivo.js?v=202612100132";
 
 const TIPOS = { nivel: "Nivel", dm: "Del DM", personaje: "Personaje", oro: "Oro", objeto: "Objeto", descanso: "Descanso", comercio: "Comercio",
-  convoy: "Convoy", recompensa: "Recompensa", sesion: "Sesión", general: "Aviso" };
+  convoy: "Convoy", recompensa: "Recompensa", sesion: "Sesión", momento: "Memorial", general: "Aviso" };
 const filtros = {};
 
 // Where a notice's link leads for this person.

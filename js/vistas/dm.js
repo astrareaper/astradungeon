@@ -12,7 +12,7 @@ import { htmlCombateDM, activarCombateDM } from "./combate.js?v=202612100132";
 import { estado } from "../estado.js?v=202612100132";
 import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, editarReglas, nuevoCodigo, desactivarCodigo,
-  enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana, sesionesDe
+  enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana, sesionesDe, momentosDe, crearMomento, marcarCaido
 } from "../datos.js?v=202612100132";
 import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, ponerColor, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl,
   controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612100132";
@@ -25,7 +25,8 @@ import { escuchar, refrescarVista } from "../vivo.js?v=202612100132";
 import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612100132";
 import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612100132";
 import { htmlNav, NOMBRE_SECCION, cambiarCampanaDM, cambiarPersonaje, htmlBarraSecciones, recordarVisita } from "./navegacion.js?v=202612100132";
-import { htmlCronica, activarCronica, firmaSesiones } from "./cronica.js?v=202612100132";
+import { htmlCronica, activarCronica, firmaSesiones, sesionActual } from "./cronica.js?v=202612100132";
+import { momentoDeNivel } from "../momentos.js?v=202612100132";
 import { porExperiencia, listaParaSubir, subenConElGrupo, companerosQueSiguen, umbral, PROGRESIONES, limiteNivel, difNivel, progresionDe, nivelGrupo, opcionesProgresion } from "../experiencia.js?v=202612100132";
 import { htmlExperienciaGrupo, htmlProgresionPj, grupoListo, darExperiencia, infoXp } from "./experiencia.js?v=202612100132";
 import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612100132";
@@ -239,6 +240,7 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
           enlace: (h) => `#/dm/c/${id}/h/${h.id}`,
           acciones: (h, r) => `${htmlProgresionPj(c, h, activas)}<div class="acciones"><button class="btn btn-chico ${listaParaSubir(c, h, activas) ? "btn-primario" : ""}" data-subir="${esc(h.id)}" ${r.nivel >= 20 ? "disabled" : ""}>Subir nivel</button>
             ${h.sheet.estado?.concentracion ? `<button class="btn btn-chico" data-romper="${esc(h.id)}">Romper concentración</button>` : ""}
+            ${h.caido ? `<button class="btn btn-chico" data-revivir="${esc(h.id)}">Volver a la vida</button>` : ""}
             ${h.jugadorUid ? `<button class="btn btn-chico" data-recuperar="${esc(h.id)}">Recuperar</button>`
               : h.mode === "pnj" || h.disponibilidad === "cubranme" ? `<a class="btn btn-chico" href="#/dm/c/${esc(id)}/h/${esc(h.id)}#quien">${h.mode === "pnj" ? "Dar a un jugador" : "Prestar"}</a>` : ""}</div>`
         })}
@@ -247,7 +249,8 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
           <button class="btn" data-descanso-grupo="largo">Descanso largo para todos</button>
         </div>
         ${porExperiencia(c) ? htmlExperienciaGrupo(c, activas) : ""}
-        <div class="acciones"><button id="subir-grupo" class="btn ${!porExperiencia(c) || grupoListo(c, activas) ? "btn-primario" : ""}">Subir de nivel al grupo${porExperiencia(c) ? "" : " (hito)"}</button></div>
+        <div class="acciones"><button id="subir-grupo" class="btn ${!porExperiencia(c) || grupoListo(c, activas) ? "btn-primario" : ""}">Subir de nivel al grupo${porExperiencia(c) ? "" : " (hito)"}</button>
+          <label class="casilla"><input type="checkbox" id="momento-nivel" checked> Guardarlo en el Memorial</label></div>
         <p class="nota">Suben juntos los que van con el grupo (y sus compañeros que lo siguen); los de experiencia propia o nivel fijo, aparte. Antes se guarda un punto de control automático, y cada jugador recibe un aviso para elegir sus mejoras.</p>` : ""}
         ${hojas.some(h => h.status === "pendiente") ? `<p class="nota">Hay personajes esperando tu revisión en <a href="#/dm/c/${esc(id)}/ajustes/jugadores">⚙ Jugadores</a>.</p>` : ""}
       </section>
@@ -338,10 +341,10 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
       <section class="tarjeta"><h2>Avisos</h2>${await htmlAvisos(id, avisos, { convoyHref: `#/dm/c/${id}/convoy`, porAprobar: await aprobables(id, true) })}</section>`,
     convoy: () => `<div id="convoy"></div>`,
     comercio: () => `<div id="convoy"></div>`,
-    cronica: () => htmlCronica(c, { soyDm: true, sesiones, hojas }),
+    cronica: () => htmlCronica(c, { soyDm: true, sesiones, hojas, momentos }),
   };
   const convoyEstado = seccion === "ajustes" ? await leerConvoy(id) : null;
-  const sesiones = seccion === "cronica" ? await sesionesDe(id).catch(() => []) : [];
+  const [sesiones, momentos] = seccion === "cronica" ? await Promise.all([sesionesDe(id).catch(() => []), momentosDe(id, true).catch(() => [])]) : [[], []];
   vista.innerHTML = `${cabecera}<div class="con-barra">${await (SECCIONES[seccion] || SECCIONES.grupo)()}</div>${barra}`;
   if (seccion === "ajustes") {
     activarSegmentos(vista, `ajustes:${id}`, ["jugadores", "reglas", "almacenes", "objetos", "datos"].includes(extra) ? extra : null);
@@ -352,7 +355,7 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
   if (seccion === "avisos") activarAprobar(vista, id, true);
   if (seccion === "combate") activarCombateDM(vista, id, { srd, hojas, c });
   if (seccion === "cronica") {
-    activarCronica(vista, c, true, { sesiones });
+    activarCronica(vista, c, true, { sesiones, momentos, hojas });
     escuchar(collection(db, "campaigns", id, "sesiones"), () => refrescarVista(vista), firmaSesiones);
   }
 
@@ -496,10 +499,28 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
     };
   });
   vista.querySelector("#subir-grupo")?.addEventListener("click", (ev) => {
-    const grupo = subenConElGrupo(activas).filter(h => (h.sheet.identidad.nivel || 1) < 20);
+    const grupo = subenConElGrupo(activas).filter(h => (h.sheet.identidad.nivel || 1) < 20 && !h.caido);
     if (!grupo.length) return toast("Nadie va con el grupo: sube a cada uno desde su tarjeta.", "error");
     if (!confirm(`¿Subir de nivel a ${grupo.length} personaje(s) del grupo?`)) return;
-    conCarga(ev.currentTarget, async () => { await subirNivel(grupo); toast("¡El grupo subió de nivel!"); estado.render(); });
+    const conMomento = vista.querySelector("#momento-nivel")?.checked;
+    conCarga(ev.currentTarget, async () => {
+      await subirNivel(grupo);
+      if (conMomento) { // C2: the level-up leaves its moment in the Memorial
+        const nivel = Math.max(...grupo.map(h => (h.sheet.identidad.nivel || 1) + 1));
+        const sesion = sesionActual(c, await sesionesDe(id).catch(() => []));
+        const m = momentoDeNivel(grupo, nivel, sesion);
+        await crearMomento(id, m);
+        await enviarAviso(id, { tipo: "momento", titulo: `Memorial: ${m.titulo}`, texto: m.texto, para: "todos" }).catch(e => console.warn(e));
+      }
+      toast("¡El grupo subió de nivel!"); estado.render();
+    });
+  });
+  vista.querySelectorAll("[data-revivir]").forEach(b => {
+    b.onclick = () => conCarga(b, async () => {
+      const h = activas.find(x => x.id === b.dataset.revivir);
+      await marcarCaido(id, h.id, null);
+      toast(`${h.name} vuelve con el grupo`); estado.render();
+    });
   });
   // The DM takes back a loaned character or a companion.
   vista.querySelectorAll("[data-recuperar]").forEach(b => {
