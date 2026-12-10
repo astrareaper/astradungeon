@@ -1,6 +1,6 @@
 // "Hoja | Gestión" switch: the sheet with its tabs on one side, the tools that act on the whole character (DM controls,
 // campaigns, copy/export/delete) on the other, so they don't sit under every tab of the sheet.
-import { esc } from "../ui.js?v=202612100132";
+import { esc } from "../ui.js?v=202612100150";
 
 // key (sheet or character id) → { seg, ruta }: the choice survives redraws of the same screen (a save, a live update),
 // but coming back to the character from elsewhere opens the sheet again

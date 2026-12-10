@@ -2,19 +2,19 @@
 // (monster HP, conditions) and everyone sees it at once. DM: list of encounters, prepare (party, bestiary monsters, quick
 // creatures), initiative, run (optional turn tracker, HP, conditions) and finish (XP, reward). Players: the public order.
 // Updates redraw only the encounter panel, never the whole page.
-import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612100132";
-import { db, doc, collection, query, where } from "../firebase.js?v=202612100132";
-import { escuchar } from "../vivo.js?v=202612100132";
-import { cargarMonstruos } from "../srd.js?v=202612100132";
-import { porExperiencia, repartir } from "../experiencia.js?v=202612100132";
-import { darExperiencia } from "./experiencia.js?v=202612100132";
-import { calcular } from "../reglas.js?v=202612100132";
+import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612100150";
+import { db, doc, collection, query, where } from "../firebase.js?v=202612100150";
+import { escuchar } from "../vivo.js?v=202612100150";
+import { cargarMonstruos } from "../srd.js?v=202612100150";
+import { porExperiencia, repartir } from "../experiencia.js?v=202612100150";
+import { darExperiencia } from "./experiencia.js?v=202612100150";
+import { calcular } from "../reglas.js?v=202612100150";
 import { CONDICIONES, VIDA, estadoVida, ordenar, moverTurno, tirarD20, nuevoId, pxTotal, escalaIniciativa, moverEnTabla, moverEnLinea,
-  iniciales, siguienteColor, encuentros, leerEncuentro, guardarEncuentro, crearEncuentro, borrarEncuentro } from "../combate.js?v=202612100132";
-import { htmlFichaMonstruo, VD_NUM } from "./bestiario.js?v=202612100132";
-import { abrirCatalogo } from "./catalogo.js?v=202612100132";
-import { coloresDeCampana, rangoDe, RANGOS } from "../colores.js?v=202612100132";
-import { svgClase } from "./iconosClase.js?v=202612100132";
+  iniciales, siguienteColor, encuentros, leerEncuentro, guardarEncuentro, crearEncuentro, borrarEncuentro } from "../combate.js?v=202612100150";
+import { htmlFichaMonstruo, VD_NUM } from "./bestiario.js?v=202612100150";
+import { abrirCatalogo } from "./catalogo.js?v=202612100150";
+import { coloresDeCampana, rangoDe, RANGOS } from "../colores.js?v=202612100150";
+import { svgClase } from "./iconosClase.js?v=202612100150";
 
 const ESTADOS = { preparando: "Preparando", en_curso: "En curso", terminado: "Terminado" };
 const signo = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
