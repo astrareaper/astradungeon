@@ -23,9 +23,11 @@ def cat_sumar(pag, clave, buscar=None, cant=1):
     for _ in range(cant): pag.click(f".catalogo-lista [data-sumar='{clave}']"); pag.wait_for_timeout(40)
     if pag.inner_text(f".catalogo-lista li[data-clave='{clave}'] .cuenta").strip() != str(cant): errores.append(f"catalog counter for {clave} is not {cant}")
     pag.wait_for_timeout(60)
-def cat_propio(pag, nombre, descripcion="", consumible=False, cant=1, peso=None):
+def cat_propio(pag, nombre, descripcion="", consumible=False, cant=1, peso=None, nota_dm=None, oculto=False):
     pag.click(".catalogo-propio summary")
     pag.fill("[data-cat=propio] input[name=nombre]", nombre)
+    if nota_dm is not None: pag.fill("[data-cat=propio] [name=notaDm]", nota_dm); pag.check("[data-cat=propio] input[name=clave]")
+    if oculto: pag.check("[data-cat=propio] input[name=oculto]")
     if descripcion: pag.fill("[data-cat=propio] [name=descripcion]", descripcion)
     if peso is not None: pag.fill("[data-cat=propio] input[name=peso]", str(peso))
     pag.fill("[data-cat=propio] input[name=cantidad]", str(cant))
@@ -497,7 +499,7 @@ with sync_playwright() as p:
     convoy_de(f"#/dm/c/{cid}/convoy")
     pag.click("#abrir-recompensa"); pag.wait_for_selector(".catalogo-lista li")
     cat_sumar(pag, "daga", buscar="daga", cant=2)
-    cat_propio(pag, "Amuleto de la luna", descripcion="Brilla de noche.")
+    cat_propio(pag, "Amuleto de la luna", descripcion="Brilla de noche.", nota_dm="Abre la cripta del capítulo 3", oculto=True)
     cat_propio(pag, "Poción de la abuela", consumible=True)
     if "4 objetos" not in pag.inner_text(".cesta-resumen"): errores.append(f"reward basket: {pag.inner_text('.cesta-resumen')}")
     pag.click(".catalogo-cesta [data-cat=revisar]")
@@ -507,7 +509,13 @@ with sync_playwright() as p:
     if not cv or cv["contenido"]["oro"] != 100 or len(cv["contenido"]["objetos"]) != 3: errores.append(f"reward not in the convoy: {cv}")
     amuleto = next((o["id"] for o in (cv or {}).get("contenido", {}).get("objetos", []) if o.get("nombre") == "Amuleto de la luna"), None)
     if not pag.evaluate("(cid) => [...window.__db.entries()].some(([k, v]) => k.startsWith(`campaigns/${cid}/avisos/`) && v.tipo === 'recompensa')", cid): errores.append("no reward notice")
-    paso("DM reward to the convoy (100 PO, 2 daggers, custom amulet)")
+    notas = pag.evaluate("(cid) => JSON.parse(JSON.stringify(window.__db.get(`campaigns/${cid}/dm/objetos`) || null))", cid)
+    if not notas or not any(n.get("nota") == "Abre la cripta del capítulo 3" and n.get("oculto") for n in notas["objetos"].values()): errores.append(f"DM private note not saved: {notas}")
+    am = next((o for o in convoy()["contenido"]["objetos"] if o.get("nombre") == "Amuleto de la luna"), {})
+    if (am.get("def") or {}).get("clave"): errores.append("a hidden key object shows its mark in the convoy")
+    pag.goto(URL + f"#/dm/c/{cid}/ajustes/objetos"); pag.wait_for_selector(".objetos-clave")
+    if "Abre la cripta" not in pag.input_value(".objetos-clave textarea") or "En Convoy" not in pag.inner_text(".objetos-clave"): errores.append(f"key objects list: {pag.inner_text('.objetos-clave')[:200]}")
+    paso("DM reward to the convoy (100 PO, 2 daggers, custom amulet with a private note, hidden key object)")
 
     # Thalia (libre): take a dagger, send the amulet to Brom, leave 10 PO in the convoy
     convoy_de(f"#/jugador/c/{cid}/h/{thalia}/convoy")

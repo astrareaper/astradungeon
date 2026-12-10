@@ -1,8 +1,8 @@
 // Rules engine: builds a level-1 character automatically and computes every derived value of a sheet.
 // A sheet ("hoja") stores choices and state only; everything else is calculated here.
 
-import { registrarPropios } from "./objetosPropios.js?v=202612091840";
-import { ocupacion, efectosActivos, defDe, esDosManos, dadoVersatil, municionDe, MAX_SINTONIZADOS } from "./equipo.js?v=202612091840";
+import { registrarPropios } from "./objetosPropios.js?v=202612091847";
+import { ocupacion, efectosActivos, defDe, esDosManos, dadoVersatil, municionDe, MAX_SINTONIZADOS } from "./equipo.js?v=202612091847";
 
 export const CARS = ["fue", "des", "con", "int", "sab", "car"];
 export const mod = (valor) => Math.floor((valor - 10) / 2);
@@ -615,7 +615,10 @@ export function calcular(srd, hoja, reglas = null) {
       id: o.id, indice: o.i, nombre: a.nombre, bono, competente, equipado: o.puesto, enMano,
       dano: texto(dadoDano), danoDos: versatil ? texto(versatil) : null, aDosManos: !!(versatil && o.dosManos) || esDosManos(a),
       versatil: !!versatil, tipoDano: a.tipoDano, propiedades: a.propiedades, magico: !!a.magico,
-      municion, municionQueda: municion ? (hoja.inventario.objetos.find(x => x.id === municion)?.cantidad || 0) : null,
+      // SRD ammunition of its kind plus custom ammunition made for it (def.municion = "flecha"…)
+      municion, municionQueda: municion ? hoja.inventario.objetos.filter(x => x.id === municion
+        || (srd.objetos[x.id]?.municion && srd.objetos[x.id].municion === (/\((.+)\)/.exec((a.propiedades || []).find(p => p.startsWith("munición")) || "")?.[1])))
+        .reduce((t, x) => t + (x.cantidad || 0), 0) : null,
       ligera: a.propiedades.includes("ligera") && !distancia,
       danoOtraMano: texto(dadoDano, estilos.has("dos_armas") || md < 0),
       maestria: (hoja.elecciones.maestrias || []).includes(a.baseId || o.id) ? a.maestria : null

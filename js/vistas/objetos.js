@@ -1,10 +1,10 @@
 // Object card (HTML) and the object catalog: name, type, key line, chips that explain themselves when tapped, "para ti" and a "Más" fold
 // with the summary and the original SRD text. The data comes from fichaObjeto (js/objetos.js).
-import { esc } from "../ui.js?v=202612091840";
-import { lineaDe, fichaObjeto as ficha, filtrarObjetos, todosLosObjetos, GRUPOS, SUBFILTROS, ORDENES } from "../objetos.js?v=202612091840";
-import { abrirCatalogo } from "./catalogo.js?v=202612091840";
-import { TIPOS_PROPIO, DADOS, TIPOS_DANO, RAREZAS, RANURAS_ACCESORIO, PROPIEDADES_ARMA, EFECTOS_PROPIO, construirDef } from "../objetosPropios.js?v=202612091840";
-import { calcular, pesoObjeto } from "../reglas.js?v=202612091840";
+import { esc } from "../ui.js?v=202612091847";
+import { lineaDe, fichaObjeto as ficha, filtrarObjetos, todosLosObjetos, GRUPOS, SUBFILTROS, ORDENES } from "../objetos.js?v=202612091847";
+import { abrirCatalogo } from "./catalogo.js?v=202612091847";
+import { TIPOS_PROPIO, DADOS, TIPOS_DANO, RAREZAS, RANURAS_ACCESORIO, PROPIEDADES_ARMA, EFECTOS_PROPIO, MUNICIONES, GRUPOS_HERRAMIENTA, FOCOS, construirDef } from "../objetosPropios.js?v=202612091847";
+import { calcular, pesoObjeto } from "../reglas.js?v=202612091847";
 
 // Options: `cantidad` (shown as ×n), `lado` (HTML at the right of the title: selection controls, a state),
 // `cuerpo` (HTML always visible under the line: charges, container picker), `mas` (extra HTML inside the fold),
@@ -66,10 +66,36 @@ const idPropio = () => `propio_${Date.now().toString(36)}${Math.random().toStrin
 // with the checks (errors stop it, warnings don't). The definition is built by construirDef (js/objetosPropios.js).
 const opcionesDe = (lista, elegido = "") => lista.map(([v, t]) => `<option value="${esc(v)}" ${v === elegido ? "selected" : ""}>${esc(t)}</option>`).join("");
 const MAX_EFECTOS = 4;
-export const camposPropio = (srd, conConsumible = true) => `
+export const camposPropio = (srd, conConsumible = true, { dm = false } = {}) => `
   <label>Tipo <select name="tipo" data-propio-tipo>${opcionesDe(TIPOS_PROPIO.filter(([v]) => conConsumible || v !== "consumible"))}</select></label>
   <label>Nombre <input name="nombre" maxlength="60" required placeholder="Ej. Espada de la marea"></label>
-  <label>Descripción <textarea name="descripcion" rows="2" maxlength="600" placeholder="Qué es y qué hace. Lo que la hoja no calcula (cambiar el clima, hablar con peces…) lo resuelve el DM en la mesa."></textarea></label>
+  <label>Descripción pública <textarea name="descripcion" rows="2" maxlength="600" placeholder="Lo que ve quien lo lleva. Lo que la hoja no calcula (cambiar el clima, hablar con peces…) lo resuelve el DM en la mesa."></textarea></label>
+  ${dm ? `<fieldset class="propio-seccion propio-dm"><legend>Solo para ti (DM)</legend>
+    <label>Nota privada <textarea name="notaDm" rows="2" maxlength="600" placeholder="Qué hace en la historia, qué tienes que hacer con él…"></textarea></label>
+    <label class="opcion"><input type="checkbox" name="clave"> Es un objeto clave de la historia</label>
+    <label class="opcion"><input type="checkbox" name="oculto"> Que no se note: el jugador lo ve como un objeto normal</label>
+    <small class="nota">La nota y la marca oculta se guardan aparte, donde solo tú las lees. Aparecen en ⚙ → Objetos clave.</small>
+  </fieldset>` : ""}
+
+  <fieldset class="propio-seccion" data-para="provisiones"><legend>Provisiones</legend>
+    <label>Puntos de descanso <input name="puntos" type="number" min="1" max="100" value="5">
+      <small>100 = descanso largo de todo el grupo; 25 = descanso corto. Una manzana vale 3; un pescado grande, 15.</small></label>
+  </fieldset>
+  <fieldset class="propio-seccion" data-para="municion"><legend>Munición</legend>
+    <label>Para <select name="municionTipo">${opcionesDe(MUNICIONES)}</select></label>
+  </fieldset>
+  <fieldset class="propio-seccion" data-para="herramienta"><legend>Herramienta</legend>
+    <label>Tipo <select name="grupoHerramienta">${opcionesDe(GRUPOS_HERRAMIENTA)}</select></label>
+  </fieldset>
+  <fieldset class="propio-seccion" data-para="foco"><legend>Foco</legend>
+    <label>Tipo <select name="foco">${opcionesDe(FOCOS)}</select></label>
+  </fieldset>
+  <fieldset class="propio-seccion" data-para="pergamino"><legend>Pergamino</legend>
+    <label>Conjuro <select name="conjuro"><option value="">Elige…</option>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<optgroup label="${n === 0 ? "Trucos" : `Nivel ${n}`}">${Object.values(srd.conjuros).filter(c => c.nivel === n).sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join("")}</optgroup>`).join("")}</select></label>
+  </fieldset>
+  <fieldset class="propio-seccion" data-para="contenedor"><legend>Contenedor mágico</legend>
+    <label>Guarda sin pesar (lb) <input name="capacidad" type="number" min="1" value="100"></label>
+  </fieldset>
 
   <fieldset class="propio-seccion" data-para="arma"><legend>Arma</legend>
     <div class="formulario en-linea">
@@ -192,7 +218,10 @@ export function leerPropio(form) {
   const { def, errores } = construirDef(datos);
   if (!def) return errores[0];
   const id = idPropio();
-  return { clave: id, id, nombre: def.nombre, def, ...(def.resumen ? { descripcion: def.resumen } : {}), peso: def.peso || 0,
+  // DM-only part: the private note and a key object that doesn't show as one travel apart (never in the sheet)
+  const privado = datos.notaDm || datos.oculto ? { nota: String(datos.notaDm || "").trim(), clave: !!(datos.clave || datos.tipo === "clave"), oculto: !!datos.oculto } : null;
+  if (privado?.oculto) delete def.clave;
+  return { clave: id, id, nombre: def.nombre, def, ...(privado ? { privado } : {}), ...(def.resumen ? { descripcion: def.resumen } : {}), peso: def.peso || 0,
     ...(def.consumible ? { consumible: true } : {}), cantidadInicial: Math.max(1, Math.min(99, Math.floor(Number(datos.cantidad)) || 1)), detalle: "Objeto propio" };
 }
 
@@ -207,7 +236,7 @@ export const objetoDeCesta = (srd, { el, cantidad }) => ({
 // quantity is the most you can pick); without it, the whole SRD equipment. `para()` → {clave, hoja, reglas} | null:
 // the character the cards measure "para ti" against (may change while open, e.g. the reward's "Para").
 // Other options go to abrirCatalogo (titulo, uno, cabecera, revisar, alConfirmar, unidad).
-export function abrirCatalogoObjetos(srd, { fuente = null, para = () => null, propio = false, propioConsumible = true, ...resto }) {
+export function abrirCatalogoObjetos(srd, { fuente = null, para = () => null, propio = false, propioConsumible = true, propioDm = false, ...resto }) {
   const elementos = fuente
     ? fuente.filter(o => o.cantidad > 0).map(o => ({ ...o, clave: o.clave || o.id, nombre: srd.objetos[o.id]?.nombre || o.nombre || o.id, max: o.cantidad,
         detalle: srd.objetos[o.id] ? lineaDe(ficha(srd, o)) : "Objeto propio" }))
@@ -232,7 +261,7 @@ export function abrirCatalogoObjetos(srd, { fuente = null, para = () => null, pr
     valor: (el) => srd.objetos[el.id]?.precio ?? 0,
     tarjeta: (el, lado) => htmlFichaObjeto(fichaDe(el), { lado, clave: `cat:${el.clave}` }),
     alDibujar: (caja) => activarFichas(caja),
-    ...(propio ? { propio: { html: camposPropio(srd, propioConsumible), leer: leerPropio, activar: (form) => activarPropio(srd, form) } } : {}),
+    ...(propio ? { propio: { html: camposPropio(srd, propioConsumible, { dm: propioDm }), leer: leerPropio, activar: (form) => activarPropio(srd, form) } } : {}),
     ...resto
   });
 }

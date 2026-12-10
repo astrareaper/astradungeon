@@ -3,8 +3,13 @@
 // The definition travels with the object (`o.def`) and is installed in srd.objetos when first seen (`registrarPropio`).
 // Rules suggest, never block: impossible data are errors (a range of 0, no damage dice); unusual choices are warnings.
 
-export const TIPOS_PROPIO = [["equipo", "Equipo o herramienta"], ["consumible", "Consumible"], ["arma", "Arma"], ["armadura", "Armadura"],
-  ["escudo", "Escudo"], ["accesorio", "Accesorio mágico (anillo, capa, botas…)"]];
+export const TIPOS_PROPIO = [["equipo", "Equipo"], ["consumible", "Consumible"], ["provisiones", "Provisiones (comida)"], ["municion", "Munición"],
+  ["arma", "Arma"], ["armadura", "Armadura"], ["escudo", "Escudo"], ["accesorio", "Accesorio mágico (anillo, capa, botas…)"],
+  ["herramienta", "Herramienta o instrumento"], ["foco", "Foco de conjuros"], ["pergamino", "Pergamino de conjuro"],
+  ["contenedor", "Contenedor mágico"], ["tesoro", "Tesoro (gemas, arte, monedas raras)"], ["clave", "Objeto clave / de historia"]];
+export const MUNICIONES = [["flecha", "Flechas"], ["virote", "Virotes"], ["bala", "Balas"], ["aguja", "Agujas"]];
+export const GRUPOS_HERRAMIENTA = [["artesano", "De artesano"], ["instrumento", "Instrumento musical"], ["juego", "Juego"], ["otras", "Otras"]];
+export const FOCOS = [["arcano", "Arcano (hechicero, brujo, mago)"], ["druidico", "Druídico (druida, explorador)"], ["sagrado", "Sagrado (clérigo, paladín)"]];
 export const DADOS = ["1", "1d4", "1d6", "1d8", "1d10", "1d12", "2d4", "2d6", "2d8", "2d10", "2d12", "3d6", "3d8", "4d6"];
 export const TIPOS_DANO = ["contundente", "cortante", "perforante", "ácido", "frío", "fuego", "fuerza", "necrótico", "psíquico", "radiante", "relámpago", "trueno", "veneno"];
 export const RAREZAS = [["", "Normal (no mágico)"], ["común", "Común"], ["poco común", "Poco común"], ["rara", "Rara"], ["muy rara", "Muy rara"], ["legendaria", "Legendaria"], ["artefacto", "Artefacto"]];
@@ -38,6 +43,7 @@ export function construirDef(datos) {
   const bono = Math.max(0, Math.min(5, Math.floor(num(datos.bono))));
   const sintonizacion = !!datos.sintonizacion;
   const efectos = [];
+  const efectosBase = []; // effects the type itself brings (a magic container)
   let base = null;
   let categoria = tipo === "accesorio" ? (datos.ranura === "anillo" ? "anillo" : "maravilloso") : tipo === "consumible" ? "maravilloso" : tipo;
 
@@ -87,6 +93,27 @@ export function construirDef(datos) {
     categoria = "armadura";
   }
   if (tipo === "armadura") categoria = "armadura";
+  // types without combat numbers: what they are is a field of the definition
+  const extra = {};
+  if (tipo === "provisiones") {
+    const puntos = Math.floor(num(datos.puntos));
+    if (puntos < 1 || puntos > 100) errores.push("Los puntos de provisión van de 1 a 100 (100 = descanso largo de todo el grupo).");
+    extra.provision = puntos;
+  }
+  if (tipo === "municion") extra.municion = MUNICIONES.some(([v]) => v === datos.municionTipo) ? datos.municionTipo : "flecha";
+  if (tipo === "herramienta") extra.grupo = GRUPOS_HERRAMIENTA.some(([v]) => v === datos.grupoHerramienta) ? datos.grupoHerramienta : "otras";
+  if (tipo === "foco") extra.foco = FOCOS.some(([v]) => v === datos.foco) ? datos.foco : "arcano";
+  if (tipo === "pergamino") {
+    if (!datos.conjuro) errores.push("Elige el conjuro del pergamino.");
+    extra.conjuro = datos.conjuro;
+  }
+  if (tipo === "contenedor") {
+    const cap = Math.floor(num(datos.capacidad));
+    if (cap < 1) errores.push("Escribe cuánto guarda el contenedor (lb).");
+    else efectosBase.push({ tipo: "contenedor", capacidad: cap });
+  }
+  if (tipo === "tesoro") extra.tesoro = true;
+  if (tipo === "clave" || datos.clave) extra.clave = true;
 
   // effects from the builder (any type; on weapons and armour they add to the bonus)
   for (const e of [].concat(datos.efectos || [])) {
@@ -106,9 +133,10 @@ export function construirDef(datos) {
     efectos.push(efecto);
   }
 
-  const magico = !!(rareza || bono || efectos.length || sintonizacion);
+  efectos.push(...efectosBase);
+  const magico = !!(rareza || bono || efectos.length || sintonizacion || tipo === "pergamino");
   if (bono && rareza && BONO_RAREZA[bono] && BONO_RAREZA[bono] !== rareza) avisos.push(`En el SRD un +${bono} suele ser ${BONO_RAREZA[bono]}; lo marcaste ${rareza}.`);
-  if (magico && !rareza) avisos.push("Tiene efectos mágicos: elige su rareza para el precio sugerido.");
+  if (magico && !rareza && tipo !== "pergamino") avisos.push("Tiene efectos mágicos: elige su rareza para el precio sugerido.");
   if (tipo === "accesorio" && !efectos.length && !descripcion) avisos.push("Un accesorio sin efectos ni descripción no hará nada en la hoja.");
   let precio = datos.precio === "" || datos.precio == null ? null : Math.max(0, num(datos.precio));
   if (precio == null && rareza && PRECIO_RAREZA[rareza]) precio = tipo === "consumible" ? PRECIO_RAREZA[rareza] / 2 : PRECIO_RAREZA[rareza];
@@ -121,13 +149,14 @@ export function construirDef(datos) {
   if (cargas && cargas.recupera !== "todas" && !/^\d+(d\d+)?([+-]\d+)?$/.test(cargas.recupera)) errores.push("Las cargas se recuperan con «todas» o una tirada como 1d6+1.");
 
   if (errores.length) return { def: null, errores, avisos };
-  const consumible = tipo === "consumible" || !!datos.consumible;
+  const consumible = ["consumible", "provisiones", "municion", "pergamino"].includes(tipo) || !!datos.consumible;
   const comun = { nombre, peso, ...(precio != null ? { precio, costo: `${precio.toLocaleString("es-MX")} PO` } : {}), ...(descripcion ? { resumen: descripcion } : {}),
     ...(consumible ? { consumible: true } : {}), propio: true };
   let def;
   if (!magico && base) def = { ...base, ...comun };
-  else if (!magico) def = { tipo: "equipo", ...comun };
-  else def = { tipo: "magico", categoria: tipo === "consumible" ? "poción" : categoria, rareza: rareza || "poco común", sintonizacion,
+  else if (!magico) def = { tipo: tipo === "herramienta" ? "herramienta" : tipo === "foco" ? "foco" : "equipo", ...extra, ...comun };
+  else def = { tipo: "magico", categoria: tipo === "consumible" ? "poción" : tipo === "pergamino" ? "pergamino" : tipo === "contenedor" ? "maravilloso" : categoria,
+    rareza: rareza || (tipo === "pergamino" ? "común" : "poco común"), sintonizacion, ...extra,
     ...(sintonizacion && datos.sintonizacionPor ? { sintonizacionPor: String(datos.sintonizacionPor).trim() } : {}),
     ...(tipo === "accesorio" && datos.ranura ? { ranura: datos.ranura } : {}), efectos, ...(cargas ? { cargas } : {}),
     ...(base ? { baseDef: base } : {}), ...comun };

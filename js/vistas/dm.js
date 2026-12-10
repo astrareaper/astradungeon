@@ -1,32 +1,33 @@
 // DM profile: campaign list, create campaign, campaign detail (invite code, requests, players).
-import { COSTE_DESCANSO, puntosProvision } from "../provisiones.js?v=202612091840";
-import { abrirCatalogo } from "./catalogo.js?v=202612091840";
-import { htmlFichaObjeto } from "./objetos.js?v=202612091840";
-import { fichaObjeto } from "../objetos.js?v=202612091840";
-import { coloresDeCampana, colorLibre, ocupados } from "../colores.js?v=202612091840";
-import { montarModoLibre } from "./modoLibre.js?v=202612091840";
-import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091840";
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091840";
-import { htmlCombateDM, activarCombateDM } from "./combate.js?v=202612091840";
-import { estado } from "../estado.js?v=202612091840";
+import { leerNotasObjetos, guardarNotasObjetos } from "../notasDm.js?v=202612091847";
+import { COSTE_DESCANSO, puntosProvision } from "../provisiones.js?v=202612091847";
+import { abrirCatalogo } from "./catalogo.js?v=202612091847";
+import { htmlFichaObjeto } from "./objetos.js?v=202612091847";
+import { fichaObjeto } from "../objetos.js?v=202612091847";
+import { coloresDeCampana, colorLibre, ocupados } from "../colores.js?v=202612091847";
+import { montarModoLibre } from "./modoLibre.js?v=202612091847";
+import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091847";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091847";
+import { htmlCombateDM, activarCombateDM } from "./combate.js?v=202612091847";
+import { estado } from "../estado.js?v=202612091847";
 import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, editarReglas, nuevoCodigo, desactivarCodigo,
   enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana
-} from "../datos.js?v=202612091840";
+} from "../datos.js?v=202612091847";
 import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, ponerColor, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl,
-  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612091840";
-import { cargarSrd } from "../srd.js?v=202612091840";
-import { calcular, conSigno, CARS, especieDe } from "../reglas.js?v=202612091840";
-import { montarHojaJugable, descansar } from "./hoja.js?v=202612091840";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612091840";
-import { db, doc, collection } from "../firebase.js?v=202612091840";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612091840";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091840";
-import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612091840";
-import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612091840";
-import { configurarAlmacen, leerConvoy, cambiarModo, almacenes as listaAlmacenes, consumirProvisiones } from "../convoy.js?v=202612091840";
-import { generarPregenerado } from "../pregenerado.js?v=202612091840";
-import { sugerir, aplicarNivel } from "../subida.js?v=202612091840";
+  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612091847";
+import { cargarSrd } from "../srd.js?v=202612091847";
+import { calcular, conSigno, CARS, especieDe } from "../reglas.js?v=202612091847";
+import { montarHojaJugable, descansar } from "./hoja.js?v=202612091847";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612091847";
+import { db, doc, collection } from "../firebase.js?v=202612091847";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612091847";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091847";
+import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612091847";
+import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612091847";
+import { configurarAlmacen, leerConvoy, cambiarModo, almacenes as listaAlmacenes, consumirProvisiones } from "../convoy.js?v=202612091847";
+import { generarPregenerado } from "../pregenerado.js?v=202612091847";
+import { sugerir, aplicarNivel } from "../subida.js?v=202612091847";
 
 // Campaign rules form fields (creation and the Campaña tab): carrying weight, coin weight, convoy capacities.
 const CARGA = [["libre", "Sin límite (casual): no se cuenta el peso"], ["srd", "Reglas del SRD: capacidad FUE × 15; si te pasas, velocidad 5 pies"],
@@ -247,7 +248,7 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
       </section>`,
     ajustes: async () => `
       <h2 class="titulo-ajustes">Ajustes de la campaña</h2>
-      ${htmlSegmentos([["jugadores", `Jugadores${pendientes.length ? ` <span class="insignia">${pendientes.length}</span>` : ""}`], ["reglas", "Reglas"], ["almacenes", "Almacenes"], ["datos", "Datos"]])}
+      ${htmlSegmentos([["jugadores", `Jugadores${pendientes.length ? ` <span class="insignia">${pendientes.length}</span>` : ""}`], ["reglas", "Reglas"], ["almacenes", "Almacenes"], ["objetos", "Objetos clave"], ["datos", "Datos"]])}
       <div data-segmento="jugadores">
       <section class="tarjeta">
         <h2>Solicitudes ${pendientes.length ? `<span class="insignia">${pendientes.length}</span>` : ""}</h2>
@@ -298,6 +299,7 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
       </section>
       </div>
       <div data-segmento="almacenes"><div id="ajustes-almacenes"></div></div>
+      <div data-segmento="objetos"><div id="ajustes-objetos"></div></div>
       <div data-segmento="datos">
       <section class="tarjeta">
         <h2>Datos de la campaña</h2>
@@ -324,8 +326,9 @@ export async function vistaCampanaDM(vista, id, seccion = "grupo", extra = null)
   const convoyEstado = seccion === "ajustes" ? await leerConvoy(id) : null;
   vista.innerHTML = `${cabecera}<div class="con-barra">${await (SECCIONES[seccion] || SECCIONES.grupo)()}</div>${barra}`;
   if (seccion === "ajustes") {
-    activarSegmentos(vista, `ajustes:${id}`, ["jugadores", "reglas", "almacenes", "datos"].includes(extra) ? extra : null);
+    activarSegmentos(vista, `ajustes:${id}`, ["jugadores", "reglas", "almacenes", "objetos", "datos"].includes(extra) ? extra : null);
     await montarAjustesAlmacenes(vista.querySelector("#ajustes-almacenes"), id);
+    await montarObjetosClave(vista.querySelector("#ajustes-objetos"), id, hojas);
   }
   if (seccion === "convoy" || seccion === "comercio") await montarConvoy(vista, vista.querySelector("#convoy"), { cid: id, c, srd, soyDm: true, hojas: activas, comercio: seccion === "comercio" });
   if (seccion === "avisos") activarAprobar(vista, id, true);
@@ -717,7 +720,10 @@ export async function vistaHojaDM(vista, cid, sid) {
     ${htmlBarra(pestanasDM(cid, sinLeer(avisos).length), "grupo")}`;
   vigilarAvisos(vista, cid, true);
   vigilarConvoy(vista, cid, true);
-  const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, async (hoja, _antes, motivo) => { await guardarDM(hoja, "edit", motivo); return guardada; }, toast, { modo: "dm", reglas: c.reglas || { carga: "libre" } });
+  const jugable = montarHojaJugable(vista.querySelector("#hoja"), srd, h.sheet, async (hoja, _antes, motivo) => { await guardarDM(hoja, "edit", motivo); return guardada; }, toast, {
+    modo: "dm", reglas: c.reglas || { carga: "libre" },
+    alPrivados: (lista) => guardarNotasObjetos(cid, lista).then(() => toast("Nota privada guardada (⚙ → Objetos clave)")).catch(e => toast(mensajeError(e), "error"))
+  });
   activarQuien(vista, cid, h, c, activas);
   vista.querySelector("#form-color")?.addEventListener("change", (ev) => {
     ponerColor(cid, sid, Number(ev.target.value)).then(() => { toast("Color guardado"); estado.render(); }).catch(e => toast(mensajeError(e), "error"));
@@ -935,5 +941,39 @@ async function abrirDescansoProvisiones({ cid, srd, activas, tipo, nombre, desca
       for (const h of activas) { const f = frescas.find(x => x.id === h.id); if (f) h.sheet = f.sheet; }
       await descansarGrupo(` · ${p} puntos de provisiones`);
     }
+  });
+}
+
+// ⚙ → Objetos clave: the custom objects with a private note or marked as key, where each one is now (who carries it, which
+// storage) and its note, editable. An object that left the campaign shows as "Ya no está".
+async function montarObjetosClave(caja, cid, hojas) {
+  if (!caja) return;
+  const [notas, alms] = await Promise.all([leerNotasObjetos(cid).catch(() => ({})), listaAlmacenes(cid).catch(() => [])]);
+  const donde = (id) => [
+    ...hojas.filter(h => h.status === "activo").filter(h => (h.sheet.inventario?.objetos || []).some(o => o.id === id)).map(h => `Lo lleva ${h.name}`),
+    ...alms.filter(a => a.contenido.objetos.some(o => o.id === id)).map(a => `En ${a.nombre}`)];
+  const lista = Object.entries(notas).sort((a, b) => (b[1].creado || 0) - (a[1].creado || 0));
+  caja.innerHTML = `<section class="tarjeta"><h2>Objetos clave y notas</h2>
+    <p class="nota">Los objetos propios a los que les pusiste una nota privada o marcaste como clave. Solo tú ves esto.</p>
+    ${lista.length ? `<ul class="lista objetos-clave">${lista.map(([id, n]) => {
+      const d = donde(id);
+      return `<li data-nota="${esc(id)}"><div><strong>${esc(n.nombre || id)}</strong>
+        <small>${d.length ? esc(d.join(" · ")) : "Ya no está en la campaña"}${n.clave ? " · clave" : ""}${n.oculto ? " · no se nota" : ""}</small></div>
+        <form class="formulario" data-editar-nota="${esc(id)}"><textarea name="nota" rows="2" maxlength="600">${esc(n.nota || "")}</textarea>
+          <div class="acciones"><button class="btn btn-chico btn-primario" type="submit">Guardar nota</button>
+          <button class="btn btn-chico btn-peligro" type="button" data-borrar-nota="${esc(id)}">Olvidar</button></div></form></li>`;
+    }).join("")}</ul>` : `<p class="nota">Aún no hay. Al crear un objeto propio en una recompensa, una oferta o la hoja de un personaje, usa «Solo para ti (DM)».</p>`}
+  </section>`;
+  caja.querySelectorAll("[data-editar-nota]").forEach(f => {
+    f.onsubmit = (ev) => {
+      ev.preventDefault();
+      conCarga(f.querySelector("button[type=submit]"), async () => { await guardarNotasObjetos(cid, [], { [f.dataset.editarNota]: { nota: new FormData(f).get("nota").trim() } }); toast("Nota guardada"); });
+    };
+  });
+  caja.querySelectorAll("[data-borrar-nota]").forEach(b => {
+    b.onclick = () => {
+      if (!confirm("¿Olvidar esta nota? El objeto sigue donde está.")) return;
+      conCarga(b, async () => { await guardarNotasObjetos(cid, [], { [b.dataset.borrarNota]: null }); toast("Nota borrada"); estado.render(); });
+    };
   });
 }

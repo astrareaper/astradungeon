@@ -1,21 +1,22 @@
 // Convoy section of the campaign space (players and DM): the party's storages (the convoy, always open, and the ones the
 // DM creates: bank, house…, opened and closed by the DM), inbox "Por recibir", requests waiting for approval,
 // trade, DM rewards and undo, and each storage's history.
-import { esc, toast, conCarga } from "../ui.js?v=202612091840";
-import { controlDe } from "../personajes.js?v=202612091840";
-import { estado } from "../estado.js?v=202612091840";
-import { db, doc, collection } from "../firebase.js?v=202612091840";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612091840";
-import { nombreDeObjeto, esConsumible } from "./hoja.js?v=202612091840";
-import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612091840";
-import { fichaObjeto } from "../objetos.js?v=202612091840";
-import { pesoObjeto } from "../reglas.js?v=202612091840";
+import { guardarNotasObjetos } from "../notasDm.js?v=202612091847";
+import { esc, toast, conCarga } from "../ui.js?v=202612091847";
+import { controlDe } from "../personajes.js?v=202612091847";
+import { estado } from "../estado.js?v=202612091847";
+import { db, doc, collection } from "../firebase.js?v=202612091847";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612091847";
+import { nombreDeObjeto, esConsumible } from "./hoja.js?v=202612091847";
+import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612091847";
+import { fichaObjeto } from "../objetos.js?v=202612091847";
+import { pesoObjeto } from "../reglas.js?v=202612091847";
 import {
   almacenes as listaAlmacenes, crearAlmacen, configurarAlmacen, moverEntreAlmacenes, envios, solicitudes, movimientos, pendientesPara, textoObjetos, textoSolicitud, partes, DESHACIBLES,
   cambiarModo, darRecompensa, moverAlConvoy, deshacer, tomar, depositar, enviar, repartir,
   aceptarEnvio, rechazarEnvio, pedir, cancelarSolicitud, resolverSolicitud,
   tratos, precioSugerido, textoSugerido, responderVenta, ofrecerCompra, aceptarTrato, cerrarTrato
-} from "../convoy.js?v=202612091840";
+} from "../convoy.js?v=202612091847";
 
 const MODOS = {
   libre: ["Libre", "Cualquiera puede tomar, enviar o repartir sin pedir permiso. Todos reciben un aviso de quién tomó qué."],
@@ -505,7 +506,7 @@ function activarComercio(contenedor, cid, srd, grupo, abiertos, hecho, hojas = [
   contenedor.querySelector("#abrir-oferta")?.addEventListener("click", () => {
     let para = grupo[0];
     abrirCatalogoObjetos(srd, {
-      titulo: "Ofrecer un objeto", uno: true, propio: true,
+      titulo: "Ofrecer un objeto", uno: true, propio: true, propioDm: true,
       para: () => paraDe(hojas, para?.sid, reglas),
       cabecera: {
         html: () => `<label>Para <select data-para>${grupo.map(p => `<option value="${esc(p.sid)}" ${p.sid === para?.sid ? "selected" : ""}>${esc(p.nombre)}</option>`).join("")}</select></label>`,
@@ -527,6 +528,7 @@ function activarComercio(contenedor, cid, srd, grupo, abiertos, hecho, hojas = [
         if (campo.value === "" && campo.placeholder === "" || !Number.isFinite(precio) || precio < 0) return "Escribe un precio en PO";
         if (!srd.objetos[objeto.id]) { if (!objeto.peso) delete objeto.peso; } else { delete objeto.peso; }
         await ofrecerCompra(cid, para, objeto, precio, String(d.get("nota") || "").trim());
+        if (cesta[0].el.privado) await guardarNotasObjetos(cid, [cesta[0].el]).catch(e => console.warn(e));
         hecho(`Oferta enviada a ${para.nombre}`);
       }
     });
@@ -554,7 +556,7 @@ function activarRecompensa(contenedor, cid, srd, grupo, hecho, todos, aid, hojas
     const opcionesPara = () => `${todos.map(a => `<option value="almacen:${a.aid}" ${destino === `almacen:${a.aid}` ? "selected" : ""}>${esc(a.nombre)}${a.capacidadObjetos === 0 ? " (solo oro)" : ""}</option>`).join("")}
       ${grupo.length ? `<optgroup label="Un personaje">${grupo.map(p => `<option value="${esc(p.sid)}" ${destino === p.sid ? "selected" : ""}>${esc(p.nombre)}</option>`).join("")}</optgroup>` : ""}`;
     abrirCatalogoObjetos(srd, {
-      titulo: "Dar recompensa", propio: true, vacioPermitido: true,
+      titulo: "Dar recompensa", propio: true, propioDm: true, vacioPermitido: true,
       para: () => paraDe(hojas, destino, reglas),
       cabecera: {
         html: () => `<label>Para <select data-para>${opcionesPara()}</select></label>`,
@@ -574,6 +576,8 @@ function activarRecompensa(contenedor, cid, srd, grupo, hecho, todos, aid, hojas
         const al = para ? null : todos.find(a => `almacen:${a.aid}` === destino);
         if (al && objetos.length && al.capacidadObjetos === 0) return `${al.nombre} no guarda objetos: entrégalos a un personaje (el oro sí puede ir ahí).`;
         await darRecompensa(cid, { destino: para, objetos, oro, nota: String(d.get("nota") || "").trim(), aid: para ? "estado" : destino.slice(8) });
+        const privados = cesta.filter(x => x.el.privado).map(x => x.el);
+        if (privados.length) await guardarNotasObjetos(cid, privados).catch(e => console.warn(e));
         hecho(`Recompensa entregada a ${nombreDestino()}`);
       }
     });

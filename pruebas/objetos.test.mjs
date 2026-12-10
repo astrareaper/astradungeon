@@ -111,5 +111,25 @@ si(construirDef({ tipo: "arma", nombre: "X", dano: "1d6", tipoDano: "cortante", 
 si(construirDef({ tipo: "equipo", nombre: "" }).errores.length, "no name is an error");
 igual(construirDef({ tipo: "consumible", nombre: "Tónico", rareza: "común" }).def.precio, 50, "magic consumable: half price");
 
+// more kinds: provisions, scroll, magic container, key object, treasure, custom ammunition counted by its weapon
+const prov = construirDef({ tipo: "provisiones", nombre: "Pastel de carne", puntos: "12" });
+si(prov.def?.provision === 12 && prov.def.consumible, "custom provisions");
+si(construirDef({ tipo: "provisiones", nombre: "X", puntos: "0" }).errores.length, "provisions need points");
+const perg = construirDef({ tipo: "pergamino", nombre: "Pergamino de bola de fuego", conjuro: "fireball" });
+si(perg.def?.tipo === "magico" && perg.def.categoria === "pergamino" && perg.def.conjuro === "fireball" && perg.def.consumible, "scroll");
+const fPerg = fichaObjeto(srd, { id: "propio_perg", def: perg.def });
+si(fPerg.linea[0].startsWith(srd.conjuros.fireball.nombre), `scroll card line: ${fPerg.linea}`);
+const bolsa = construirDef({ tipo: "contenedor", nombre: "Saco sin fondo", rareza: "poco común", capacidad: "300" });
+si(bolsa.def?.efectos.some(e => e.tipo === "contenedor" && e.capacidad === 300), "magic container");
+const llave = construirDef({ tipo: "clave", nombre: "Llave de hueso" });
+si(llave.def?.clave && fichaObjeto(srd, { id: "propio_llave", def: llave.def }).chips.some(c => c.t === "objeto clave"), "key object chip");
+si(fichaObjeto(srd, { id: "propio_gema", def: construirDef({ tipo: "tesoro", nombre: "Rubí", precio: "500" }).def }).tipo.startsWith("Tesoro"), "treasure");
+const flechas = construirDef({ tipo: "municion", nombre: "Flechas de plata", municionTipo: "flecha" });
+const arquero = construirAutomatico(srd, { clase: "explorador", especie: "humano", trasfondo: srd.listaTrasfondos[0].id });
+arquero.inventario.objetos = [{ id: "arco_largo", cantidad: 1, equipado: true, ranura: "mano_principal" }, { id: "flechas", cantidad: 20 }, { id: "propio_flechas", cantidad: 5, def: flechas.def }];
+const arco = calcular(srd, arquero).ataques.find(a => a.id === "arco_largo");
+igual(arco?.municionQueda, 25, "custom arrows count for the longbow");
+igual(fichaObjeto(srd, { id: "pan_x", ...{} }).tipo, "Objeto propio", "unknown object");
+
 console.log(errores ? `\n${errores} errores` : "objetos: todo bien");
 process.exit(errores ? 1 : 0);

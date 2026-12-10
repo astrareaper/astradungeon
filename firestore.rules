@@ -234,6 +234,11 @@ service cloud.firestore {
         }
       }
 
+      // ---------- DM-only notes (custom objects' private notes, key objects) ----------
+      match /dm/{docId} {
+        allow read, write: if signedIn() && isDm(cid);
+      }
+
       // ---------- Notices (the bell in the campaign bar) ----------
       match /avisos/{aid} {
         allow read: if signedIn() && (isDm(cid) || isMember(cid));

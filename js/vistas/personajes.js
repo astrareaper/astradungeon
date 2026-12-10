@@ -1,24 +1,24 @@
 // Player: character detail page (sheet + actions: send to campaign, copy, delete).
-import { coloresDeCampana, ocupados } from "../colores.js?v=202612091840";
-import { montarModoLibre } from "./modoLibre.js?v=202612091840";
-import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091840";
-import { cargarSrd } from "../srd.js?v=202612091840";
+import { coloresDeCampana, ocupados } from "../colores.js?v=202612091847";
+import { montarModoLibre } from "./modoLibre.js?v=202612091847";
+import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612091847";
+import { cargarSrd } from "../srd.js?v=202612091847";
 import { leerPersonaje, enviarACampana, eliminarPersonaje, copiarPersonaje, estadoEnCampanas, quitarCampanaDeLista, guardarPersonaje, leerHojaCampana, guardarHojaCampana, hojasDeCampana,
-  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad, ponerColor } from "../personajes.js?v=202612091840";
-import { misCampanasJugador, leerCampana, salirDeCampana } from "../datos.js?v=202612091840";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091840";
-import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612091840";
-import { montarConvoy } from "./convoy.js?v=202612091840";
-import { tratos, pedirVenta } from "../convoy.js?v=202612091840";
-import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612091840";
-import { nivelesPendientes } from "../subida.js?v=202612091840";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612091840";
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091840";
-import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612091840";
-import { estado, nombreEnPerfil } from "../estado.js?v=202612091840";
+  controlDe, loJuega, textoAsignacion, liberarHoja, marcarDisponibilidad, ponerColor } from "../personajes.js?v=202612091847";
+import { misCampanasJugador, leerCampana, salirDeCampana } from "../datos.js?v=202612091847";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612091847";
+import { htmlBarra, pestanasJugador, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, recordarPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612091847";
+import { montarConvoy } from "./convoy.js?v=202612091847";
+import { tratos, pedirVenta } from "../convoy.js?v=202612091847";
+import { montarHojaJugable, htmlHoja, activarPestanas } from "./hoja.js?v=202612091847";
+import { nivelesPendientes } from "../subida.js?v=202612091847";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612091847";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612091847";
+import { htmlCombateJugador, montarCombateJugador, vigilarCombate } from "./combate.js?v=202612091847";
+import { estado, nombreEnPerfil } from "../estado.js?v=202612091847";
 const nombreYo = () => nombreEnPerfil("player");
-import { db, doc, collection } from "../firebase.js?v=202612091840";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612091840";
+import { db, doc, collection } from "../firebase.js?v=202612091847";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612091847";
 
 const ESTADOS = { pendiente: ["Esperando al DM", "pendiente"], activo: ["Aprobado", "ok"], rechazado: ["Rechazado", "mal"], desconocido: ["—", ""] };
 
@@ -273,6 +273,7 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
       } catch (e) { toast(mensajeError(e), "error"); }
     },
     alSubirOro: (n, motivo) => enviarAviso(cid, { tipo: "oro", titulo: `${h.name} sumó ${n} PO`, texto: motivo, para: "dm", enlace: `#/dm/c/${cid}/h/${sid}` }).catch(e => console.warn(e)),
+    alQuitarPropio: (o, motivo) => enviarAviso(cid, { tipo: "objeto", titulo: `${h.name} quitó un objeto propio: ${o.nombre || o.def?.nombre || "sin nombre"}`, texto: motivo, para: "dm", enlace: `#/dm/c/${cid}/ajustes/objetos` }).catch(e => console.warn(e)),
     subidaPermitida: eligeNivel,
     alElegirNivel: (n) => enviarAviso(cid, { tipo: "nivel", titulo: `${h.name} eligió sus mejoras de nivel ${n}`, para: "dm", enlace: `#/dm/c/${cid}/h/${sid}` }).catch(e => console.warn(e))
   });

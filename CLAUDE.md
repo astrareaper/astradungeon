@@ -26,9 +26,13 @@ Product decisions, user flows, data model and visual identity live in the claude
 - `js/app.js` router (`#/jugador`, `#/jugador/crear`, `#/jugador/p/{id}`, `#/jugador/c/{cid}/h/{sid}[/grupo|/convoy|/comercio|/combate|/avisos]`,
   `#/dm`, `#/dm/bestiario`, `#/dm/c/{id}[/jugadores|/convoy|/comercio|/combate[/{eid}]|/avisos|/campana]`, `#/dm/c/{cid}/h/{sid}`, `#/unirse/{code}`); calls `soltarEscuchas()`
   before each render. A second `#` is an in-page anchor (`#/dm/c/x/h/y#quien`), not part of the route.
-- Campaign space: every campaign screen has a bottom bar (`js/vistas/campana.js`: `htmlBarra`, `pestanasJugador`
-  Hoja · Grupo · Convoy · Avisos, `pestanasDM` Grupo · Jugadores · Convoy · Avisos · Campaña, party cards, notices list with
-  quick "Aprobar", `vigilarConvoy` badge + automatic receipt of approved requests). Player home
+- Campaign space: every campaign screen has a bottom bar for playing (`js/vistas/campana.js`: `htmlBarra`, `pestanasJugador`
+  Hoja · Grupo · Convoy · Comercio · Combate · Avisos, `pestanasDM` Grupo · Convoy · Comercio · Combate · Avisos) and settings behind
+  the ⚙ of the campaign header (`htmlCabeceraCampana`): DM `#/dm/c/{cid}/ajustes[/jugadores|/reglas|/almacenes|/objetos|/datos]`
+  (requests + invite + members, rules incl. convoy mode and rests, storages `montarAjustesAlmacenes`, key objects, data; old
+  `/jugadores` and `/campana` routes land there), player `#/jugador/c/{cid}/h/{sid}/ajustes` (colour, "¿Vas a faltar?",
+  give back a loan, leave the campaign). Party cards, notices list with quick "Aprobar", `vigilarConvoy` badges (Convoy and
+  Comercio apart) + automatic receipt of approved requests. Player home
   "Mis personajes" is a card grid with one card per copy (Personal original, Campaña, Esperando al DM, Rechazado) and filters.
 - `js/avisos.js` campaign notices (the bell): `enviarAviso`, `misAvisos`, `sinLeer`, `marcarLeidos`. Sent on DM level-up
   (to the owner), character approved/rejected, player level-up picks (to "dm"), and DM messages to the party.
@@ -78,7 +82,8 @@ Product decisions, user flows, data model and visual identity live in the claude
   Catalog cards always show a − n + counter (no typing; above 0 = in the basket), a message + pulse in the basket bar,
   validation errors inside the review (`alConfirmar` returns the text). Toasts sit above the catalog.
 - Custom objects with rules: `js/objetosPropios.js` (pure) — `construirDef(datos)` → `{def, errores, avisos}` (types: equipo,
-  consumible, arma, armadura, escudo, accesorio; magic part: rarity → suggested price, bonus, attunement, `efectos` from
+  consumible, provisiones, municion (counts for its weapon), arma, armadura, escudo, accesorio, herramienta, foco, pergamino
+  (`conjuro`), contenedor (magic), tesoro, clave; magic part: rarity → suggested price, bonus, attunement, `efectos` from
   `EFECTOS_PROPIO`, charges). The definition has the SRD shape and travels with the object as `o.def` (inventory, convoy,
   envíos, trades); `registrarPropio(srd, o)` installs it in `srd.objetos` (a magic weapon/armour also installs `<id>__base`),
   called by `calcular`, `defDe` and `fichaObjeto`. Form + live preview card: `camposPropio` / `activarPropio` / `leerPropio`
@@ -90,8 +95,23 @@ Product decisions, user flows, data model and visual identity live in the claude
 - "Hoja | Gestión" switch (`js/vistas/segmentos.js`): the DM's campaign sheet page has Hoja and Gestión del DM (Quién lo lleva,
   history with its alert badge, Forzar valores); custom traits are added from the Rasgos tab (`#form-rasgo`, DM mode); the
   personal character pages (player and DM) have Hoja and Campañas y opciones. The choice survives redraws of the same screen.
-- Comercio has its own screen (`#/jugador/c/{cid}/h/{sid}/comercio`, `#/dm/c/{cid}/comercio`; `montarConvoy(..., {comercio: true})`),
-  reached from a card in the Convoy (shops will live there); trade notices link to it.
+- Comercio is its own tab (`#/jugador/c/{cid}/h/{sid}/comercio`, `#/dm/c/{cid}/comercio`; `montarConvoy(..., {comercio: true})`);
+  shops will live there; trade notices link to it.
+- Joining a campaign (`vistaUnirse`): "¿Con quién juegas?" — one of my characters (sent with the join request: `enviarACampana`
+  works while the join is pending, the rules allow it; approving that sheet lets the player in), "Crear uno nuevo"
+  (sessionStorage `astra:crearPara`, sent when the builder saves) or later.
+- Accent colours (`js/colores.js`): sheet doc `color` (index into `PALETA_PJ`, 10), unique per campaign (`coloresDeCampana`
+  auto-assigns the rest, `colorLibre` on approval, `ocupados` for the picker `htmlSelectorColor`); classes `color-pj-n`;
+  monster ranks `rango` (normal/elite/jefe/legendario, `rangoDe`) with reserved colours.
+- Personal character pages: Hoja · Editar · Campañas. Editar has the playground (`js/vistas/modoLibre.js`: `modoLibre`,
+  `respaldos` ≤5 checkpoints on the characters doc via `guardarModoLibre`; level up/down with `bajarNivel` in `js/subida.js`,
+  force values, back to level 1, "Rehacer en el creador" = builder draft with `editando` that replaces the character).
+- Rests with provisions (`js/provisiones.js`): campaign `reglas.descansoLargo|descansoCorto` = "libre" | "provisiones";
+  cost 100 / 25 points for the whole party; own provision list (group "provisiones", `provision` points; SRD rations 20);
+  the DM picks food from open storages + inventories (`abrirDescansoProvisiones` in dm.js, `consumirProvisiones` in convoy.js)
+  or rests without eating (noted).
+- DM private notes (`js/notasDm.js`): `campaigns/{cid}/dm/objetos` (DM-only rule) `{objetos: {id: {nombre, nota, clave, oculto}}}`;
+  filled from "Solo para ti (DM)" in the custom object form (rewards, offers, DM sheet); ⚙ → Objetos clave shows where each is.
 - `js/estado.js` signed-in user, `users/{uid}` doc, profiles (Jugador / DM).
 - `js/ui.js` `esc`, `toast`, `conCarga`, `mensajeError`, `cargando`.
 - `js/datos.js` users, campaigns, invites, join requests. `js/personajes.js` characters, campaign sheets,
@@ -218,8 +238,9 @@ Product decisions, user flows, data model and visual identity live in the claude
 ## Tests (run all before every push)
 - `node pruebas/lanzar.test.mjs` (casting), `node pruebas/equipo.test.mjs` (slots, hands, magic effects, carrying, charges)
   and `node pruebas/importar.test.mjs` (JSON import/export round trip, custom species/background).
-- `node pruebas/objetos.test.mjs` (object cards, "para ti", catalog filters, custom objects with rules) and
-  `node pruebas/combate.test.mjs` (initiative scale, table/timeline reorder rules, initials).
+- `node pruebas/objetos.test.mjs` (object cards, "para ti", catalog filters, custom objects with rules),
+  `node pruebas/combate.test.mjs` (initiative scale, table/timeline reorder rules, initials) and `node pruebas/colores.test.mjs`.
+- `node --check` misses some template-literal errors: the simulation (or loading the page) is the real syntax check.
 - `node pruebas/motor.test.mjs`: 432 class/species/background combinations through the engine, plus every class
   levelled 1→20 with the assistant's suggested picks.
 - `cd pruebas/simulacion && python3 prueba_flujo.py`: whole player + DM flow in headless Chromium

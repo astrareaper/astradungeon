@@ -1,15 +1,15 @@
 // Character sheet rendering (read-only view used by players and DMs).
-import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612091840";
-import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612091840";
-import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612091840";
-import { esc, mensajeError } from "../ui.js?v=202612091840";
-import { fichaObjeto, lineaDe } from "../objetos.js?v=202612091840";
-import { tarjetaConjuro } from "./conjuros.js?v=202612091840";
-import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612091840";
-import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612091840";
-import { firmaDe } from "../vivo.js?v=202612091840";
-import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612091840";
-import { nivelesPendientes } from "../subida.js?v=202612091840";
+import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612091847";
+import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612091847";
+import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612091847";
+import { esc, mensajeError } from "../ui.js?v=202612091847";
+import { fichaObjeto, lineaDe } from "../objetos.js?v=202612091847";
+import { tarjetaConjuro } from "./conjuros.js?v=202612091847";
+import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612091847";
+import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612091847";
+import { firmaDe } from "../vivo.js?v=202612091847";
+import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612091847";
+import { nivelesPendientes } from "../subida.js?v=202612091847";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],
@@ -166,7 +166,7 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
           const equipar = equipable ? `<button class="btn btn-chico ${o.equipado ? "btn-activo" : ""}" data-equipar="${i}" title="${o.equipado && o.ranura ? esc(NOMBRE_RANURA[o.ranura]) : "Se pone en la primera ranura libre"}">${o.equipado ? "Equipado" : "Equipar"}</button>` : "";
           // fixed action bar: quantity on the left, the buttons always in the same order, Quitar always last
           const cantidadHtml = !jugable ? (o.cantidad > 1 ? `<span class="cantidad">×${o.cantidad}</span>` : "")
-            : restringido ? (consumible ? `<span class="cantidad">${o.cantidad}</span><button class="btn btn-chico" data-usar="${i}" ${o.cantidad ? "" : "disabled"}>Usar</button>`
+            : restringido ? (consumible ? `<span class="cantidad">${o.cantidad}</span><button class="btn btn-chico" data-usar="${i}" ${o.cantidad ? "" : "disabled"}>${d?.conjuro ? "Leer" : "Usar"}</button>`
               : o.cantidad > 1 ? `<span class="cantidad">×${o.cantidad}</span>` : "")
             : `<span class="contador"><button class="btn-mini" data-cantidad="${i}" data-delta="-1" aria-label="Uno menos">−</button>
               <span class="cantidad">${o.cantidad}</span>
@@ -684,7 +684,7 @@ export function descansar(srd, hoja, tipo) {
 
 // Wires up the in-play controls. `aplicar(fn, mensaje, motivo)` runs fn on the sheet, then saves and re-renders
 // (`motivo` goes to the campaign history). `alSubirOro(n, motivo)`: a campaign player added gold.
-export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSubirOro = null, alVender = null, avisar = () => {}, reglas = { carga: "srd" } } = {}) {
+export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSubirOro = null, alVender = null, avisar = () => {}, reglas = { carga: "srd" }, alQuitarPropio = null, alPrivados = null } = {}) {
   const restringido = modo === "jugador";
   const r = calcular(srd, hoja, reglas);
   const cantidad = () => Math.max(1, Number(raiz.querySelector("#cantidad-pg")?.value) || 1);
@@ -1099,6 +1099,7 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
           x.cantidad -= n;
           if (x.cantidad <= 0) h.inventario.objetos.splice(i, 1);
         }, "Objeto quitado", motivo);
+        if (o.id.startsWith("propio_")) alQuitarPropio?.(o, motivo); // custom objects may matter to the story: the DM hears of it
       };
     };
   });
@@ -1184,7 +1185,7 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
   // "+ Añadir objetos": the catalog, measuring every card against this sheet; several objects and quantities at once.
   raiz.querySelector("#abrir-catalogo")?.addEventListener("click", () => {
     abrirCatalogoObjetos(srd, {
-      titulo: `Añadir a ${hoja.historia?.nombre || "la hoja"}`, propio: true, propioConsumible: modo === "dm",
+      titulo: `Añadir a ${hoja.historia?.nombre || "la hoja"}`, propio: true, propioConsumible: modo === "dm", propioDm: modo === "dm" && !!alPrivados,
       para: () => ({ clave: "hoja", hoja, reglas }),
       revisar: { boton: "Añadir a la hoja", ir: "Revisar y añadir" },
       alConfirmar: async (cesta) => {
@@ -1199,6 +1200,8 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
               : { id: o.id, cantidad: o.cantidad, equipado: false });
           }
         }, nuevos.length === 1 ? `${nuevos[0].nombre} añadido` : `${nuevos.length} objetos añadidos`);
+        const privados = cesta.filter(x => x.el.privado).map(x => x.el);
+        if (privados.length) alPrivados?.(privados);
       }
     });
   });
@@ -1211,7 +1214,7 @@ export function pestanaActiva(raiz) {
 // Mounts a playable sheet in `contenedor`: re-renders on every change and saves with a short delay.
 // `guardar(hoja, antes)` receives the sheet and the last saved version (needed for the campaign history).
 // `guardar(hoja, antes, motivo)`: `motivo` sums up the reasons given since the last save (for the campaign history).
-export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}, { alElegirNivel = null, enlaceConvoy = "", modo = "personal", alSubirOro = null, alVender = null, enVenta = null, reglas = { carga: "srd" }, subidaPermitida = true } = {}) {
+export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () => {}, { alElegirNivel = null, enlaceConvoy = "", modo = "personal", alSubirOro = null, alVender = null, enVenta = null, reglas = { carga: "srd" }, subidaPermitida = true, alQuitarPropio = null, alPrivados = null } = {}) {
   let motivos = [];
   let pestana = "estadisticas";
   let temporizador = null;
@@ -1248,7 +1251,7 @@ export function montarHojaJugable(contenedor, srd, hoja, guardar, avisar = () =>
     });
     activarPestanas(contenedor, fichasAbiertas, filtrosHoja);
     contenedor.querySelectorAll("[data-pestana]").forEach(b => b.addEventListener("click", () => { pestana = b.dataset.pestana; }));
-    activarJuego(contenedor, srd, hoja, aplicar, { modo, alSubirOro, alVender, avisar, reglas });
+    activarJuego(contenedor, srd, hoja, aplicar, { modo, alSubirOro, alVender, avisar, reglas, alQuitarPropio, alPrivados });
   };
   const aplicar = (fn, mensaje, motivo = "") => {
     fn(hoja);

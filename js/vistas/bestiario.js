@@ -1,7 +1,7 @@
 // SRD bestiary for the DM: search, filters and the stat block in Spanish (#/dm/bestiario).
 // `htmlFichaMonstruo` is reused by encounters.
-import { esc, cargando, mensajeError } from "../ui.js?v=202612091840";
-import { cargarMonstruos } from "../srd.js?v=202612091840";
+import { esc, cargando, mensajeError } from "../ui.js?v=202612091847";
+import { cargarMonstruos } from "../srd.js?v=202612091847";
 
 const CARS = [["fue", "FUE"], ["des", "DES"], ["con", "CON"], ["int", "INT"], ["sab", "SAB"], ["car", "CAR"]];
 const HABILIDADES = { acrobacias: "Acrobacias", trato_animales: "Trato con animales", arcanos: "Arcanos", atletismo: "Atletismo", engano: "Engaño",

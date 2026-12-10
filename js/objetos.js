@@ -2,9 +2,9 @@
 // weapon properties and masteries, and the "para ti" lines (proficiency, what it changes on a given sheet, weight).
 // Used by the inventory, the Equipo tab and the catalogs (rewards, adding to a sheet, trade, convoy).
 // The texts are AstraDungeon's own short summaries of the SRD 5.2.1 rules.
-import { calcular, competenteConArma, pesoObjeto, conSigno } from "./reglas.js?v=202612091840";
-import { registrarPropio } from "./objetosPropios.js?v=202612091840";
-import { defDe, ranurasPara, equipar, NOMBRE_RANURA, MAX_SINTONIZADOS } from "./equipo.js?v=202612091840";
+import { calcular, competenteConArma, pesoObjeto, conSigno } from "./reglas.js?v=202612091847";
+import { registrarPropio } from "./objetosPropios.js?v=202612091847";
+import { defDe, ranurasPara, equipar, NOMBRE_RANURA, MAX_SINTONIZADOS } from "./equipo.js?v=202612091847";
 
 // Weapon properties, keyed by the start of the property text in equipo.json ("versátil (1d8)", "munición 80/320 (flecha)"…).
 export const PROPIEDADES = {
@@ -146,10 +146,10 @@ export function fichaObjeto(srd, o, { hoja = null, r = null, indice = null, regl
       explica: armadura.categoria === "escudo" ? "Ponerte o quitarte el escudo te cuesta una acción." : armadura.categoria === "ligera" ? "Ponértela lleva 1 minuto y quitártela, otro." : armadura.categoria === "media" ? "Ponértela lleva 5 minutos y quitártela, 1." : "Ponértela lleva 10 minutos y quitártela, 5." });
   } else if (base?.tipo === "herramienta") {
     f.tipo = NOMBRE_HERR[base.grupo] || "Herramienta";
-    f.resumen = resumenPropio(base.id);
+    f.resumen = resumenPropio(base.id) || base.resumen || "";
   } else if (base?.tipo === "foco") {
-    f.tipo = base.id === "libro_de_conjuros" ? "Libro de conjuros" : "Foco de conjuros";
-    f.resumen = resumenPropio(base.id);
+    f.tipo = base.id === "libro_de_conjuros" ? "Libro de conjuros" : `Foco de conjuros${base.foco ? ` · ${{ arcano: "arcano", druidico: "druídico", sagrado: "sagrado" }[base.foco]}` : ""}`;
+    f.resumen = resumenPropio(base.id) || base.resumen || "";
   } else if (base?.tipo === "paquete") {
     f.tipo = "Paquete de equipo";
     f.resumen = base.contenido || "";
@@ -159,6 +159,15 @@ export function fichaObjeto(srd, o, { hoja = null, r = null, indice = null, regl
       : base.consumible ? "Consumible" : "Equipo de aventura";
     f.resumen = base.resumen || "";
     if (base.lote) f.linea.push(`se vende de ${base.lote} en ${base.lote}`);
+  }
+  // custom kinds: ammunition, treasure, key objects, spell scrolls
+  if (base?.municion && !base.lote) f.tipo = `Munición · ${{ flecha: "flechas", virote: "virotes", bala: "balas", aguja: "agujas" }[base.municion] || base.municion}`;
+  if (base?.tesoro) { f.tipo = "Tesoro"; f.chips.push({ t: "se vende por su valor", explica: "No hace nada en la hoja: vale lo que dice su precio." }); }
+  if (base?.clave) { if (base.tipo !== "magico") f.tipo = "Objeto clave"; f.chips.unshift({ t: "objeto clave", clase: "clave", explica: "Importante para la historia. Si lo vendes o lo quitas, tu DM recibe un aviso." }); }
+  if (base?.conjuro && srd.conjuros?.[base.conjuro]) {
+    const c = srd.conjuros[base.conjuro];
+    f.linea.unshift(`${c.nombre} (${c.nivel === 0 ? "truco" : `nivel ${c.nivel}`})`);
+    f.detalles.push({ t: "Al leerlo", texto: `Lanzas ${c.nombre} sin gastar espacio ni componentes; el pergamino se gasta. ${c.resumen || ""}` });
   }
   // provisions: their points for rests (100 = a long rest of the whole party, 25 = a short one)
   const puntos = base?.provision || o.def?.provision;
