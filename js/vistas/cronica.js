@@ -4,15 +4,15 @@
 // Sesiones (B3): every session, newest first, with its summary or why it was cancelled. Memorial and Historia show as
 // "pronto". The DM programs, edits, closes (with a summary that becomes "La última vez") and cancels sessions; players
 // answer for themselves. "Que me cubran" marks the player's characters as available for a loan until the session closes.
-import { esc, toast, conCarga, fecha } from "../ui.js?v=202612162035";
-import { guardarMesa, guardarUltimaVez, crearSesion, editarSesion, borrarSesion, responderAsistencia } from "../datos.js?v=202612162035";
-import { marcarDisponibilidad } from "../personajes.js?v=202612162035";
-import { enviarAviso } from "../avisos.js?v=202612162035";
-import { estado, nombreEnPerfil } from "../estado.js?v=202612162035";
-import { proxima, ordenadas, siguienteNumero, conteo, minimo, coberturasPendientes, fechaSesion, cuando, diasHasta, RESPUESTAS, ESTADOS } from "../sesiones.js?v=202612162035";
-import { htmlMemorial, activarMemorial, htmlMomentoPortada } from "./memorial.js?v=202612162035";
-import { visibles } from "../momentos.js?v=202612162035";
-import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612162035";
+import { esc, toast, conCarga, fecha } from "../ui.js?v=202612162036";
+import { guardarMesa, guardarUltimaVez, crearSesion, editarSesion, borrarSesion, responderAsistencia } from "../datos.js?v=202612162036";
+import { marcarDisponibilidad } from "../personajes.js?v=202612162036";
+import { enviarAviso } from "../avisos.js?v=202612162036";
+import { estado, nombreEnPerfil } from "../estado.js?v=202612162036";
+import { proxima, ordenadas, siguienteNumero, conteo, minimo, coberturasPendientes, fechaSesion, cuando, diasHasta, RESPUESTAS, ESTADOS } from "../sesiones.js?v=202612162036";
+import { htmlMemorial, activarMemorial, htmlMomentoPortada } from "./memorial.js?v=202612162036";
+import { visibles } from "../momentos.js?v=202612162036";
+import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612162036";
 
 const parrafos = (t) => esc(t || "").split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
 export const jugadoresDe = (c) => Object.entries(c.members || {}).map(([uid, m]) => ({ uid, nombre: m.name || "Jugador" }));
