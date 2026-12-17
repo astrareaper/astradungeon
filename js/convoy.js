@@ -8,11 +8,11 @@
 // quantities, writes the sheet history (escribirCambioHoja) and a movement whose antes/despues match the stored convoy
 // exactly (firestore.rules checks it, like the sheet history).
 // Objects travel as { id, nombre, descripcion?, consumible?, cantidad }: SRD ids as they are, custom ones start with "propio_".
-import { db, doc, collection, getDoc, getDocs, setDoc, query, where, runTransaction, serverTimestamp } from "./firebase.js?v=202612100300";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612100300";
-import { limpiar, escribirCambioHoja } from "./personajes.js?v=202612100300";
-import { enviarAviso } from "./avisos.js?v=202612100300";
-import { ms } from "./ui.js?v=202612100300";
+import { db, doc, collection, getDoc, getDocs, setDoc, query, where, runTransaction, serverTimestamp } from "./firebase.js?v=202612162031";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612162031";
+import { limpiar, escribirCambioHoja } from "./personajes.js?v=202612162031";
+import { enviarAviso } from "./avisos.js?v=202612162031";
+import { ms } from "./ui.js?v=202612162031";
 
 const yo = () => estado.user.uid;
 const vacio = () => ({ oro: 0, objetos: [] });
@@ -496,9 +496,10 @@ export async function responderVenta(cid, t, precio) {
 }
 
 // DM: offer an item to a character for a price.
-export async function ofrecerCompra(cid, hoja, objeto, precio, nota = "") {
+// `tienda` {tid, itemId, cantidad}: the offer answers a shop request (D5); if it is turned down the stock comes back.
+export async function ofrecerCompra(cid, hoja, objeto, precio, nota = "", tienda = null) {
   const r = doc(ref.tratos(cid));
-  await setDoc(r, { ...limpiar({ sentido: "compra", uid: hoja.uid, sheetId: hoja.sid, nombrePj: hoja.nombre, objeto, precio, nota, estado: "ofertado" }), creado: serverTimestamp() });
+  await setDoc(r, { ...limpiar({ sentido: "compra", uid: hoja.uid, sheetId: hoja.sid, nombrePj: hoja.nombre, objeto, precio, nota, estado: "ofertado", ...(tienda ? { tienda } : {}) }), creado: serverTimestamp() });
   aviso(cid, { tipo: "comercio", titulo: `Te ofrecen ${textoObjetos([objeto])} por ${precio} PO`, texto: nota || "Acéptalo o recházalo en Comercio (desde el Convoy).", para: [hoja.uid] });
 }
 

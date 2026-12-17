@@ -7,9 +7,9 @@
 //   campaigns/{cid}.bibliotecas {bid: {nombre, ver: {tipo: oculta|revelado|consultable}}}
 //   campaigns/{cid}/biblioteca/{bid_eid} public copies players read · campaigns/{cid}/propuestas/{id} player proposals
 //   reportes/{id} · config/admins {uids}
-import { db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, writeBatch, serverTimestamp, deleteField } from "./firebase.js?v=202612100300";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612100300";
-import { cuentasDe, copiaElemento, publicoDe, versionesABorrar, diferencias } from "./homebrew.js?v=202612100300";
+import { db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, writeBatch, serverTimestamp, deleteField } from "./firebase.js?v=202612162031";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612162031";
+import { cuentasDe, copiaElemento, publicoDe, versionesABorrar, diferencias } from "./homebrew.js?v=202612162031";
 
 const uid = () => estado.user.uid;
 export const LIBRO = "libro";
@@ -202,4 +202,23 @@ export async function pedidosDe(cid, tid, soyDm) {
 }
 export async function resolverPedido(cid, tid, pid, estadoNuevo) {
   await updateDoc(doc(db, "campaigns", cid, "tiendas", tid, "pedidos", pid), { estado: estadoNuevo, resuelto: Date.now() });
+}
+
+// Shop offers that were turned down (rejected by the player or withdrawn by the DM) give their stock back once:
+// the shop keeps the ids of the offers already returned in `devueltos`.
+export async function devolverExistencias(cid, tiendas) {
+  const snap = await getDocs(query(collection(db, "campaigns", cid, "tratos"), where("estado", "in", ["rechazado", "cancelado"])));
+  const tratos = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => t.tienda?.tid);
+  const cambiadas = [];
+  for (const t of tiendas) {
+    const nuevos = tratos.filter(x => x.tienda.tid === t.id && !(t.devueltos || []).includes(x.id));
+    if (!nuevos.length) continue;
+    const objetos = (t.objetos || []).map(o => ({ ...o }));
+    for (const x of nuevos) { const o = objetos.find(y => y.id === x.tienda.itemId); if (o && o.stock != null) o.stock += x.tienda.cantidad || 1; }
+    const devueltos = [...(t.devueltos || []), ...nuevos.map(x => x.id)].slice(-200);
+    await updateDoc(doc(db, "campaigns", cid, "tiendas", t.id), { objetos: limpiar(objetos), devueltos });
+    Object.assign(t, { objetos, devueltos });
+    cambiadas.push(t.nombre);
+  }
+  return cambiadas;
 }

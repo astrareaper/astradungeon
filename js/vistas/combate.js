@@ -2,20 +2,20 @@
 // (monster HP, conditions) and everyone sees it at once. DM: list of encounters, prepare (party, bestiary monsters, quick
 // creatures), initiative, run (optional turn tracker, HP, conditions) and finish (XP, reward). Players: the public order.
 // Updates redraw only the encounter panel, never the whole page.
-import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612100300";
-import { db, doc, collection, query, where } from "../firebase.js?v=202612100300";
-import { escuchar } from "../vivo.js?v=202612100300";
-import { cargarMonstruos } from "../srd.js?v=202612100300";
-import { prepararBibliotecas, bestiarioConBiblioteca, revelarMonstruos } from "./bibliotecaCampana.js?v=202612100300";
-import { porExperiencia, repartir } from "../experiencia.js?v=202612100300";
-import { darExperiencia } from "./experiencia.js?v=202612100300";
-import { calcular } from "../reglas.js?v=202612100300";
+import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612162031";
+import { db, doc, collection, query, where } from "../firebase.js?v=202612162031";
+import { escuchar } from "../vivo.js?v=202612162031";
+import { cargarMonstruos } from "../srd.js?v=202612162031";
+import { prepararBibliotecas, bestiarioConBiblioteca, revelarMonstruos } from "./bibliotecaCampana.js?v=202612162031";
+import { porExperiencia, repartir } from "../experiencia.js?v=202612162031";
+import { darExperiencia } from "./experiencia.js?v=202612162031";
+import { calcular } from "../reglas.js?v=202612162031";
 import { CONDICIONES, VIDA, estadoVida, ordenar, moverTurno, tirarD20, nuevoId, pxTotal, escalaIniciativa, moverEnTabla, moverEnLinea,
-  iniciales, siguienteColor, encuentros, leerEncuentro, guardarEncuentro, crearEncuentro, borrarEncuentro } from "../combate.js?v=202612100300";
-import { htmlFichaMonstruo, VD_NUM } from "./bestiario.js?v=202612100300";
-import { abrirCatalogo } from "./catalogo.js?v=202612100300";
-import { coloresDeCampana, rangoDe, RANGOS } from "../colores.js?v=202612100300";
-import { svgClase } from "./iconosClase.js?v=202612100300";
+  iniciales, siguienteColor, encuentros, leerEncuentro, guardarEncuentro, crearEncuentro, borrarEncuentro } from "../combate.js?v=202612162031";
+import { htmlFichaMonstruo, VD_NUM } from "./bestiario.js?v=202612162031";
+import { abrirCatalogo } from "./catalogo.js?v=202612162031";
+import { coloresDeCampana, rangoDe, RANGOS } from "../colores.js?v=202612162031";
+import { svgClase } from "./iconosClase.js?v=202612162031";
 
 const ESTADOS = { preparando: "Preparando", en_curso: "En curso", terminado: "Terminado" };
 const signo = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
@@ -81,6 +81,7 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas, c = null }) {
   let guardando = Promise.resolve();
   const guardar = () => { guardando = guardando.then(() => guardarEncuentro(cid, e)).catch(err => toast(mensajeError(err), "error")); return guardando; };
   const hojaDe = (sid) => activas.find(h => h.id === sid);
+  const enEncuentro = (sid) => e.participantes.some(p => p.sheetId === sid);
   const pgHoja = (h) => { try { const r = calcular(srd, h.sheet); return { pg: h.sheet.estado?.pg ?? r.pgMax, pgMax: r.pgMax, ca: r.ca, ini: r.iniciativa }; } catch { return null; } };
 
   const anadirMonstruo = (m, cuantos) => {
@@ -212,6 +213,7 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas, c = null }) {
         <div class="acciones pie-encuentro">
           ${e.estado === "en_curso" ? `<button class="btn" id="terminar">Terminar combate</button>` : ""}
           ${e.estado === "terminado" ? `<button class="btn" id="reabrir">Reabrir</button>` : ""}
+          <button class="btn" id="duplicar-encuentro">Duplicar</button>
           <button class="btn btn-peligro" id="borrar-encuentro">Borrar encuentro</button>
         </div>
         ${pxTodos && e.estado !== "terminado" ? `<p class="nota">Monstruos: ${pxTodos.toLocaleString("es-MX")} PX en total.</p>` : ""}
@@ -302,6 +304,18 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas, c = null }) {
       return cambiar(() => { e.estado = "terminado"; e.turnoId = null; });
     }
     if (t.id === "reabrir") return cambiar(() => { e.estado = "en_curso"; e.turnoId = ordenar(e.participantes)[0]?.id || null; });
+    // a copy to reuse as a template: same monsters at full HP, no initiative, ready to prepare again
+    if (t.id === "duplicar-encuentro") {
+      return conCarga(t, async () => {
+        await guardando;
+        const id = await crearEncuentro(cid, `${e.nombre} (copia)`);
+        const copia = { ...(await leerEncuentro(cid, id)), participantes: e.participantes.map(p => ({ ...p, id: nuevoId(), iniciativa: null,
+          ...(p.tipo === "monstruo" ? { pg: p.pgMax ?? p.pg, condiciones: [] } : { condiciones: [] }) })) };
+        await guardarEncuentro(cid, copia);
+        toast("Encuentro duplicado");
+        location.hash = `#/dm/c/${cid}/combate/${id}`;
+      });
+    }
     if (t.id === "borrar-encuentro") {
       if (!confirm(`¿Borrar "${e.nombre}"? No se puede deshacer.`)) return;
       conCarga(t, async () => { await guardando; await borrarEncuentro(cid, eid); location.hash = `#/dm/c/${cid}/combate`; });
@@ -330,6 +344,12 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas, c = null }) {
     });
   });
   activarArrastre();
+  // characters' HP change on their own sheets during the fight (players, the DM's party cards): redraw with the new numbers
+  escuchar(collection(db, "campaigns", cid, "sheets"), (l) => {
+    for (const x of l || []) { const h = activas.find(a => a.id === x.id); if (h && x.sheet) h.sheet = x.sheet; }
+    if (!caja.isConnected) return;
+    if (!caja.querySelector("input:focus, select:focus")) dibujar();
+  }, (l) => (l || []).filter(x => enEncuentro(x.id)).map(x => [x.id, x.sheet?.estado?.pg, x.sheet?.estado?.pgTemp]));
   dibujar();
   if (cambioColor) guardar();
 

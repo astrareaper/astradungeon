@@ -273,17 +273,19 @@ with sync_playwright() as p:
     if (est_h()["estado"].get("cargas") or {}).get("m_wand_of_magic_missiles") != 1: errores.append(f"wand charge not spent: {est_h()['estado'].get('cargas')}")
     # each use must be saved before the next tap (the pentagram pulse, A6, re-renders the row)
     gastadas = lambda: (est_h()["estado"].get("cargas") or {}).get("botiquin", 0)
+    kits = lambda: sum(o.get("cantidad", 1) for o in est_h()["inventario"]["objetos"] if o["id"] == "botiquin")
+    kits_antes = kits()  # the catalog may stack a second kit onto one already carried
     for i in range(10):
-        if not any(o["id"] == "botiquin" for o in est_h()["inventario"]["objetos"]): break
+        if kits() < kits_antes: break
         pag.locator(".inventario li", has_text="Botiquín").locator("[data-gastar='carga:botiquin'][data-disponible=true]").first.click()
         for _ in range(30):
             pag.wait_for_timeout(100)
-            if gastadas() >= i + 1 or not any(o["id"] == "botiquin" for o in est_h()["inventario"]["objetos"]): break
+            if gastadas() >= i + 1 or kits() < kits_antes: break
     pag.wait_for_timeout(800)
     if os.environ.get("DEPURAR_BOTIQUIN"):
         print("DEBUG", pag.locator(".inventario li", has_text="Botiquín").count(), pag.locator("[data-gastar='carga:botiquin']").count(), est_h()["estado"].get("cargas"), [o for o in est_h()["inventario"]["objetos"] if "boti" in o["id"]], errores[-3:])
         pag.screenshot(path="/tmp/ad_botiquin.png", full_page=True); sys.exit(0)
-    if any(o["id"] == "botiquin" for o in est_h()["inventario"]["objetos"]): errores.append(f"Healer's Kit not used up after 10 uses: {[o for o in est_h()['inventario']['objetos'] if o['id'] == 'botiquin']} {est_h()['estado'].get('cargas')}")
+    if kits() != kits_antes - 1: errores.append(f"Healer's Kit not used up after 10 uses (kits {kits_antes} → {kits()}): {[o for o in est_h()['inventario']['objetos'] if o['id'] == 'botiquin']} {est_h()['estado'].get('cargas')}")
     pag.click("#descanso-largo"); pag.wait_for_timeout(900)
     e = est_h()["estado"]
     if any(e.get("espaciosExtra") or []): errores.append("Font of Magic slots still there after a long rest")
@@ -1181,7 +1183,16 @@ with sync_playwright() as p:
     if not pag.evaluate("(cid) => [...window.__db.entries()].some(([k, v]) => k.startsWith(`campaigns/${cid}/tratos/`) && v.estado === 'ofertado' && v.sheetId === 'brom' && v.precio === 4)", cid): errores.append("DM's answer to the shop request isn't an offer to the player")
     stock = pag.evaluate("(cid) => [...window.__db.entries()].find(([k]) => k.startsWith(`campaigns/${cid}/tiendas/`) && k.split('/').length === 4)?.[1].objetos[0].stock", cid)
     if stock != 1: errores.append(f"shop stock not lowered: {stock}")
-    paso("Tiendas D5: shop built from the catalog, opened in Comercio, player asks for 2, DM offers at price × quantity, stock goes down")
+    # the player turns the offer down → the next time the DM opens Comercio the stock comes back (once)
+    trato = pag.evaluate("(cid) => [...window.__db.entries()].find(([k, v]) => k.startsWith(`campaigns/${cid}/tratos/`) && v.estado === 'ofertado' && v.tienda)?.[0].split('/')[3]", cid)
+    como("u_bea", "Bea"); pag.goto(URL + f"#/jugador/c/{cid}/h/brom/comercio"); pag.wait_for_selector(f"[data-rechazar-trato='{trato}']")
+    pag.click(f"[data-rechazar-trato='{trato}']"); pag.wait_for_timeout(900)
+    como(None, "Erik")
+    for _ in range(2):
+        pag.goto(URL + f"#/dm/c/{cid}/convoy"); pag.wait_for_timeout(300); pag.goto(URL + f"#/dm/c/{cid}/comercio"); pag.wait_for_selector("[data-alternar-tienda]"); pag.wait_for_timeout(600)
+    stock = pag.evaluate("(cid) => [...window.__db.entries()].find(([k]) => k.startsWith(`campaigns/${cid}/tiendas/`) && k.split('/').length === 4)?.[1].objetos[0].stock", cid)
+    if stock != 3: errores.append(f"turned-down shop offer didn't give its stock back exactly once: {stock}")
+    paso("Tiendas D5: shop built from the catalog, opened in Comercio, player asks for 2, DM offers at price × quantity, stock goes down, a rejected offer gives it back once")
 
     # ---- Phase D6: a feat from the campaign's library onto a character (DM sheet → Gestión)
     pag.goto(URL + f"#/dm/c/{cid}/h/brom"); pag.wait_for_selector(".hoja-cabecera")
@@ -1191,6 +1202,21 @@ with sync_playwright() as p:
         if not any(r.get("nombre") == "Puño de hierro" for r in pag.evaluate("(c) => window.__db.get(`campaigns/${c}/sheets/brom`).sheet.rasgosPropios || []", cid)): errores.append("feat from the library not added as a trait")
     else: errores.append("accepted feat not offered on the DM sheet (is it in an active library?)")
     paso("Biblioteca D6: a feat from the campaign's library becomes a trait on the sheet (with history)")
+
+    # ---- v1 round: party HP live on the DM's encounter screen, Duplicar an encounter as a template
+    como(None, "Erik"); pag.goto(URL + f"#/dm/c/{cid}/combate/{eid}"); pag.wait_for_selector("#duplicar-encuentro")
+    con_brom = pag.evaluate("([c, e]) => (window.__db.get(`campaigns/${c}/encuentros/${e}/dm/privado`)?.participantes || []).some(p => p.sheetId === 'brom')", [cid, eid])
+    if con_brom:
+        pag.evaluate("(c) => { const d = window.__db.get(`campaigns/${c}/sheets/brom`); window.__db.set(`campaigns/${c}/sheets/brom`, { ...d, sheet: { ...d.sheet, estado: { ...(d.sheet.estado || {}), pg: 3 } } }); }", cid)
+        pag.wait_for_timeout(1200)
+        if "<b>3</b>" not in pag.inner_html("#combate"): errores.append("party HP not updated live on the DM's encounter screen")
+    n_part = pag.evaluate("([c, e]) => window.__db.get(`campaigns/${c}/encuentros/${e}/dm/privado`).participantes.length", [cid, eid])
+    pag.click("#duplicar-encuentro"); pag.wait_for_timeout(1500)
+    eid2 = re.search(r"/combate/([^/#]+)$", pag.url).group(1)
+    copia_e = pag.evaluate("([c, e]) => window.__db.get(`campaigns/${c}/encuentros/${e}/dm/privado`)?.participantes || []", [cid, eid2])
+    pub = pag.evaluate("([c, e]) => window.__db.get(`campaigns/${c}/encuentros/${e}`)", [cid, eid2])
+    if eid2 == eid or len(copia_e) != n_part or any(p.get("iniciativa") is not None for p in copia_e) or pub.get("estado") != "preparando": errores.append(f"Duplicar didn't make a fresh copy: {len(copia_e)} of {n_part}, {pub.get('estado')}")
+    paso("Encounters: party HP live on the DM's screen" + ("" if con_brom else " (skipped: no PC in it)") + ", Duplicar = fresh copy ready to prepare")
 
     nav.close()
 srv.shutdown()

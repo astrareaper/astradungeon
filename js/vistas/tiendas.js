@@ -2,14 +2,14 @@
 // from the library; the campaign keeps its own copy, so selling lowers the stock here only), closes it, and answers
 // purchase requests with an offer (the usual trade: the player accepts, pays and receives in one transaction).
 // Players see the open shops, ask to buy, and can cancel a request.
-import { esc, toast, conCarga } from "../ui.js?v=202612100300";
-import { estado, nombreEnPerfil } from "../estado.js?v=202612100300";
-import { fichaObjeto } from "../objetos.js?v=202612100300";
-import { htmlFichaObjeto, activarFichas } from "./objetos.js?v=202612100300";
-import { enviarAviso } from "../avisos.js?v=202612100300";
-import { ofrecerCompra } from "../convoy.js?v=202612100300";
-import { tiendasDe, abrirTienda, editarTienda, pedirEnTienda, pedidosDe, resolverPedido } from "../bibliotecas.js?v=202612100300";
-import { prepararBibliotecas, tiendasDeCampana, revelarObjetos } from "./bibliotecaCampana.js?v=202612100300";
+import { esc, toast, conCarga } from "../ui.js?v=202612162031";
+import { estado, nombreEnPerfil } from "../estado.js?v=202612162031";
+import { fichaObjeto } from "../objetos.js?v=202612162031";
+import { htmlFichaObjeto, activarFichas } from "./objetos.js?v=202612162031";
+import { enviarAviso } from "../avisos.js?v=202612162031";
+import { ofrecerCompra } from "../convoy.js?v=202612162031";
+import { tiendasDe, abrirTienda, editarTienda, pedirEnTienda, pedidosDe, resolverPedido, devolverExistencias } from "../bibliotecas.js?v=202612162031";
+import { prepararBibliotecas, tiendasDeCampana, revelarObjetos } from "./bibliotecaCampana.js?v=202612162031";
 
 const objetoDe = (o, cantidad = 1) => ({ id: o.id, nombre: o.nombre, cantidad, ...(o.def ? { def: o.def } : {}),
   ...(o.descripcion ? { descripcion: o.descripcion } : {}), ...(o.consumible ? { consumible: true } : {}) });
@@ -21,6 +21,7 @@ export async function montarTiendas(caja, { cid, c, srd, soyDm, miHoja = null, g
   try {
     if (soyDm) await prepararBibliotecas(c);
     tiendas = await tiendasDe(cid, soyDm);
+    if (soyDm) await devolverExistencias(cid, tiendas).catch(e => console.warn(e)); // turned-down offers give their stock back
     pedidos = (await Promise.all(tiendas.map(t => pedidosDe(cid, t.id, soyDm).catch(() => [])))).flat();
   } catch (e) { caja.innerHTML = `<p class="nota">No se pudieron cargar las tiendas.</p>`; console.warn(e); return; }
   const deLibreria = soyDm ? tiendasDeCampana(cid) : [];
@@ -78,7 +79,7 @@ export async function montarTiendas(caja, { cid, c, srd, soyDm, miHoja = null, g
       const objetos = (t.objetos || []).map(o => ({ ...o }));
       const o = objetos.find(x => x.id === p.itemId);
       if (o && !hayStock(o, p.cantidad)) return toast(`Solo quedan ${o.stock}.`, "error");
-      await ofrecerCompra(cid, para, p.objeto, precio, `De ${t.nombre}`);
+      await ofrecerCompra(cid, para, p.objeto, precio, `De ${t.nombre}`, { tid: t.id, itemId: p.itemId, cantidad: p.cantidad });
       if (o && o.stock != null) { o.stock -= p.cantidad; await editarTienda(cid, t.id, { objetos }); }
       await resolverPedido(cid, t.id, p.id, "ofertado");
       toast(`Oferta enviada a ${p.nombrePj}`); recargar();

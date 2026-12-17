@@ -1,27 +1,27 @@
 // Biblioteca › Mis bibliotecas (phase D): the profile's libraries, each library's page (elements, sharing, versions,
 // import/export), the element editors (objects, monsters, PNJ, shops, species, backgrounds, feats, subclasses), the public
 // catalogue with imports, the import kit, and what the player can consult from their campaigns.
-import { esc, toast, conCarga, cargando, mensajeError, fecha } from "../ui.js?v=202612100300";
-import { estado } from "../estado.js?v=202612100300";
-import { cargarSrd } from "../srd.js?v=202612100300";
-import { fichaObjeto } from "../objetos.js?v=202612100300";
-import { construirDef } from "../objetosPropios.js?v=202612100300";
-import { htmlFichaObjeto, activarFichas, camposPropio, activarPropio, datosPropio, rellenarPropio, abrirCatalogoObjetos } from "./objetos.js?v=202612100300";
-import { htmlFiltros, atributosFiltro, activarFiltros } from "./filtros.js?v=202612100300";
-import { htmlNav, htmlBarraSecciones, baseDe } from "./navegacion.js?v=202612100300";
-import { htmlFichaMonstruo } from "./bestiario.js?v=202612100300";
-import { icono } from "./campana.js?v=202612100300";
-import { misCampanasJugador } from "../datos.js?v=202612100300";
-import { misPersonajes, crearPersonaje } from "../personajes.js?v=202612100300";
-import { enviarAviso } from "../avisos.js?v=202612100300";
-import { TIPOS_ELEMENTO, nombreTipoElemento, resumenCuentas, totalDe, objetoDeElemento, VISIBILIDAD_LIB, desactualizada, textoDiferencias, copiaElemento } from "../homebrew.js?v=202612100300";
-import { construirMonstruo, TAMANOS, TIPOS_CRIATURA, VDS } from "../monstruosPropios.js?v=202612100300";
-import { leerArchivo, plantillaCsv, exportarJson, exportarCsv, COLUMNAS } from "../kit.js?v=202612100300";
+import { esc, toast, conCarga, cargando, mensajeError, fecha } from "../ui.js?v=202612162031";
+import { estado } from "../estado.js?v=202612162031";
+import { cargarSrd } from "../srd.js?v=202612162031";
+import { fichaObjeto } from "../objetos.js?v=202612162031";
+import { construirDef } from "../objetosPropios.js?v=202612162031";
+import { htmlFichaObjeto, activarFichas, camposPropio, activarPropio, datosPropio, rellenarPropio, abrirCatalogoObjetos } from "./objetos.js?v=202612162031";
+import { htmlFiltros, atributosFiltro, activarFiltros } from "./filtros.js?v=202612162031";
+import { htmlNav, htmlBarraSecciones, baseDe } from "./navegacion.js?v=202612162031";
+import { htmlFichaMonstruo } from "./bestiario.js?v=202612162031";
+import { icono } from "./campana.js?v=202612162031";
+import { misCampanasJugador } from "../datos.js?v=202612162031";
+import { misPersonajes, crearPersonaje } from "../personajes.js?v=202612162031";
+import { enviarAviso } from "../avisos.js?v=202612162031";
+import { TIPOS_ELEMENTO, nombreTipoElemento, resumenCuentas, totalDe, objetoDeElemento, VISIBILIDAD_LIB, desactualizada, textoDiferencias, copiaElemento } from "../homebrew.js?v=202612162031";
+import { construirMonstruo, TAMANOS, TIPOS_CRIATURA, VDS } from "../monstruosPropios.js?v=202612162031";
+import { leerArchivo, plantillaCsv, exportarJson, exportarCsv, COLUMNAS } from "../kit.js?v=202612162031";
 import {
   LIBRO, misBibliotecas, asegurarPrincipal, crearBiblioteca, leerBiblioteca, editarBiblioteca, borrarBiblioteca, elementosDe, guardarElemento,
   borrarElemento, versionesDe, publicarVersion, bibliotecasPublicas, publicadosDe, importarBiblioteca, actualizarCopia, reportar, soyAdmin,
   ocultarBiblioteca, proponer, copiasDeCampana, bibliotecaLibro
-} from "../bibliotecas.js?v=202612100300";
+} from "../bibliotecas.js?v=202612162031";
 
 const filtros = {};
 const perfilDe = (perfil) => perfil === "dm" ? "dm" : "jugador";

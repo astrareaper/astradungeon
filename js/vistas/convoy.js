@@ -1,24 +1,24 @@
 // Convoy section of the campaign space (players and DM): the party's storages (the convoy, always open, and the ones the
 // DM creates: bank, house…, opened and closed by the DM), inbox "Por recibir", requests waiting for approval,
 // trade, DM rewards and undo, and each storage's history.
-import { montarTiendas } from "./tiendas.js?v=202612100300";
-import { prepararBibliotecas, objetosDeCampana, revelarObjetos } from "./bibliotecaCampana.js?v=202612100300";
-import { guardarNotasObjetos } from "../notasDm.js?v=202612100300";
-import { esc, toast, conCarga } from "../ui.js?v=202612100300";
-import { controlDe } from "../personajes.js?v=202612100300";
-import { estado } from "../estado.js?v=202612100300";
-import { db, doc, collection } from "../firebase.js?v=202612100300";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612100300";
-import { nombreDeObjeto, esConsumible } from "./hoja.js?v=202612100300";
-import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612100300";
-import { fichaObjeto } from "../objetos.js?v=202612100300";
-import { pesoObjeto } from "../reglas.js?v=202612100300";
+import { montarTiendas } from "./tiendas.js?v=202612162031";
+import { prepararBibliotecas, objetosDeCampana, revelarObjetos } from "./bibliotecaCampana.js?v=202612162031";
+import { guardarNotasObjetos } from "../notasDm.js?v=202612162031";
+import { esc, toast, conCarga } from "../ui.js?v=202612162031";
+import { controlDe } from "../personajes.js?v=202612162031";
+import { estado } from "../estado.js?v=202612162031";
+import { db, doc, collection } from "../firebase.js?v=202612162031";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612162031";
+import { nombreDeObjeto, esConsumible } from "./hoja.js?v=202612162031";
+import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612162031";
+import { fichaObjeto } from "../objetos.js?v=202612162031";
+import { pesoObjeto } from "../reglas.js?v=202612162031";
 import {
   almacenes as listaAlmacenes, crearAlmacen, configurarAlmacen, moverEntreAlmacenes, envios, solicitudes, movimientos, pendientesPara, textoObjetos, textoSolicitud, partes, DESHACIBLES,
   cambiarModo, darRecompensa, moverAlConvoy, deshacer, tomar, depositar, enviar, repartir,
   aceptarEnvio, rechazarEnvio, pedir, cancelarSolicitud, resolverSolicitud,
   tratos, precioSugerido, textoSugerido, responderVenta, ofrecerCompra, aceptarTrato, cerrarTrato
-} from "../convoy.js?v=202612100300";
+} from "../convoy.js?v=202612162031";
 
 const MODOS = {
   libre: ["Libre", "Cualquiera puede tomar, enviar o repartir sin pedir permiso. Todos reciben un aviso de quién tomó qué."],
@@ -32,7 +32,7 @@ const viaje = (srd, o, cantidad) => ({ id: o.id, nombre: nombreObjeto(srd, o), .
 const elegido = {};
 const limite = (v, unidad) => v == null ? `sin límite` : `${v} ${unidad}`;
 // uid: whoever plays the sheet now (its owner, the player it's lent to, or the DM for a PNJ).
-const personaje = (h) => ({ sid: h.id, uid: controlDe(h), nombre: h.name || "Sin nombre" });
+const personaje = (h) => ({ sid: h.id, uid: controlDe(h), nombre: h.name || "Sin nombre", ...(h.caido ? { caido: true } : {}) });
 
 function fechaHora(ts) {
   const d = ts?.toDate ? ts.toDate() : null;
@@ -183,7 +183,7 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
       }).join("")}</ul>` : `<p class="nota">${conv.capacidadObjetos === 0 ? "Este almacén no guarda objetos." : `No hay objetos. ${soyDm ? "Usa «Dar recompensa» para llenarlo." : "Aquí llegan las recompensas del DM y lo que el grupo deja."}`}</p>`}
     </section>`;
 
-  const reparto = partes(oroLibre, grupo.length);
+  const reparto = partes(oroLibre, grupo.filter(p => !p.caido).length || 1); // fallen characters (Memorial) start unchecked
   const htmlOro = `
     <section class="tarjeta">
       <h2>Oro</h2>
@@ -196,7 +196,7 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
         </div>
         ${grupo.length > 1 ? `<details class="repartir">
           <summary>Repartir a partes iguales</summary>
-          <div class="casillas">${grupo.map(p => `<label class="opcion"><input type="checkbox" name="reparto" value="${esc(p.sid)}" checked> ${esc(p.nombre)}</label>`).join("")}</div>
+          <div class="casillas">${grupo.map(p => `<label class="opcion"><input type="checkbox" name="reparto" value="${esc(p.sid)}" ${p.caido ? "" : "checked"}> ${esc(p.nombre)}${p.caido ? " <small>(caído)</small>" : ""}</label>`).join("")}</div>
           <p class="nota" id="vista-reparto">${reparto.cada} PO para cada uno${reparto.sobra ? `; ${reparto.sobra} PO se quedan en el convoy` : ""}.</p>
           <button class="btn btn-primario" id="repartir">${conAprobacion ? "Pedir reparto" : "Repartir"}</button>
         </details>` : ""}` : `<p class="nota">${cerrado ? `Hay ${conv.contenido.oro} PO guardados.` : conv.contenido.oro ? "Todo el oro está reservado por solicitudes pendientes." : "No hay oro."}</p>`}
