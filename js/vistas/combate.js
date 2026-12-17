@@ -2,20 +2,20 @@
 // (monster HP, conditions) and everyone sees it at once. DM: list of encounters, prepare (party, bestiary monsters, quick
 // creatures), initiative, run (optional turn tracker, HP, conditions) and finish (XP, reward). Players: the public order.
 // Updates redraw only the encounter panel, never the whole page.
-import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612162031";
-import { db, doc, collection, query, where } from "../firebase.js?v=202612162031";
-import { escuchar } from "../vivo.js?v=202612162031";
-import { cargarMonstruos } from "../srd.js?v=202612162031";
-import { prepararBibliotecas, bestiarioConBiblioteca, revelarMonstruos } from "./bibliotecaCampana.js?v=202612162031";
-import { porExperiencia, repartir } from "../experiencia.js?v=202612162031";
-import { darExperiencia } from "./experiencia.js?v=202612162031";
-import { calcular } from "../reglas.js?v=202612162031";
+import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612162035";
+import { db, doc, collection, query, where } from "../firebase.js?v=202612162035";
+import { escuchar } from "../vivo.js?v=202612162035";
+import { cargarMonstruos } from "../srd.js?v=202612162035";
+import { prepararBibliotecas, bestiarioConBiblioteca, revelarMonstruos } from "./bibliotecaCampana.js?v=202612162035";
+import { porExperiencia, repartir } from "../experiencia.js?v=202612162035";
+import { darExperiencia } from "./experiencia.js?v=202612162035";
+import { calcular } from "../reglas.js?v=202612162035";
 import { CONDICIONES, VIDA, estadoVida, ordenar, moverTurno, tirarD20, nuevoId, pxTotal, escalaIniciativa, moverEnTabla, moverEnLinea,
-  iniciales, siguienteColor, encuentros, leerEncuentro, guardarEncuentro, crearEncuentro, borrarEncuentro } from "../combate.js?v=202612162031";
-import { htmlFichaMonstruo, VD_NUM } from "./bestiario.js?v=202612162031";
-import { abrirCatalogo } from "./catalogo.js?v=202612162031";
-import { coloresDeCampana, rangoDe, RANGOS } from "../colores.js?v=202612162031";
-import { svgClase } from "./iconosClase.js?v=202612162031";
+  iniciales, siguienteColor, encuentros, leerEncuentro, guardarEncuentro, crearEncuentro, borrarEncuentro } from "../combate.js?v=202612162035";
+import { htmlFichaMonstruo, VD_NUM } from "./bestiario.js?v=202612162035";
+import { abrirCatalogo } from "./catalogo.js?v=202612162035";
+import { coloresDeCampana, rangoDe, RANGOS } from "../colores.js?v=202612162035";
+import { svgClase } from "./iconosClase.js?v=202612162035";
 
 const ESTADOS = { preparando: "Preparando", en_curso: "En curso", terminado: "Terminado" };
 const signo = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);

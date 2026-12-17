@@ -1,18 +1,18 @@
 // Character sheet rendering (read-only view used by players and DMs).
-import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612162031";
-import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612162031";
-import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612162031";
-import { esc, mensajeError } from "../ui.js?v=202612162031";
-import { fichaObjeto, lineaDe } from "../objetos.js?v=202612162031";
-import { tarjetaConjuro } from "./conjuros.js?v=202612162031";
-import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612162031";
-import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612162031";
-import { firmaDe } from "../vivo.js?v=202612162031";
-import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612162031";
-import { nivelesPendientes } from "../subida.js?v=202612162031";
-import { claseDeClase, claseRareza, claseEscuela, ESCUELAS } from "../colores.js?v=202612162031";
-import { svgClase } from "./iconosClase.js?v=202612162031";
-import { htmlBarraXp } from "./experiencia.js?v=202612162031";
+import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612162035";
+import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612162035";
+import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612162035";
+import { esc, mensajeError } from "../ui.js?v=202612162035";
+import { fichaObjeto, lineaDe } from "../objetos.js?v=202612162035";
+import { tarjetaConjuro } from "./conjuros.js?v=202612162035";
+import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612162035";
+import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612162035";
+import { firmaDe } from "../vivo.js?v=202612162035";
+import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612162035";
+import { nivelesPendientes } from "../subida.js?v=202612162035";
+import { claseDeClase, claseRareza, claseEscuela, ESCUELAS } from "../colores.js?v=202612162035";
+import { svgClase } from "./iconosClase.js?v=202612162035";
+import { htmlBarraXp } from "./experiencia.js?v=202612162035";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],
@@ -220,7 +220,12 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
       ${bloque("Historia", hoja.historia.trasfondo)}
       ${bloque("Personalidad", hoja.historia.personalidad)}
       ${bloque("Apariencia", hoja.historia.apariencia)}
-      ${bloque("Notas", hoja.historia.notas)}
+      ${jugable ? `<section class="bloque bloque-notas"><h3>Notas</h3>
+        <form id="form-notas" class="formulario">
+          <textarea name="notas" rows="6" maxlength="5000" aria-label="Notas" placeholder="Pistas, nombres, deudas, lo que no quieres olvidar en la próxima sesión…">${esc(hoja.historia.notas || "")}</textarea>
+          <button class="btn btn-chico" type="submit">Guardar notas</button>
+          ${modo === "personal" ? "" : `<small class="nota">Las ven tu grupo y el DM.</small>`}
+        </form></section>` : bloque("Notas", hoja.historia.notas)}
     </section>
   </div>`;
 }
@@ -1188,6 +1193,14 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
     };
   });
   // DM: a custom trait, from the Rasgos tab
+  // notes during play (phase 4, first step): players may change their sheet's historia
+  const formNotas = raiz.querySelector("#form-notas");
+  if (formNotas) formNotas.onsubmit = (ev) => {
+    ev.preventDefault();
+    const notas = String(new FormData(formNotas).get("notas") || "").trim();
+    if (notas === (hoja.historia?.notas || "").trim()) return avisar("Sin cambios en las notas");
+    aplicar(h => { h.historia = { ...(h.historia || {}), notas }; }, "Notas guardadas", "Notas");
+  };
   const formRasgo = raiz.querySelector("#form-rasgo");
   if (formRasgo) formRasgo.onsubmit = (ev) => {
     ev.preventDefault();

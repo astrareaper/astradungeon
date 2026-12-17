@@ -1,10 +1,10 @@
 // Campaign notices (shown in the one bell of the top bar, A4): campaigns/{cid}/avisos/{id}.
 // { tipo, titulo, texto, para: ["todos"] | [uid…] | ["dm"], nivel: "para_ti" | "campana", deUid, deNombre, enlace, creado, leidoPor: [uid…] }
 // Anyone in the campaign can read them; each person only marks their own as read.
-import { db, doc, collection, getDocs, setDoc, updateDoc, serverTimestamp, arrayUnion } from "./firebase.js?v=202612162031";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612162031";
-import { ms } from "./ui.js?v=202612162031";
-import { nivelDePara } from "./clasificarAvisos.js?v=202612162031";
+import { db, doc, collection, getDocs, setDoc, updateDoc, serverTimestamp, arrayUnion } from "./firebase.js?v=202612162035";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612162035";
+import { ms } from "./ui.js?v=202612162035";
+import { nivelDePara } from "./clasificarAvisos.js?v=202612162035";
 
 const yo = () => estado.user.uid;
 

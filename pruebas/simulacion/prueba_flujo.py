@@ -1218,6 +1218,16 @@ with sync_playwright() as p:
     if eid2 == eid or len(copia_e) != n_part or any(p.get("iniciativa") is not None for p in copia_e) or pub.get("estado") != "preparando": errores.append(f"Duplicar didn't make a fresh copy: {len(copia_e)} of {n_part}, {pub.get('estado')}")
     paso("Encounters: party HP live on the DM's screen" + ("" if con_brom else " (skipped: no PC in it)") + ", Duplicar = fresh copy ready to prepare")
 
+    # ---- v1 round: notes during play (player's campaign sheet), Spanish summaries in the bestiary (3c batch 1)
+    como("u_bea", "Bea"); pag.goto(URL + f"#/jugador/c/{cid}/h/brom"); pag.wait_for_selector("[data-pestana=historia]")
+    pag.click("[data-pestana=historia]"); pag.fill("#form-notas textarea", "Le debemos 20 PO al herrero."); pag.click("#form-notas button"); pag.wait_for_timeout(1500)
+    if pag.evaluate("(c) => window.__db.get(`campaigns/${c}/sheets/brom`).sheet.historia.notas", cid) != "Le debemos 20 PO al herrero.": errores.append("player's notes not saved on the campaign sheet")
+    como(None, "Erik"); pag.goto(URL + "#/dm/biblioteca/bestiario"); pag.wait_for_selector(".lista-bestiario, .bestiario, input[type=search]")
+    pag.evaluate("() => { const i = document.querySelector('input[type=search], [data-buscar]'); if (i) { i.value = 'lobo'; i.dispatchEvent(new Event('input', {bubbles: true})); } }"); pag.wait_for_timeout(400)
+    t = pag.inner_html("#vista")
+    if "queda derribado" not in t and "Mordisco" in t: errores.append("bestiary still shows the wolf's action in English")
+    paso("Notes saved from the player's sheet (Historia tab); bestiary shows Spanish summaries")
+
     nav.close()
 srv.shutdown()
 print(f"\n{len(pasos)} pasos OK, {len(errores)} errores")

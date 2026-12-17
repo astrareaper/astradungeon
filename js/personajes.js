@@ -1,9 +1,9 @@
 // Firestore reads and writes for characters and their campaign copies.
 import {
   db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, writeBatch, runTransaction, serverTimestamp
-} from "./firebase.js?v=202612162031";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612162031";
-import { ms } from "./ui.js?v=202612162031";
+} from "./firebase.js?v=202612162035";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612162035";
+import { ms } from "./ui.js?v=202612162035";
 
 const uid = () => estado.user.uid;
 
