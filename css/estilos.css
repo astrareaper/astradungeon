@@ -1292,3 +1292,15 @@ details.conjuro > summary { display: flex; flex-wrap: wrap; align-items: center;
 .precio-tienda { color: var(--aviso); white-space: nowrap; }
 .pedido { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .4rem 0; border-top: 1px dashed var(--borde); }
 .pedido span { flex: 1 1 100%; }
+
+/* ---------- Collapsible logs ---------- */
+.plegable > summary { display: flex; align-items: center; gap: .5rem; cursor: pointer; min-height: 44px; list-style: none; }
+.plegable > summary::-webkit-details-marker { display: none; }
+.plegable > summary::before { content: "▸"; color: var(--acento); transition: transform .15s; }
+.plegable[open] > summary::before { transform: rotate(90deg); }
+.plegable-titulo { font-family: var(--fuente-titulo); font-size: 1.25rem; }
+.plegable-cuenta { color: var(--tenue); margin-left: auto; }
+.plegable-cuerpo { margin-top: .4rem; }
+@media (prefers-reduced-motion: reduce) { .plegable > summary::before { transition: none; } }
+.zona-peligro { border-color: var(--peligro-borde); }
+.zona-peligro h2 { color: var(--peligro); }

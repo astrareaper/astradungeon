@@ -1,9 +1,9 @@
 // Firestore reads and writes for characters and their campaign copies.
 import {
   db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, writeBatch, runTransaction, serverTimestamp
-} from "./firebase.js?v=202612162036";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612162036";
-import { ms } from "./ui.js?v=202612162036";
+} from "./firebase.js?v=202612172123";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612172123";
+import { ms, toast } from "./ui.js?v=202612172123";
 
 const uid = () => estado.user.uid;
 
@@ -115,15 +115,23 @@ export async function anadirPnjACampana(personaje, campana) {
 }
 
 // Status of each campaign copy, read from the campaign itself.
+// A campaign its DM deleted leaves a marker (`campanasBorradas/{cid}`): the owner's entry is dropped from the character.
 export async function estadoEnCampanas(personaje) {
-  return Promise.all((personaje.campaigns || []).map(async c => {
-    try {
-      const s = await getDoc(doc(db, "campaigns", c.campaignId, "sheets", c.sheetId));
-      return { ...c, status: s.exists() ? s.data().status : "desconocido", sheet: s.exists() ? s.data().sheet : null, color: s.exists() ? s.data().color : null };
-    } catch {
-      return { ...c, status: "desconocido" };
-    }
+  const lista = await Promise.all((personaje.campaigns || []).map(async c => {
+    let s = null;
+    try { s = await getDoc(doc(db, "campaigns", c.campaignId, "sheets", c.sheetId)); } catch {}
+    if (s?.exists()) return { ...c, status: s.data().status, sheet: s.data().sheet, color: s.data().color };
+    try { if ((await getDoc(doc(db, "campanasBorradas", c.campaignId))).exists()) return { ...c, status: "borrada" }; } catch {}
+    return { ...c, status: "desconocido" };
   }));
+  const borradas = lista.filter(c => c.status === "borrada");
+  if (borradas.length && personaje.ownerUid === uid()) {
+    const quedan = (personaje.campaigns || []).filter(c => !borradas.some(b => b.campaignId === c.campaignId));
+    await updateDoc(doc(db, "characters", personaje.id), { campaigns: quedan, updatedAt: serverTimestamp() }).catch(e => console.warn(e));
+    personaje.campaigns = quedan;
+    toast(`${borradas.map(b => `«${b.campaignName}»`).join(", ")} ya no existe: su DM la borró. ${personaje.name} sigue en tus personajes.`);
+  }
+  return lista.filter(c => c.status !== "borrada");
 }
 
 // Removes a rejected campaign entry from the character so it can be sent again.

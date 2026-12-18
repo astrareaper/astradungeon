@@ -1,24 +1,25 @@
 // Convoy section of the campaign space (players and DM): the party's storages (the convoy, always open, and the ones the
 // DM creates: bank, house…, opened and closed by the DM), inbox "Por recibir", requests waiting for approval,
 // trade, DM rewards and undo, and each storage's history.
-import { montarTiendas } from "./tiendas.js?v=202612162036";
-import { prepararBibliotecas, objetosDeCampana, revelarObjetos } from "./bibliotecaCampana.js?v=202612162036";
-import { guardarNotasObjetos } from "../notasDm.js?v=202612162036";
-import { esc, toast, conCarga } from "../ui.js?v=202612162036";
-import { controlDe } from "../personajes.js?v=202612162036";
-import { estado } from "../estado.js?v=202612162036";
-import { db, doc, collection } from "../firebase.js?v=202612162036";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612162036";
-import { nombreDeObjeto, esConsumible } from "./hoja.js?v=202612162036";
-import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612162036";
-import { fichaObjeto } from "../objetos.js?v=202612162036";
-import { pesoObjeto } from "../reglas.js?v=202612162036";
+import { htmlPlegable, activarPlegables } from "./plegable.js?v=202612172123";
+import { montarTiendas } from "./tiendas.js?v=202612172123";
+import { prepararBibliotecas, objetosDeCampana, revelarObjetos } from "./bibliotecaCampana.js?v=202612172123";
+import { guardarNotasObjetos } from "../notasDm.js?v=202612172123";
+import { esc, toast, conCarga } from "../ui.js?v=202612172123";
+import { controlDe } from "../personajes.js?v=202612172123";
+import { estado } from "../estado.js?v=202612172123";
+import { db, doc, collection } from "../firebase.js?v=202612172123";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612172123";
+import { nombreDeObjeto, esConsumible } from "./hoja.js?v=202612172123";
+import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612172123";
+import { fichaObjeto } from "../objetos.js?v=202612172123";
+import { pesoObjeto } from "../reglas.js?v=202612172123";
 import {
   almacenes as listaAlmacenes, crearAlmacen, configurarAlmacen, moverEntreAlmacenes, envios, solicitudes, movimientos, pendientesPara, textoObjetos, textoSolicitud, partes, DESHACIBLES,
   cambiarModo, darRecompensa, moverAlConvoy, deshacer, tomar, depositar, enviar, repartir,
   aceptarEnvio, rechazarEnvio, pedir, cancelarSolicitud, resolverSolicitud,
   tratos, precioSugerido, textoSugerido, responderVenta, ofrecerCompra, aceptarTrato, cerrarTrato
-} from "../convoy.js?v=202612162036";
+} from "../convoy.js?v=202612172123";
 
 const MODOS = {
   libre: ["Libre", "Cualquiera puede tomar, enviar o repartir sin pedir permiso. Todos reciben un aviso de quién tomó qué."],
@@ -244,18 +245,19 @@ export async function montarConvoy(vista, contenedor, { cid, c, srd, soyDm, miHo
 
   const htmlHistorial = `
     <section class="tarjeta">
-      <h2>Historial de ${esc(conv.nombre)}</h2>
+      ${htmlPlegable(`convoy:${cid}:${aid}`, `Historial de ${conv.nombre}`, `
       ${movs.length ? `<ul class="lista historial">${movs.slice(0, 40).map(m => `
         <li class="${m.deshecho ? "deshecho" : ""}"><div><strong>${esc(m.texto)}</strong>
           ${m.nota ? `<small>«${esc(m.nota)}»</small>` : ""}
           <small>${esc(m.porNombre || "")} · ${esc(fechaHora(m.creado))}</small></div>
           <div class="acciones">${m.deshecho ? `<span class="estado">Deshecho</span>`
             : soyDm && DESHACIBLES.includes(m.tipo) ? `<button class="btn btn-chico" data-deshacer="${esc(m.id)}">Deshacer</button>` : ""}</div>
-        </li>`).join("")}</ul>` : `<p class="nota">Aún no hay movimientos.</p>`}
+        </li>`).join("")}</ul>` : `<p class="nota">Aún no hay movimientos.</p>`}`, { extra: `<small class="plegable-cuenta">${movs.length > 40 ? "40+" : movs.length} ${movs.length === 1 ? "movimiento" : "movimientos"}</small>` })}
     </section>`;
 
   contenedor.innerHTML = comercio ? htmlComercio + `<div id="tiendas"></div>`
     : htmlAlmacenes + htmlCabeza + htmlRecompensa + htmlPorRecibir + htmlSolicitudes + htmlObjetos + htmlOro + htmlMio + htmlInventarios + htmlEnCamino + htmlHistorial;
+  activarPlegables(contenedor);
 
   // ---------- Live ----------
   escuchar(collection(db, "campaigns", cid, "convoy"), () => refrescarVista(vista), (l) => l.map(x => [x.id, x.modo, x.abierto, x.contenido, x.nombre, x.capacidadObjetos, x.capacidadOro]));

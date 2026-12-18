@@ -1,41 +1,43 @@
 // DM profile: campaign list, create campaign, campaign detail (invite code, requests, players).
-import { leerNotasObjetos, guardarNotasObjetos } from "../notasDm.js?v=202612162036";
-import { COSTE_DESCANSO, puntosProvision } from "../provisiones.js?v=202612162036";
-import { abrirCatalogo } from "./catalogo.js?v=202612162036";
-import { htmlFichaObjeto } from "./objetos.js?v=202612162036";
-import { fichaObjeto } from "../objetos.js?v=202612162036";
-import { coloresDeCampana, colorLibre, ocupados } from "../colores.js?v=202612162036";
-import { montarModoLibre } from "./modoLibre.js?v=202612162036";
-import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612162036";
-import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612162036";
-import { htmlCombateDM, activarCombateDM } from "./combate.js?v=202612162036";
-import { estado } from "../estado.js?v=202612162036";
+import { iniciarCampana } from "../notificaciones.js?v=202612172123";
+import { htmlPlegable, activarPlegables } from "./plegable.js?v=202612172123";
+import { leerNotasObjetos, guardarNotasObjetos } from "../notasDm.js?v=202612172123";
+import { COSTE_DESCANSO, puntosProvision } from "../provisiones.js?v=202612172123";
+import { abrirCatalogo } from "./catalogo.js?v=202612172123";
+import { htmlFichaObjeto } from "./objetos.js?v=202612172123";
+import { fichaObjeto } from "../objetos.js?v=202612172123";
+import { coloresDeCampana, colorLibre, ocupados } from "../colores.js?v=202612172123";
+import { montarModoLibre } from "./modoLibre.js?v=202612172123";
+import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612172123";
+import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612172123";
+import { htmlCombateDM, activarCombateDM } from "./combate.js?v=202612172123";
+import { estado } from "../estado.js?v=202612172123";
 import {
   misCampanasDM, crearCampana, leerCampana, editarCampana, editarReglas, nuevoCodigo, desactivarCodigo,
-  enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana, sesionesDe, momentosDe, crearMomento, marcarCaido
-} from "../datos.js?v=202612162036";
+  enlaceInvitacion, solicitudesPendientes, responderSolicitud, quitarDeCampana, sesionesDe, momentosDe, crearMomento, marcarCaido, borrarCampana
+} from "../datos.js?v=202612172123";
 import { crearPersonaje, misPersonajes, leerPersonaje, guardarPersonaje, copiarPersonaje, eliminarPersonaje, anadirPnjACampana, hojasDeCampana, leerHojaCampana, responderPersonaje, ponerColor, guardarHojaCampana, historialHoja, crearPuntoControl, puntosDeControl,
-  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612162036";
-import { cargarSrd } from "../srd.js?v=202612162036";
-import { calcular, conSigno, CARS, especieDe } from "../reglas.js?v=202612162036";
-import { montarHojaJugable, descansar } from "./hoja.js?v=202612162036";
-import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612162036";
-import { db, doc, collection } from "../firebase.js?v=202612162036";
-import { escuchar, refrescarVista } from "../vivo.js?v=202612162036";
-import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612162036";
-import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612162036";
-import { htmlNav, NOMBRE_SECCION, cambiarCampanaDM, cambiarPersonaje, htmlBarraSecciones, recordarVisita } from "./navegacion.js?v=202612162036";
-import { htmlCronica, activarCronica, firmaSesiones, sesionActual } from "./cronica.js?v=202612162036";
-import { momentoDeNivel } from "../momentos.js?v=202612162036";
-import { prepararBibliotecas, objetosDeCampana, revelarObjetos, montarAjustesBibliotecas, elementosDeCampana } from "./bibliotecaCampana.js?v=202612162036";
-import { montarDesdeBiblioteca } from "./misBibliotecas.js?v=202612162036";
-import { aplicarElementoAHoja } from "../homebrew.js?v=202612162036";
-import { porExperiencia, listaParaSubir, subenConElGrupo, companerosQueSiguen, umbral, PROGRESIONES, limiteNivel, difNivel, progresionDe, nivelGrupo, opcionesProgresion } from "../experiencia.js?v=202612162036";
-import { htmlExperienciaGrupo, htmlProgresionPj, grupoListo, darExperiencia, infoXp } from "./experiencia.js?v=202612162036";
-import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612162036";
-import { configurarAlmacen, leerConvoy, cambiarModo, almacenes as listaAlmacenes, consumirProvisiones } from "../convoy.js?v=202612162036";
-import { generarPregenerado } from "../pregenerado.js?v=202612162036";
-import { sugerir, aplicarNivel } from "../subida.js?v=202612162036";
+  controlDe, quienElige, textoAsignacion, asignarHoja, liberarHoja, ofrecerEntrega, entregasDeCampana, retirarEntrega, limpiarEntregados } from "../personajes.js?v=202612172123";
+import { cargarSrd } from "../srd.js?v=202612172123";
+import { calcular, conSigno, CARS, especieDe } from "../reglas.js?v=202612172123";
+import { montarHojaJugable, descansar } from "./hoja.js?v=202612172123";
+import { esc, toast, conCarga, cargando, fecha, mensajeError } from "../ui.js?v=202612172123";
+import { db, doc, collection } from "../firebase.js?v=202612172123";
+import { escuchar, refrescarVista } from "../vivo.js?v=202612172123";
+import { misAvisos, sinLeer, enviarAviso } from "../avisos.js?v=202612172123";
+import { htmlBarra, pestanasDM, vigilarAvisos, vigilarConvoy, htmlAvisos, htmlTarjetasGrupo, aprobables, activarAprobar, htmlSelectorPj, htmlCabeceraCampana, htmlSelectorColor } from "./campana.js?v=202612172123";
+import { htmlNav, NOMBRE_SECCION, cambiarCampanaDM, cambiarPersonaje, htmlBarraSecciones, recordarVisita } from "./navegacion.js?v=202612172123";
+import { htmlCronica, activarCronica, firmaSesiones, sesionActual } from "./cronica.js?v=202612172123";
+import { momentoDeNivel } from "../momentos.js?v=202612172123";
+import { prepararBibliotecas, objetosDeCampana, revelarObjetos, montarAjustesBibliotecas, elementosDeCampana } from "./bibliotecaCampana.js?v=202612172123";
+import { montarDesdeBiblioteca } from "./misBibliotecas.js?v=202612172123";
+import { aplicarElementoAHoja } from "../homebrew.js?v=202612172123";
+import { porExperiencia, listaParaSubir, subenConElGrupo, companerosQueSiguen, umbral, PROGRESIONES, limiteNivel, difNivel, progresionDe, nivelGrupo, opcionesProgresion } from "../experiencia.js?v=202612172123";
+import { htmlExperienciaGrupo, htmlProgresionPj, grupoListo, darExperiencia, infoXp } from "./experiencia.js?v=202612172123";
+import { montarConvoy, montarAjustesAlmacenes } from "./convoy.js?v=202612172123";
+import { configurarAlmacen, leerConvoy, cambiarModo, almacenes as listaAlmacenes, consumirProvisiones } from "../convoy.js?v=202612172123";
+import { generarPregenerado } from "../pregenerado.js?v=202612172123";
+import { sugerir, aplicarNivel } from "../subida.js?v=202612172123";
 
 // Campaign rules form fields (creation and the Campaña tab): carrying weight, coin weight, convoy capacities.
 const CARGA = [["libre", "Sin límite (casual): no se cuenta el peso"], ["srd", "Reglas del SRD: capacidad FUE × 15; si te pasas, velocidad 5 pies"],
@@ -332,6 +334,16 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
           <button type="submit" class="btn btn-primario">Guardar</button>
         </form>
       </section>
+      <section class="tarjeta zona-peligro">
+        <h2>Borrar campaña</h2>
+        <p class="nota">Se borra para todos y no se puede deshacer: las copias de los personajes en esta campaña (con su progreso), el convoy,
+          las sesiones, el Memorial, los encuentros y los avisos. Los personajes originales de cada jugador siguen en sus perfiles, como estaban
+          antes de entrar. Si alguien quiere conservar su progreso, que exporte antes su hoja de campaña.</p>
+        <form id="form-borrar-campana" class="formulario">
+          <label>Para confirmar, escribe el nombre de la campaña <input name="confirmar" autocomplete="off" placeholder="${esc(c.name)}"></label>
+          <button type="submit" class="btn btn-peligro">Borrar «${esc(c.name)}» para siempre</button>
+        </form>
+      </section>
       </div>`,
     avisos: async () => `
       <section class="tarjeta">
@@ -365,6 +377,19 @@ export async function vistaCampanaDM(vista, id, seccion = "cronica", extra = nul
   }
 
   // Edit name and description
+  const formBorrar = vista.querySelector("#form-borrar-campana");
+  formBorrar?.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const escrito = String(new FormData(formBorrar).get("confirmar") || "").trim();
+    if (escrito.toLowerCase() !== String(c.name || "").trim().toLowerCase()) return toast("Escribe el nombre exacto de la campaña para borrarla.", "error");
+    if (!confirm(`Última confirmación: ¿borrar «${c.name}» para todos? No se puede deshacer.`)) return;
+    conCarga(formBorrar.querySelector("button[type=submit]"), async () => {
+      await borrarCampana(c);
+      iniciarCampana("dm", true).catch(e => console.warn(e)); // the bell stops listening to it
+      toast(`«${c.name}» se borró`);
+      location.hash = "#/dm/campanas";
+    });
+  });
   const formEditar = vista.querySelector("#form-editar");
   formEditar?.addEventListener("submit", (ev) => {
     ev.preventDefault();
@@ -749,8 +774,7 @@ export async function vistaHojaDM(vista, cid, sid) {
   const alertasGestion = () => { const n = historial.filter(x => x.alert).length; return n ? `<span class="insignia">${n}</span>` : ""; };
   function htmlHistorial() {
     const alertas = historial.filter(x => x.alert).length;
-    return `
-      <h2>Historial de cambios ${alertas ? `<span class="insignia">${alertas}</span>` : ""}</h2>
+    return htmlPlegable(`hoja:${cid}:${sid}`, "Historial de cambios", `
       <p class="nota">Cada cambio queda registrado y nadie puede borrarlo. Las alertas marcan oro u objetos que aumentaron sin pasar por ti, y las elecciones de subida de nivel que hizo el jugador.</p>
       ${historial.length ? `<ul class="lista historial">${historial.slice(0, 40).map(x => `
         <li class="${x.alert ? "con-alerta" : ""}">
@@ -758,7 +782,8 @@ export async function vistaHojaDM(vista, cid, sid) {
             <small>Cambió: ${esc((x.campos || []).join(", ") || "—")}${x.reason ? ` · Motivo: ${esc(x.reason)}` : ""}</small>
             ${x.alert ? `<span class="estado mal">Alerta</span>` : ""}</div>
           <button class="btn btn-chico" data-revertir="${esc(x.id)}">Volver a antes de esto</button>
-        </li>`).join("")}</ul>` : `<p class="nota">Sin cambios todavía.</p>`}`;
+        </li>`).join("")}</ul>` : `<p class="nota">Sin cambios todavía.</p>`}`,
+      { extra: `${alertas ? `<span class="insignia">${alertas}</span>` : ""}<small class="plegable-cuenta">${historial.length > 40 ? "40+" : historial.length} ${historial.length === 1 ? "cambio" : "cambios"}</small>` });
   }
 
   vista.innerHTML = `
@@ -864,7 +889,7 @@ export async function vistaHojaDM(vista, cid, sid) {
       conCarga(b, async () => { await guardarDM(x.antes, "revert", "Reversión del DM"); toast("Hoja restaurada"); estado.render(); });
     };
   });
-  activarHistorial();
+  activarHistorial(); activarPlegables(vista);
 
   // Live: the player's changes appear in the sheet and in the history as they happen.
   escuchar(doc(db, "campaigns", cid, "sheets", sid), async (nueva) => {
@@ -876,7 +901,7 @@ export async function vistaHojaDM(vista, cid, sid) {
     try {
       historial = await historialHoja(cid, sid);
       const sec = vista.querySelector("#historial");
-      if (sec) { sec.innerHTML = htmlHistorial(); activarHistorial(); }
+      if (sec) { sec.innerHTML = htmlHistorial(); activarHistorial(); activarPlegables(sec); }
       const insignia = vista.querySelector("#alertas-gestion");
       if (insignia) insignia.innerHTML = alertasGestion();
     } catch (e) { console.warn(e); }

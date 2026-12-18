@@ -127,6 +127,8 @@ service cloud.firestore {
           && request.resource.data.members.size() == resource.data.members.size() - 1
         )
       );
+      // Only its DM deletes it (after leaving the campanasBorradas marker).
+      allow delete: if signedIn() && resource.data.dmUid == me();
 
       allow delete: if signedIn() && resource.data.dmUid == me();
 
@@ -506,6 +508,12 @@ service cloud.firestore {
     }
 
     // ---------- Invite codes ----------
+    // A campaign its DM deleted: a marker so players' apps can drop it from their characters.
+    match /campanasBorradas/{cid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.dmUid == me() && isDm(cid);
+    }
+
     match /invites/{code} {
       // Anyone signed in can look up a code they were given, but nobody can list all codes.
       allow get: if signedIn();

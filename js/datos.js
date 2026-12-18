@@ -3,9 +3,9 @@
 import {
   db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs,
   writeBatch, serverTimestamp, arrayUnion, arrayRemove, deleteField
-} from "./firebase.js?v=202612162036";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612162036";
-import { ms } from "./ui.js?v=202612162036";
+} from "./firebase.js?v=202612172123";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612172123";
+import { ms } from "./ui.js?v=202612172123";
 
 const uid = () => estado.user.uid;
 
@@ -57,6 +57,20 @@ export async function misCampanasJugador() {
   const q = query(collection(db, "campaigns"), where("memberUids", "array-contains", uid()));
   const snap = await getDocs(q);
   return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort(porFecha);
+}
+
+// The DM deletes a campaign for everyone. A marker in campanasBorradas lets each player's app drop it from their
+// characters; the campaign's own documents (sheets, history, convoy…) stay orphaned and unreadable (the rules check the
+// campaign exists). Players' personal originals are separate documents and stay as they were.
+export async function borrarCampana(c) {
+  await setDoc(doc(db, "campanasBorradas", c.id), { nombre: c.name || "", dmUid: uid(), en: serverTimestamp() });
+  if (c.inviteCode) { const l = writeBatch(db); l.delete(doc(db, "invites", c.inviteCode)); await l.commit().catch(e => console.warn(e)); }
+  const mios = await getDocs(query(collection(db, "characters"), where("ownerUid", "==", uid())));
+  for (const d of mios.docs) {
+    const lista = d.data().campaigns || [];
+    if (lista.some(x => x.campaignId === c.id)) await updateDoc(d.ref, { campaigns: lista.filter(x => x.campaignId !== c.id), updatedAt: serverTimestamp() });
+  }
+  const lote = writeBatch(db); lote.delete(doc(db, "campaigns", c.id)); await lote.commit();
 }
 
 export async function leerCampana(id) {

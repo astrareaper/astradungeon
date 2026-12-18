@@ -1,8 +1,8 @@
 // Spell card (a fold with level, school, casting time, range, components, duration, summary, upgrade and the original
 // SRD text). Used by the sheet, the builder and the level-up assistant.
-import { componenteConsumido } from "../lanzar.js?v=202612162036";
-import { esc } from "../ui.js?v=202612162036";
-import { claseEscuela } from "../colores.js?v=202612162036";
+import { componenteConsumido } from "../lanzar.js?v=202612172123";
+import { esc } from "../ui.js?v=202612172123";
+import { claseEscuela } from "../colores.js?v=202612172123";
 
 export function tarjetaConjuro(srd, id, extra = "") {
   const c = srd.conjuros[id];
