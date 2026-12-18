@@ -1,9 +1,9 @@
 // Rules engine: builds a level-1 character automatically and computes every derived value of a sheet.
 // A sheet ("hoja") stores choices and state only; everything else is calculated here.
 
-import { registrarPropios } from "./objetosPropios.js?v=202612172239";
-import { efectosDeRasgos } from "./efectos.js?v=202612172239";
-import { ocupacion, efectosActivos, defDe, esDosManos, dadoVersatil, municionDe, MAX_SINTONIZADOS } from "./equipo.js?v=202612172239";
+import { registrarPropios } from "./objetosPropios.js?v=202612172250";
+import { efectosDeRasgos } from "./efectos.js?v=202612172250";
+import { ocupacion, efectosActivos, defDe, esDosManos, dadoVersatil, municionDe, MAX_SINTONIZADOS } from "./equipo.js?v=202612172250";
 
 export const CARS = ["fue", "des", "con", "int", "sab", "car"];
 export const mod = (valor) => Math.floor((valor - 10) / 2);
@@ -803,6 +803,15 @@ export function calcular(srd, hoja, reglas = null) {
 function promedio(dado) {
   const mm = /(\d+)d(\d+)/.exec(dado || "");
   return mm ? Number(mm[1]) * (Number(mm[2]) + 1) / 2 : Number(dado) || 0;
+}
+
+// Rolls 4d6 and drops the lowest, six times (the player may also type physical rolls in the builder).
+export function tirarCaracteristicas() {
+  const d6 = () => 1 + Math.floor(Math.random() * 6);
+  return Array.from({ length: 6 }, () => {
+    const tiradas = [d6(), d6(), d6(), d6()].sort((a, b) => a - b);
+    return { tiradas, total: tiradas[1] + tiradas[2] + tiradas[3] };
+  });
 }
 
 export function costoCompraPuntos(srd, caracteristicas) {

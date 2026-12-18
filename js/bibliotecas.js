@@ -7,9 +7,9 @@
 //   campaigns/{cid}.bibliotecas {bid: {nombre, ver: {tipo: oculta|revelado|consultable}}}
 //   campaigns/{cid}/biblioteca/{bid_eid} public copies players read · campaigns/{cid}/propuestas/{id} player proposals
 //   reportes/{id} · config/admins {uids}
-import { db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, writeBatch, serverTimestamp, deleteField } from "./firebase.js?v=202612172239";
-import { estado, nombreEnPerfil } from "./estado.js?v=202612172239";
-import { cuentasDe, copiaElemento, publicoDe, versionesABorrar, diferencias } from "./homebrew.js?v=202612172239";
+import { db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, writeBatch, serverTimestamp, deleteField } from "./firebase.js?v=202612172250";
+import { estado, nombreEnPerfil } from "./estado.js?v=202612172250";
+import { cuentasDe, copiaElemento, publicoDe, versionesABorrar, diferencias } from "./homebrew.js?v=202612172250";
 
 const uid = () => estado.user.uid;
 export const LIBRO = "libro";

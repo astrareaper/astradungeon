@@ -42,7 +42,7 @@ Product decisions, user flows, data model and visual identity live in the claude
   The bottom bar there is `htmlBarraSecciones(perfil, activa)` (Inicio · Personajes · Campañas · Biblioteca).
 - Crónica (A5): `js/vistas/cronica.js` `htmlCronica(c, {soyDm})` / `activarCronica` — the campaign's front page: "La última vez…"
   (campaign doc `ultimaVez {texto, sesion, editado}`, DM publishes with `guardarUltimaVez` + optional blue notice) and
-  "La mesa" (`mesa {horario, lugar, minimo, notas}`, `guardarMesa`); Sesiones · Memorial · Historia show as one "pronto" chip.
+  "La mesa" (`mesa {horario, lugar, minimo, notas}`, `guardarMesa`); (No story modules: Historia was dropped for good — it's an assistant, not an adventure.)
   Players' "Mis campañas" rows link to `#/jugador/c/{cid}/ir/cronica`.
   Sessions (phase B): the Crónica has segments Portada · Sesiones (`htmlSegmentos`; Memorial · Historia still "pronto").
   `campaigns/{cid}/sesiones/{id}` `{numero, fecha "YYYY-MM-DDTHH:MM" local, lugar, nota, estado programada|jugada|cancelada,
@@ -55,7 +55,7 @@ Product decisions, user flows, data model and visual identity live in the claude
   the bell (`responderSesion`; answers other than a first "sí" notify the DM). "Que me cubran" sets `disponibilidad:
   "cubranme"` on the player's own sheets (DM picks who covers via `#quien` links on the card); `limpiarCoberturas` puts the
   previous value back from the player's app once the session is closed.
-  Memorial (phase C): third Crónica segment (`js/vistas/memorial.js`; only Historia is still "pronto"). `campaigns/{cid}/momentos/{id}`
+  Memorial (phase C): third Crónica segment (`js/vistas/memorial.js`). `campaigns/{cid}/momentos/{id}`
   `{titulo, texto, tipo (hazana|caido|hallazgo|traicion|nivel|encuentro|otro), sesion, personajes [sheetId], nombres, secreto,
   destacado, creado, autorUid}`; DM writes, players read only `secreto == false` (`momentosDe(cid, soyDm)` queries with that
   filter for players, as the rules require). Pure logic in `js/momentos.js` (`TIPOS_MOMENTO`, `ordenarMomentos`, `visibles`,
@@ -261,7 +261,7 @@ Product decisions, user flows, data model and visual identity live in the claude
   items or "+", consumables only "Usar", "Vender" asks the DM for an offer, "Quitar" asks a reason, gold up needs a reason
   and notifies the DM, no rests, inspiration can only be spent) and "dm" (everything, plus marking items consumable).
   Reasons travel to the campaign history as `motivo` (`guardar(hoja, antes, motivo)`). Rests for the party: DM's Grupo tab.
-  Notes: on playable sheets the Historia tab has `#form-notas` (`historia.notas`, players may change `historia`).
+  Notes: on playable sheets the Historia tab has the notebook `#form-nota` (`historia.cuaderno`, players may change `historia`).
   Long logs fold: `js/vistas/plegable.js` `htmlPlegable(clave, titulo, cuerpo, {extra})` / `activarPlegables(raiz)` (closed by
   default, open state kept in sessionStorage) — convoy history per storage and the DM sheet's change history.
 - `datos/srd/magicos.json` 278 SRD magic items (Spanish name, own summary, rarity, attunement, slot, bases, effects,
@@ -330,6 +330,20 @@ Product decisions, user flows, data model and visual identity live in the claude
 - Run every write through `limpiar()` (Firestore rejects `undefined`).
 
 ## Rules of the product
+- **Rolls: automatic or typed** (owner's decision 2026-12-17: no dedicated dice-roller module; the existing rolls stay, each with
+  a box to type a physical roll). Ability scores: "Tirar dados (4d6)" (`tirarCaracteristicas`) or "Usar mi tirada" (`#tirada-fisica`,
+  six totals). Monster initiative: "Tirar iniciativa de monstruos" (`tirarD20`, same kind shares a roll) or typed in the table.
+  Item charges "1d6+1 al amanecer": the long rest sets `estado.recargaPendiente[id]`; on the item, type the result + Recargar
+  (`data-recargar`, capped by `maximoDados`) or "Tirar por mí" (`data-recargar-auto`, `tirarDados`).
+- **Calculation guide** (plan-y-pendientes.md "Guía de cálculos"): automate only always-on, always-visible numbers; anything
+  situational is text played at the table. Homebrew traits carry ≤3 `efectos` (`js/efectos.js` `EFECTOS_RASGO`,
+  `validarEfectos`, `efectosDeRasgos`; UI `js/vistas/efectos.js` fold "Números que la hoja calcula sola") on library
+  feats/species/backgrounds/subclasses (`datos.efectos` → `aplicarElementoAHoja` copies them to the trait) and on the DM's
+  custom trait (`#form-rasgo`). `calcular` pushes them into the magic effects list (CA, saves, checks, `iniciativa`, speed,
+  vision, resistance, `habilidad` and `salvacion_comp` proficiency, `car_suma`, HP per level, spell DC/attack).
+- Notebook: `historia.cuaderno [{id, titulo, texto, en}]` (Historia tab, list of titles, click opens; `cuadernoDe` shows an
+  old `historia.notas` as the note "Notas" until the notebook is saved, then `notas` is dropped). Note objects: custom type
+  `nota` (`def.nota`, `def.texto`): the card shows a "Leer" fold with the text; the description is the outside.
 - Rules suggest, never block: every value can be Rules / Roll / Custom.
 - The player owns the character; each DM decides what enters their campaign.
 - Mobile first. Pentagrams (★ style from the Astra logo) are the toggle/slot indicator, including heroic inspiration.

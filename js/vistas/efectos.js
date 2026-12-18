@@ -1,8 +1,8 @@
 // "Números que la hoja calcula sola": up to 3 optional rows inside a closed fold, shared by the library editors (feat,
 // species, background, subclass) and the DM's custom trait form. Everything else about the trait stays as text.
-import { esc } from "../ui.js?v=202612172239";
-import { EFECTOS_RASGO, MAX_EFECTOS_RASGO, validarEfectos } from "../efectos.js?v=202612172239";
-import { textoEfecto } from "../objetos.js?v=202612172239";
+import { esc } from "../ui.js?v=202612172250";
+import { EFECTOS_RASGO, MAX_EFECTOS_RASGO, validarEfectos } from "../efectos.js?v=202612172250";
+import { textoEfecto } from "../objetos.js?v=202612172250";
 
 const CARS = ["fue", "des", "con", "int", "sab", "car"];
 const DANOS = ["contundente", "cortante", "perforante", "ácido", "frío", "fuego", "fuerza", "necrótico", "psíquico", "radiante", "relámpago", "trueno", "veneno"];

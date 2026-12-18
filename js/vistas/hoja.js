@@ -1,19 +1,19 @@
 // Character sheet rendering (read-only view used by players and DMs).
-import { htmlEfectosRasgo, leerEfectosRasgo, activarEfectosRasgo, textoEfectos } from "./efectos.js?v=202612172239";
-import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612172239";
-import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612172239";
-import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612172239";
-import { esc, mensajeError } from "../ui.js?v=202612172239";
-import { fichaObjeto, lineaDe } from "../objetos.js?v=202612172239";
-import { tarjetaConjuro } from "./conjuros.js?v=202612172239";
-import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612172239";
-import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612172239";
-import { firmaDe } from "../vivo.js?v=202612172239";
-import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612172239";
-import { nivelesPendientes } from "../subida.js?v=202612172239";
-import { claseDeClase, claseRareza, claseEscuela, ESCUELAS } from "../colores.js?v=202612172239";
-import { svgClase } from "./iconosClase.js?v=202612172239";
-import { htmlBarraXp } from "./experiencia.js?v=202612172239";
+import { htmlEfectosRasgo, leerEfectosRasgo, activarEfectosRasgo, textoEfectos } from "./efectos.js?v=202612172250";
+import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612172250";
+import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612172250";
+import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612172250";
+import { esc, mensajeError } from "../ui.js?v=202612172250";
+import { fichaObjeto, lineaDe } from "../objetos.js?v=202612172250";
+import { tarjetaConjuro } from "./conjuros.js?v=202612172250";
+import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612172250";
+import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612172250";
+import { firmaDe } from "../vivo.js?v=202612172250";
+import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612172250";
+import { nivelesPendientes } from "../subida.js?v=202612172250";
+import { claseDeClase, claseRareza, claseEscuela, ESCUELAS } from "../colores.js?v=202612172250";
+import { svgClase } from "./iconosClase.js?v=202612172250";
+import { htmlBarraXp } from "./experiencia.js?v=202612172250";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],
@@ -202,7 +202,8 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
                 <small>${d.cargas.max > 8 ? "" : `${d.cargas.max - gastadas} / ${d.cargas.max} ${o.id === "botiquin" ? "usos" : "cargas"} · `}${esc(textoCargas(d.cargas))}${o.cantidad > 1 ? ` · ${o.cantidad} unidades: al agotarse una, empieza la siguiente` : ""}${!restringido && jugable ? " · + corrige" : ""}</small>
                 ${jugable && gastadas && hoja.estado?.recargaPendiente?.[o.id] ? `<div class="recarga-fisica">Al amanecer: tira ${esc(d.cargas.recupera)} y escribe el resultado
                   <input type="number" min="0" max="${maximoDados(d.cargas.recupera)}" inputmode="numeric" class="cantidad-corta" data-recarga-valor="${esc(o.id)}" aria-label="Resultado de ${esc(d.cargas.recupera)}">
-                  <button type="button" class="btn btn-chico" data-recargar="${esc(o.id)}">Recargar</button></div>` : ""}</div>` : ""}`;
+                  <button type="button" class="btn btn-chico" data-recargar="${esc(o.id)}">Recargar</button>
+                  <button type="button" class="btn btn-chico" data-recargar-auto="${esc(o.id)}">Tirar por mí</button></div>` : ""}</div>` : ""}`;
           const f = fichaObjeto(srd, o, { hoja, r, indice: i, reglas });
           const extra = [
             ...(o.equipado && o.ranura ? [{ t: `equipado · ${NOMBRE_RANURA[o.ranura].toLowerCase()}`, clase: "equipado" }] : []),
@@ -654,6 +655,14 @@ function pentagramas(total, gastados, jugable, clave, icono = null, { soloGastar
   }).join("");
 }
 
+// "1d6+1", "2d8+4", "1" → a random total.
+export function tirarDados(expr, azar = Math.random) {
+  const m = /^(\d+)d(\d+)(?:\+(\d+))?$/.exec(String(expr));
+  if (!m) return Number(expr) || 0;
+  let t = Number(m[3] || 0);
+  for (let i = 0; i < Number(m[1]); i++) t += 1 + Math.floor(azar() * Number(m[2]));
+  return t;
+}
 // Highest result of "1d6+1" (to cap what a player types after rolling at the table).
 export function maximoDados(expr) {
   const m = /^(\d+)d(\d+)(?:\+(\d+))?$/.exec(String(expr));
@@ -708,8 +717,8 @@ export function descansar(srd, hoja, tipo) {
     est.espaciosExtra = []; // Font of Magic slots vanish
     est.usos = {};
     if (hoja.identidad.especie === "humano") est.inspiracion = true;
-    // item charges regained "at dawn" (counted as the long rest): all of them, or the player rolls the item's dice at the
-    // table and types the result on the item (no dice roller in the app) — `recargaPendiente` allows it once
+    // item charges regained "at dawn" (counted as the long rest): all of them, or the item's dice — typed after rolling at
+    // the table or rolled by the app ("Tirar por mí") on the item; `recargaPendiente` allows it once
     for (const [id, gastadas] of Object.entries(est.cargas || {})) {
       const c = srd.objetos[id]?.cargas;
       if (!gastadas || !c?.recupera) continue;
@@ -970,16 +979,20 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
     e.pgTemp = Math.max(e.pgTemp || 0, cantidad()); // temporary HP don't stack: keep the higher
   }));
   // dawn recharge typed after rolling at the table (once per long rest, then the flag goes)
+  const recargar = (id, n, como) => aplicar(h => {
+    const gastadas = h.estado.cargas?.[id] || 0;
+    if (gastadas - n > 0) h.estado.cargas[id] = gastadas - n; else if (h.estado.cargas) delete h.estado.cargas[id];
+    if (h.estado.recargaPendiente) delete h.estado.recargaPendiente[id];
+  }, `Recargado: +${n}`, `Recarga al amanecer (${como} ${n})`);
+  raiz.querySelectorAll("[data-recargar-auto]").forEach(b => {
+    b.onclick = () => { const id = b.dataset.recargarAuto; recargar(id, tirarDados(srd.objetos[id]?.cargas?.recupera), "tirada de la app"); };
+  });
   raiz.querySelectorAll("[data-recargar]").forEach(b => {
     b.onclick = () => {
       const id = b.dataset.recargar, c = srd.objetos[id]?.cargas;
       const n = Math.floor(Number(raiz.querySelector(`[data-recarga-valor="${CSS.escape(id)}"]`)?.value));
       if (!Number.isFinite(n) || n < 0 || n > maximoDados(c?.recupera)) return avisar(`Escribe lo que sacaste (0 a ${maximoDados(c?.recupera)}).`);
-      aplicar(h => {
-        const gastadas = h.estado.cargas?.[id] || 0;
-        if (gastadas - n > 0) h.estado.cargas[id] = gastadas - n; else if (h.estado.cargas) delete h.estado.cargas[id];
-        if (h.estado.recargaPendiente) delete h.estado.recargaPendiente[id];
-      }, `Recargado: +${n}`, `Recarga al amanecer (tirada ${n})`);
+      recargar(id, n, "tirada");
     };
   });
   raiz.querySelectorAll("[data-gastar]").forEach(b => {

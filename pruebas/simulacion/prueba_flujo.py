@@ -68,11 +68,12 @@ with sync_playwright() as p:
     pag.locator("[data-especie='elfo']").click(); pag.click("#seguir"); paso("species")
     pag.locator("[data-trasfondo]").first.click()
     pag.wait_for_selector(".resumen-vivo"); paso("review screen")
-    # no dice roller: the player types the six totals rolled at the table
+    # both ways: the app rolls 4d6, or the player types the six totals rolled with physical dice
+    pag.click("#tirar"); pag.wait_for_selector(".resumen-vivo")
     pag.click("#tirada-fisica summary")
     for i, v in enumerate([15, 14, 13, 12, 10, 8]): pag.fill(f"[data-tirada='{i}']", str(v))
     pag.click("#usar-tirada"); pag.wait_for_selector(".resumen-vivo")
-    if pag.locator("#tirar").count(): errores.append("builder still has a dice roller")
+    if [pag.input_value(f"[data-car='{c}']") for c in ("fue", "des", "con", "int", "sab", "car")].count("15") != 1: errores.append("typed physical rolls not placed")
     pag.screenshot(path="/tmp/ad_revision.png", full_page=True)
     pag.click("#seguir")
     pag.fill("input[name=nombre]", "Thalia"); pag.fill("textarea[name=trasfondo]", "Creció en el bosque.")
@@ -906,9 +907,9 @@ with sync_playwright() as p:
     cat_confirmar(pag); pag.wait_for_timeout(300)
     nombres = pag.locator(".participante-nombre strong").all_inner_texts()
     if "Lobo 1" not in nombres or "Lobo 2" not in nombres: errores.append(f"encounter: wolves not numbered: {nombres}")
-    if pag.locator("#tirar-ini").count(): errores.append("encounter still rolls monsters' initiative")
-    # every initiative typed by the DM (rolled at the table; the wolves share one roll): Brom highest
-    for nombre, ini in [("Lobo 1", "12"), ("Lobo 2", "12"), ("Brom", "30"), ("Thalia", "25")]:
+    pag.click("#tirar-ini"); pag.wait_for_timeout(300)
+    # players' initiatives typed by the DM: Brom highest
+    for nombre, ini in [("Brom", "30"), ("Thalia", "25")]:
         fila = pag.locator(".participante", has=pag.locator(".participante-nombre strong", has_text=re.compile(rf"^{nombre}$")))
         if fila.count(): fila.locator("[data-ini]").fill(ini); fila.locator("[data-ini]").dispatch_event("change"); pag.wait_for_timeout(200)
     # timeline: scale grows to 30 (Brom 30), one token each; drag Lobo 2 above Lobo 1 in the table (same roll: values stay)
