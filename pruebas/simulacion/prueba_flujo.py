@@ -55,7 +55,12 @@ with sync_playwright() as p:
     pag.goto(URL)
     pag.click("#entrar"); paso("sign-in")
     pag.fill("input[name=nombre]", "Erik"); pag.click("#form-bienvenida button[type=submit]")
-    pag.wait_for_selector(".inicio-perfil"); paso("welcome → player home")
+    # first sign-in finished: the privacy notice pops up once and must be accepted
+    pag.wait_for_selector("#aviso-privacidad #aceptar-privacidad"); pag.click("#aceptar-privacidad"); pag.wait_for_timeout(500)
+    if pag.locator("#aviso-privacidad").count() or not pag.evaluate("() => !!window.__db.get('users/u_prueba').privacidad?.version"): errores.append("privacy notice not accepted/saved")
+    pag.goto(URL + "#/jugador"); pag.wait_for_timeout(400)
+    if pag.locator("#aviso-privacidad").count(): errores.append("privacy notice asked again after accepting")
+    pag.wait_for_selector(".inicio-perfil"); paso("welcome → privacy notice accepted once → player home")
 
     # ---- builder with survey
     pag.goto(URL + "#/jugador/personajes"); pag.click("text=+ Crear personaje"); pag.click("#con-encuesta")
@@ -538,6 +543,8 @@ with sync_playwright() as p:
     def como(uid, nombre):
         pag.evaluate("(u) => window.__cambiarUsuario(u)", {"uid": uid, "displayName": nombre, "email": f"{uid}@prueba.test"} if uid else None)
         pag.wait_for_timeout(300)
+        # people set up straight in the stub haven't seen the first-time pop-ups yet
+        if pag.locator("#aceptar-privacidad").count(): pag.click("#aceptar-privacidad"); pag.wait_for_timeout(300)
     def convoy_de(ruta):
         pag.goto(URL + ruta); pag.wait_for_selector(".convoy-cabeza")
     def comercio_de(ruta):

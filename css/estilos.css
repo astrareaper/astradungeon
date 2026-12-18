@@ -1346,3 +1346,14 @@ details.conjuro > summary { display: flex; flex-wrap: wrap; align-items: center;
 .lista-perfil li { align-items: flex-start; text-align: left; padding: .55rem 0; border-bottom: 1px solid var(--borde); }
 .lista-perfil li:last-child { border-bottom: 0; }
 .lista-perfil a { font-weight: 600; text-decoration: none; }
+
+/* Modal (privacy notice, first-time guides) */
+body.con-modal { overflow: hidden; }
+.capa-modal { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 1rem;
+  background: rgba(4, 6, 8, .78); backdrop-filter: blur(3px); }
+.modal { width: min(560px, 100%); max-height: calc(100dvh - 2rem); overflow: auto; margin: 0; box-shadow: var(--sombra); }
+.modal-cuerpo { max-height: 42dvh; overflow: auto; padding: .2rem .8rem; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel-2); margin: .6rem 0; }
+.texto-legal h2 { font-size: 1.05rem; margin: 1rem 0 .3rem; }
+.texto-legal ul { padding-left: 1.2rem; }
+.texto-legal li { margin: .25rem 0; }
+body.con-modal .avisos { z-index: 950; }

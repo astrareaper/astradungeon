@@ -17,6 +17,8 @@ import { iniciarCampana, pararCampana } from "./notificaciones.js?v=202612172250
 import { irACampanaJugador } from "./vistas/campana.js?v=202612172250";
 import { vistaPerfil, miAvatar, miColor } from "./vistas/perfil.js?v=202612172250";
 import { htmlAvatar } from "./avatares.js?v=202612172250";
+import { vistaPrivacidad, pedirPrivacidad, quitarAvisoPrivacidad } from "./vistas/privacidad.js?v=202612172250";
+import { privacidadAceptada } from "./cuenta.js?v=202612172250";
 
 const MARCA = (ruta) => `<a href="${ruta}" class="marca" aria-label="Astra Dungeon, inicio"><img src="img/astra-estrella.png" alt=""><span>Dungeon</span></a>`;
 const vista = document.getElementById("vista");
@@ -95,8 +97,11 @@ async function asegurarPerfil(perfil) {
 async function render() {
   soltarEscuchas(); // stop the previous screen's live updates
   dibujarBarra();
-  if (!estado.user) return vistaLogin(vista);
+  if ((location.hash || "").startsWith("#/privacidad")) return vistaPrivacidad(vista);
+  if (!estado.user) { quitarAvisoPrivacidad(); return vistaLogin(vista); }
   if (!estado.usuario) return vistaBienvenida(vista);
+  // first sign-in finished (or a new version of the notice): accept the privacy notice once
+  if (!privacidadAceptada()) pedirPrivacidad();
 
   const ruta = location.hash || "#/";
   // "#/dm/c/x/h/y#quien": what follows a second "#" is an anchor inside the page, not part of the route
