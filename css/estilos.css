@@ -1304,3 +1304,20 @@ details.conjuro > summary { display: flex; flex-wrap: wrap; align-items: center;
 @media (prefers-reduced-motion: reduce) { .plegable > summary::before { transition: none; } }
 .zona-peligro { border-color: var(--peligro-borde); }
 .zona-peligro h2 { color: var(--peligro); }
+.recarga-fisica { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .3rem; font-size: .9rem; color: var(--aviso); }
+.leer-nota { margin: .4rem 0; }
+.leer-nota > summary { list-style: none; display: inline-block; cursor: pointer; }
+.leer-nota > summary::-webkit-details-marker { display: none; }
+.leer-nota[open] > summary { margin-bottom: .4rem; }
+.leer-nota blockquote { margin: 0; padding: .6rem .8rem; border-left: 3px solid var(--acento); background: var(--panel-2); font-style: italic; white-space: normal; }
+.lista-notas { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: .35rem; }
+.nota-cuaderno { border: 1px solid var(--borde); border-radius: 10px; background: var(--panel-2); }
+.nota-cuaderno > summary { display: flex; justify-content: space-between; gap: .6rem; padding: .65rem .8rem; cursor: pointer; min-height: 44px; align-items: center; }
+.nota-cuaderno > summary small { color: var(--tenue); }
+.nota-cuaderno > p, .nota-cuaderno > .acciones { margin: 0; padding: 0 .8rem .7rem; }
+.nueva-nota > summary { list-style: none; display: inline-block; cursor: pointer; }
+.nueva-nota > summary::-webkit-details-marker { display: none; }
+.nueva-nota[open] > summary { margin-bottom: .5rem; }
+.efectos-rasgo { margin: .4rem 0; }
+.efectos-rasgo > summary { cursor: pointer; color: var(--acento); min-height: 44px; display: flex; align-items: center; }
+.efectos-calculados { font-size: .9rem; color: var(--suave); }

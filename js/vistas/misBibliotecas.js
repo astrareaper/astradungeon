@@ -1,27 +1,28 @@
 // Biblioteca › Mis bibliotecas (phase D): the profile's libraries, each library's page (elements, sharing, versions,
 // import/export), the element editors (objects, monsters, PNJ, shops, species, backgrounds, feats, subclasses), the public
 // catalogue with imports, the import kit, and what the player can consult from their campaigns.
-import { esc, toast, conCarga, cargando, mensajeError, fecha } from "../ui.js?v=202612172123";
-import { estado } from "../estado.js?v=202612172123";
-import { cargarSrd } from "../srd.js?v=202612172123";
-import { fichaObjeto } from "../objetos.js?v=202612172123";
-import { construirDef } from "../objetosPropios.js?v=202612172123";
-import { htmlFichaObjeto, activarFichas, camposPropio, activarPropio, datosPropio, rellenarPropio, abrirCatalogoObjetos } from "./objetos.js?v=202612172123";
-import { htmlFiltros, atributosFiltro, activarFiltros } from "./filtros.js?v=202612172123";
-import { htmlNav, htmlBarraSecciones, baseDe } from "./navegacion.js?v=202612172123";
-import { htmlFichaMonstruo } from "./bestiario.js?v=202612172123";
-import { icono } from "./campana.js?v=202612172123";
-import { misCampanasJugador } from "../datos.js?v=202612172123";
-import { misPersonajes, crearPersonaje } from "../personajes.js?v=202612172123";
-import { enviarAviso } from "../avisos.js?v=202612172123";
-import { TIPOS_ELEMENTO, nombreTipoElemento, resumenCuentas, totalDe, objetoDeElemento, VISIBILIDAD_LIB, desactualizada, textoDiferencias, copiaElemento } from "../homebrew.js?v=202612172123";
-import { construirMonstruo, TAMANOS, TIPOS_CRIATURA, VDS } from "../monstruosPropios.js?v=202612172123";
-import { leerArchivo, plantillaCsv, exportarJson, exportarCsv, COLUMNAS } from "../kit.js?v=202612172123";
+import { esc, toast, conCarga, cargando, mensajeError, fecha } from "../ui.js?v=202612172239";
+import { estado } from "../estado.js?v=202612172239";
+import { cargarSrd } from "../srd.js?v=202612172239";
+import { fichaObjeto } from "../objetos.js?v=202612172239";
+import { construirDef } from "../objetosPropios.js?v=202612172239";
+import { htmlFichaObjeto, activarFichas, camposPropio, activarPropio, datosPropio, rellenarPropio, abrirCatalogoObjetos } from "./objetos.js?v=202612172239";
+import { htmlFiltros, atributosFiltro, activarFiltros } from "./filtros.js?v=202612172239";
+import { htmlEfectosRasgo, leerEfectosRasgo, activarEfectosRasgo, textoEfectos } from "./efectos.js?v=202612172239";
+import { htmlNav, htmlBarraSecciones, baseDe } from "./navegacion.js?v=202612172239";
+import { htmlFichaMonstruo } from "./bestiario.js?v=202612172239";
+import { icono } from "./campana.js?v=202612172239";
+import { misCampanasJugador } from "../datos.js?v=202612172239";
+import { misPersonajes, crearPersonaje } from "../personajes.js?v=202612172239";
+import { enviarAviso } from "../avisos.js?v=202612172239";
+import { TIPOS_ELEMENTO, nombreTipoElemento, resumenCuentas, totalDe, objetoDeElemento, VISIBILIDAD_LIB, desactualizada, textoDiferencias, copiaElemento } from "../homebrew.js?v=202612172239";
+import { construirMonstruo, TAMANOS, TIPOS_CRIATURA, VDS } from "../monstruosPropios.js?v=202612172239";
+import { leerArchivo, plantillaCsv, exportarJson, exportarCsv, COLUMNAS } from "../kit.js?v=202612172239";
 import {
   LIBRO, misBibliotecas, asegurarPrincipal, crearBiblioteca, leerBiblioteca, editarBiblioteca, borrarBiblioteca, elementosDe, guardarElemento,
   borrarElemento, versionesDe, publicarVersion, bibliotecasPublicas, publicadosDe, importarBiblioteca, actualizarCopia, reportar, soyAdmin,
   ocultarBiblioteca, proponer, copiasDeCampana, bibliotecaLibro
-} from "../bibliotecas.js?v=202612172123";
+} from "../bibliotecas.js?v=202612172239";
 
 const filtros = {};
 const perfilDe = (perfil) => perfil === "dm" ? "dm" : "jugador";
@@ -84,7 +85,7 @@ function resumenElemento(srd, el) {
   if (el.tipo === "especie") return `${esc(d.tamano || "Mediano")} · ${d.velocidad || 30} pies${d.vision ? ` · visión ${d.vision} pies` : ""}`;
   if (el.tipo === "trasfondo") return (d.habilidades || []).map(h => srd.habilidades[h]?.nombre || h).join(", ");
   if (el.tipo === "subclase") return `Subclase de ${esc(srd.clases[d.clase]?.nombre || d.clase || "—")}`;
-  if (el.tipo === "dote") return d.requisito ? `Requisito: ${esc(d.requisito)}` : "Dote";
+  if (el.tipo === "dote") return [d.requisito ? `Requisito: ${esc(d.requisito)}` : "Dote", esc(textoEfectos(d.efectos))].filter(Boolean).join(" · ");
   return "";
 }
 export function htmlElemento(srd, el, { acciones = "" } = {}) {
@@ -297,23 +298,27 @@ function camposMonstruo(e = {}) {
     <div class="propio-vista" aria-live="polite"></div>`;
 }
 function camposSimples(tipo, srd, d = {}) {
-  const desc = area("descripcion", tipo === "subclase" ? "Rasgos por nivel (texto)" : "Descripción y reglas", d.descripcion, 'rows="5" maxlength="3000"');
+  const desc = area("descripcion", tipo === "subclase" ? "Rasgos por nivel (texto)" : "Descripción y reglas", d.descripcion, 'rows="5" maxlength="3000"')
+    + htmlEfectosRasgo(srd, d.efectos || []);
   if (tipo === "especie") return `${campo("nombre", "Nombre", d.nombre, 'required maxlength="60"')}
     <div class="formulario en-linea"><label>Tamaño <select name="tamano">${opciones(["Pequeño", "Mediano", "Grande"], d.tamano || "Mediano")}</select></label>
       ${campo("velocidad", "Velocidad (pies)", d.velocidad ?? 30, 'type="number" min="0" step="5"')}${campo("vision", "Visión en la oscuridad (0 = no)", d.vision ?? 0, 'type="number" min="0" step="30"')}</div>${desc}
-    <p class="nota">En el creador de personajes aparece como especie propia (tamaño, velocidad y visión se calculan; los rasgos quedan como texto).</p>`;
+    <p class="nota">En el personaje pasa a ser su especie propia: tamaño, velocidad, visión y los números de arriba se calculan; lo demás queda como texto.</p>`;
   if (tipo === "trasfondo") return `${campo("nombre", "Nombre", d.nombre, 'required maxlength="60"')}
     <fieldset class="elegir-pjs"><legend>Habilidades (elige 2)</legend>${srd.listaHabilidades.map(h => `<label class="casilla"><input type="checkbox" name="habilidades" value="${h.id}" ${(d.habilidades || []).includes(h.id) ? "checked" : ""}> ${esc(h.nombre)}</label>`).join("")}</fieldset>
     ${campo("herramienta", "Herramienta (opcional)", d.herramienta, 'maxlength="60"')}${desc}`;
   if (tipo === "dote") return `${campo("nombre", "Nombre", d.nombre, 'required maxlength="60"')}${campo("requisito", "Requisito (opcional)", d.requisito, 'maxlength="80" placeholder="Nivel 4, FUE 13"')}${desc}
-    <p class="nota">Se da a un personaje como rasgo propio desde su hoja (el DM, en Rasgos). Lo que haga en números, fórzalo con «Forzar valores».</p>`;
+    <p class="nota">Se da a un personaje desde Biblioteca › Usar en un personaje: queda como rasgo, y los números de arriba se calculan solos.</p>`;
   if (tipo === "subclase") return `${campo("nombre", "Nombre", d.nombre, 'required maxlength="60"')}
     <label>Clase <select name="clase">${opciones(Object.entries(srd.clases).map(([id, c]) => [id, c.nombre]), d.clase)}</select></label>${desc}`;
   return "";
 }
-function leerSimples(tipo, form) {
+function leerSimples(tipo, form, srd) {
   const f = new FormData(form);
   const d = { nombre: String(f.get("nombre") || "").trim(), descripcion: String(f.get("descripcion") || "").trim() };
+  const { efectos, error } = leerEfectosRasgo(srd, form);
+  if (error) d.error = error;
+  if (efectos.length) d.efectos = efectos;
   if (tipo === "especie") Object.assign(d, { tamano: f.get("tamano"), velocidad: Number(f.get("velocidad")) || 30, vision: Number(f.get("vision")) || 0 });
   if (tipo === "trasfondo") Object.assign(d, { habilidades: f.getAll("habilidades").slice(0, 2), herramienta: String(f.get("herramienta") || "").trim() });
   if (tipo === "dote") d.requisito = String(f.get("requisito") || "").trim();
@@ -356,6 +361,7 @@ export async function vistaElemento(vista, perfil, bid, eid, tipoNuevo) {
     </section>`;
   const form = vista.querySelector("#form-elemento");
   if (tipo === "objeto") { activarPropio(srd, form); if (el?.entrada) rellenarPropio(form, el.entrada); }
+  if (["especie", "trasfondo", "dote", "subclase"].includes(tipo)) activarEfectosRasgo(form);
   if (tipo === "monstruo") {
     const vistaM = () => {
       const { monstruo, errores, avisos } = construirMonstruo(Object.fromEntries(new FormData(form)));
@@ -389,8 +395,9 @@ export async function vistaElemento(vista, perfil, bid, eid, tipoNuevo) {
       if (!datos.nombre) return toast("Ponle un nombre a la tienda.", "error");
       nuevo = { tipo, nombre: datos.nombre, datos };
     } else {
-      const datos = leerSimples(tipo, form);
+      const datos = leerSimples(tipo, form, srd);
       if (!datos.nombre) return toast("Ponle un nombre.", "error");
+      if (datos.error) return toast(datos.error, "error");
       if (tipo === "trasfondo" && datos.habilidades.length !== 2) return toast("Elige 2 habilidades.", "error");
       nuevo = { tipo, nombre: datos.nombre, datos };
     }

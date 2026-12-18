@@ -3,6 +3,10 @@
 import { cuentasDe, resumenCuentas, objetoDeElemento, idObjetoBiblioteca, eidDeObjeto, publicoDe, copiaElemento, diferencias, textoDiferencias,
   desactualizada, versionesABorrar, visDe, aplicarElementoAHoja } from "../js/homebrew.js";
 import { leerArchivo, plantillaCsv, exportarCsv, exportarJson, parsearEfectos, parsearCsv } from "../js/kit.js";
+import { readFileSync } from "node:fs";
+import { indexar } from "../js/srd.js";
+import { construirAutomatico, calcular } from "../js/reglas.js";
+import { validarEfectos, efectosDeRasgos } from "../js/efectos.js";
 import { construirMonstruo, parsearEntrada, mediaDados, pxDeVd, competenciaDeVd } from "../js/monstruosPropios.js";
 
 let errores = 0;
@@ -71,5 +75,28 @@ const h3 = aplicarElementoAHoja(h2, { tipo: "trasfondo", nombre: "Pescador", dat
 igual([h3.identidad.trasfondo, h3.identidad.trasfondoPropio.habilidades], ["propio", ["atletismo", "supervivencia"]], "library background (2 skills)");
 const h4 = aplicarElementoAHoja(aplicarElementoAHoja(h3, { tipo: "dote", nombre: "Puño", datos: {} }), { tipo: "dote", nombre: "Puño", datos: { descripcion: "v2" } });
 igual(h4.rasgosPropios.filter(r => r.nombre === "Puño").map(r => r.texto), ["v2"], "the same feat twice is replaced, not doubled");
+// always-on numbers of homebrew traits: the engine adds them (CA, initiative, skill and save proficiency, ability, speed)
+const leer = (n) => JSON.parse(readFileSync(new URL(`../datos/srd/${n}.json`, import.meta.url)));
+const srd = indexar({ clases: leer("clases"), origenes: leer("origenes"), conjuros: leer("conjuros"), equipo: leer("equipo"), reglas: leer("reglas"), niveles: leer("niveles"), magicos: leer("magicos") });
+const habs = srd.listaHabilidades.map(h => h.id);
+const val = validarEfectos([{ tipo: "ca", valor: "1" }, { tipo: "iniciativa", valor: "2" }, { tipo: "habilidad", hab: "sigilo" }, { tipo: "velocidad", valor: "10" }], habs);
+igual(val.efectos.length, 3, "at most 3 numbers per trait");
+igual(validarEfectos([{ tipo: "ca", valor: "" }], habs).errores.length, 1, "a number without value is an error");
+igual(validarEfectos([{ tipo: "habilidad", hab: "nada" }], habs).errores.length, 1, "unknown skill is an error");
+igual(validarEfectos([{ tipo: "ca", valor: "5" }], habs).avisos.length, 1, "+5 AC only warns");
+const base = construirAutomatico(srd, { clase: "guerrero", especie: "humano", trasfondo: srd.listaTrasfondos[0].id });
+const r0 = calcular(srd, base, { carga: "srd" });
+const conDote = aplicarElementoAHoja(base, { tipo: "dote", nombre: "Centinela del bosque", datos: { descripcion: "Ventaja en… (en la mesa)",
+  efectos: [...val.efectos.slice(0, 2), { tipo: "salvacion_comp", car: "sab" }] } });
+const conEsp = aplicarElementoAHoja(conDote, { tipo: "especie", nombre: "Ciervo", datos: { velocidad: 35, efectos: [{ tipo: "habilidad", hab: "sigilo" }, { tipo: "car_suma", car: "des", valor: 2, max: 20 }] } });
+const r1 = calcular(srd, conEsp, { carga: "srd" });
+const rDote = calcular(srd, conDote, { carga: "srd" });
+igual([rDote.ca - r0.ca, rDote.iniciativa - r0.iniciativa], [1, 2], "feat: +1 AC and +2 initiative");
+igual(r1.caracteristicas.des.valor, Math.min(20, r0.caracteristicas.des.valor + 2), "species +2 DEX (max 20)");
+igual(r1.salvaciones.sab.competente, true, "feat gives WIS save proficiency");
+igual(r1.habilidades.find(h => h.id === "sigilo").competente, true, "species gives Stealth proficiency");
+igual(r1.velocidad, 35, "species speed");
+igual(efectosDeRasgos(conEsp).map(e => e.fuente), ["Centinela del bosque", "Centinela del bosque", "Centinela del bosque", "Ciervo", "Ciervo"], "effects tagged with their trait");
+
 console.log(errores ? `\n${errores} errores` : "biblioteca: todo bien");
 process.exit(errores ? 1 : 0);

@@ -1,18 +1,19 @@
 // Character sheet rendering (read-only view used by players and DMs).
-import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612172123";
-import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612172123";
-import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612172123";
-import { esc, mensajeError } from "../ui.js?v=202612172123";
-import { fichaObjeto, lineaDe } from "../objetos.js?v=202612172123";
-import { tarjetaConjuro } from "./conjuros.js?v=202612172123";
-import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612172123";
-import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612172123";
-import { firmaDe } from "../vivo.js?v=202612172123";
-import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612172123";
-import { nivelesPendientes } from "../subida.js?v=202612172123";
-import { claseDeClase, claseRareza, claseEscuela, ESCUELAS } from "../colores.js?v=202612172123";
-import { svgClase } from "./iconosClase.js?v=202612172123";
-import { htmlBarraXp } from "./experiencia.js?v=202612172123";
+import { htmlEfectosRasgo, leerEfectosRasgo, activarEfectosRasgo, textoEfectos } from "./efectos.js?v=202612172239";
+import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612172239";
+import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612172239";
+import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612172239";
+import { esc, mensajeError } from "../ui.js?v=202612172239";
+import { fichaObjeto, lineaDe } from "../objetos.js?v=202612172239";
+import { tarjetaConjuro } from "./conjuros.js?v=202612172239";
+import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612172239";
+import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612172239";
+import { firmaDe } from "../vivo.js?v=202612172239";
+import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612172239";
+import { nivelesPendientes } from "../subida.js?v=202612172239";
+import { claseDeClase, claseRareza, claseEscuela, ESCUELAS } from "../colores.js?v=202612172239";
+import { svgClase } from "./iconosClase.js?v=202612172239";
+import { htmlBarraXp } from "./experiencia.js?v=202612172239";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],
@@ -146,6 +147,7 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
           ${x.usos ? `<span class="pentagramas en-resumen">${pentagramas(x.usos, usados[claveRasgo(x)] || 0, jugable, `uso:${claveRasgo(x)}`, x.icono)}</span>` : ""}
           ${x.reserva ? `<span class="usos reserva">${x.icono ? `<span class="pentagrama recurso icono-${x.icono} disponible" aria-hidden="true">${svgIcono(x.icono)}</span>` : ""}${x.reserva} PG</span>` : ""}</summary>
         <p>${esc(x.texto)}</p>
+        ${x.efectos?.length ? `<p class="efectos-calculados"><span class="chip-ficha">calculado</span> ${esc(textoEfectos(x.efectos))}</p>` : ""}
         ${x.usos ? `<p class="nota">${esc(textoRecarga(x.recarga))}</p>` : ""}
         </details>`).join("")}
       ${jugable && modo === "dm" ? `<details class="anadir-rasgo"><summary>+ Añadir rasgo personalizado</summary>
@@ -158,6 +160,7 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
             <label>Se recupera con
               <select name="recarga"><option value="">—</option><option value="corto">Descanso corto</option><option value="largo">Descanso largo</option></select></label>
           </div>
+          ${htmlEfectosRasgo(srd)}
           <button class="btn btn-primario" type="submit">Añadir rasgo</button>
         </form></details>` : ""}
     </section>
@@ -196,7 +199,10 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
           const cuerpo = `${jugable && r.carga.contenedores.length && !r.carga.contenedores.some(k => k.id === o.id) ? `<select class="guardar-en" data-contenedor="${i}" aria-label="Dónde lo llevas">
                 <option value="">En la mochila</option>${r.carga.contenedores.map(k => `<option value="${k.id}" ${o.contenedor === k.id ? "selected" : ""}>En ${esc(k.nombre)}</option>`).join("")}</select>` : ""}
               ${d?.cargas && o.cantidad > 0 ? `<div class="cargas-objeto"><span class="pentagramas">${pentagramas(d.cargas.max, gastadas, jugable, `carga:${o.id}`, "chispa", { soloGastar: restringido })}</span>
-                <small>${d.cargas.max > 8 ? "" : `${d.cargas.max - gastadas} / ${d.cargas.max} ${o.id === "botiquin" ? "usos" : "cargas"} · `}${esc(textoCargas(d.cargas))}${o.cantidad > 1 ? ` · ${o.cantidad} unidades: al agotarse una, empieza la siguiente` : ""}${!restringido && jugable ? " · + corrige" : ""}</small></div>` : ""}`;
+                <small>${d.cargas.max > 8 ? "" : `${d.cargas.max - gastadas} / ${d.cargas.max} ${o.id === "botiquin" ? "usos" : "cargas"} · `}${esc(textoCargas(d.cargas))}${o.cantidad > 1 ? ` · ${o.cantidad} unidades: al agotarse una, empieza la siguiente` : ""}${!restringido && jugable ? " · + corrige" : ""}</small>
+                ${jugable && gastadas && hoja.estado?.recargaPendiente?.[o.id] ? `<div class="recarga-fisica">Al amanecer: tira ${esc(d.cargas.recupera)} y escribe el resultado
+                  <input type="number" min="0" max="${maximoDados(d.cargas.recupera)}" inputmode="numeric" class="cantidad-corta" data-recarga-valor="${esc(o.id)}" aria-label="Resultado de ${esc(d.cargas.recupera)}">
+                  <button type="button" class="btn btn-chico" data-recargar="${esc(o.id)}">Recargar</button></div>` : ""}</div>` : ""}`;
           const f = fichaObjeto(srd, o, { hoja, r, indice: i, reglas });
           const extra = [
             ...(o.equipado && o.ranura ? [{ t: `equipado · ${NOMBRE_RANURA[o.ranura].toLowerCase()}`, clase: "equipado" }] : []),
@@ -220,12 +226,7 @@ export function htmlHoja(srd, hoja, { jugable = false, pestana = "estadisticas",
       ${bloque("Historia", hoja.historia.trasfondo)}
       ${bloque("Personalidad", hoja.historia.personalidad)}
       ${bloque("Apariencia", hoja.historia.apariencia)}
-      ${jugable ? `<section class="bloque bloque-notas"><h3>Notas</h3>
-        <form id="form-notas" class="formulario">
-          <textarea name="notas" rows="6" maxlength="5000" aria-label="Notas" placeholder="Pistas, nombres, deudas, lo que no quieres olvidar en la próxima sesión…">${esc(hoja.historia.notas || "")}</textarea>
-          <button class="btn btn-chico" type="submit">Guardar notas</button>
-          ${modo === "personal" ? "" : `<small class="nota">Las ven tu grupo y el DM.</small>`}
-        </form></section>` : bloque("Notas", hoja.historia.notas)}
+      ${htmlCuaderno(hoja, { jugable, modo })}
     </section>
   </div>`;
 }
@@ -653,13 +654,38 @@ function pentagramas(total, gastados, jugable, clave, icono = null, { soloGastar
   }).join("");
 }
 
-// "1d6+1", "2d8+4", "1" → a random total.
-export function tirarDados(expr, azar = Math.random) {
+// Highest result of "1d6+1" (to cap what a player types after rolling at the table).
+export function maximoDados(expr) {
   const m = /^(\d+)d(\d+)(?:\+(\d+))?$/.exec(String(expr));
-  if (!m) return Number(expr) || 0;
-  let t = Number(m[3] || 0);
-  for (let i = 0; i < Number(m[1]); i++) t += 1 + Math.floor(azar() * Number(m[2]));
-  return t;
+  return m ? Number(m[1]) * Number(m[2]) + Number(m[3] || 0) : Number(expr) || 0;
+}
+
+// Personal notebook (Historia tab): titled notes, newest first; a click opens one. Older sheets' single `notas` text shows
+// as the first note until the notebook is saved.
+export function cuadernoDe(hoja) {
+  const lista = Array.isArray(hoja.historia?.cuaderno) ? hoja.historia.cuaderno : [];
+  const viejas = String(hoja.historia?.notas || "").trim();
+  return viejas && !lista.some(n => n.id === "notas") ? [...lista, { id: "notas", titulo: "Notas", texto: viejas }] : lista;
+}
+function htmlCuaderno(hoja, { jugable, modo }) {
+  const notas = cuadernoDe(hoja);
+  if (!jugable && !notas.length) return "";
+  const fecha = (en) => en ? new Date(en).toLocaleDateString("es-MX", { day: "numeric", month: "short" }) : "";
+  return `<section class="bloque bloque-notas cuaderno"><h3>Cuaderno</h3>
+    ${notas.length ? `<ul class="lista-notas">${notas.map(n => `<li><details class="nota-cuaderno">
+      <summary><span>${esc(n.titulo)}</span><small>${esc(fecha(n.en))}</small></summary>
+      <p>${esc(n.texto || "").replaceAll("\n", "<br>") || `<span class="nota">Sin texto.</span>`}</p>
+      ${jugable ? `<div class="acciones"><button type="button" class="btn btn-chico" data-editar-nota="${esc(n.id)}">Editar</button>
+        <button type="button" class="btn btn-chico btn-peligro" data-borrar-nota="${esc(n.id)}">Borrar</button></div>` : ""}
+    </details></li>`).join("")}</ul>` : `<p class="nota">Aún no tienes notas.</p>`}
+    ${jugable ? `<details class="nueva-nota"><summary class="btn btn-chico">+ Nueva nota</summary>
+      <form id="form-nota" class="formulario">
+        <label>Título <input name="titulo" maxlength="80" required placeholder="La deuda con el herrero"></label>
+        <label>Texto <textarea name="texto" rows="5" maxlength="5000" placeholder="Pistas, nombres, deudas, lo que no quieres olvidar…"></textarea></label>
+        <button class="btn btn-chico" type="submit">Guardar nota</button>
+        ${modo === "personal" ? "" : `<small class="nota">Las ven tu grupo y el DM.</small>`}
+      </form></details>` : ""}
+  </section>`;
 }
 
 // Charges of an item (SRD magic items, Healer's Kit): { max, recarga, recupera?, agota? } or null.
@@ -682,12 +708,13 @@ export function descansar(srd, hoja, tipo) {
     est.espaciosExtra = []; // Font of Magic slots vanish
     est.usos = {};
     if (hoja.identidad.especie === "humano") est.inspiracion = true;
-    // item charges regained "at dawn" (counted as the long rest): the item's dice, or all of them
+    // item charges regained "at dawn" (counted as the long rest): all of them, or the player rolls the item's dice at the
+    // table and types the result on the item (no dice roller in the app) — `recargaPendiente` allows it once
     for (const [id, gastadas] of Object.entries(est.cargas || {})) {
       const c = srd.objetos[id]?.cargas;
       if (!gastadas || !c?.recupera) continue;
-      const n = c.recupera === "todas" ? gastadas : tirarDados(c.recupera);
-      if (gastadas - n > 0) est.cargas[id] = gastadas - n; else delete est.cargas[id];
+      if (c.recupera === "todas") delete est.cargas[id];
+      else est.recargaPendiente = { ...(est.recargaPendiente || {}), [id]: true };
     }
   } else {
     if (pacto) est.espaciosUsados = [];
@@ -942,6 +969,19 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
   raiz.querySelector("#pg-temp")?.addEventListener("click", () => conEstado(e => {
     e.pgTemp = Math.max(e.pgTemp || 0, cantidad()); // temporary HP don't stack: keep the higher
   }));
+  // dawn recharge typed after rolling at the table (once per long rest, then the flag goes)
+  raiz.querySelectorAll("[data-recargar]").forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.recargar, c = srd.objetos[id]?.cargas;
+      const n = Math.floor(Number(raiz.querySelector(`[data-recarga-valor="${CSS.escape(id)}"]`)?.value));
+      if (!Number.isFinite(n) || n < 0 || n > maximoDados(c?.recupera)) return avisar(`Escribe lo que sacaste (0 a ${maximoDados(c?.recupera)}).`);
+      aplicar(h => {
+        const gastadas = h.estado.cargas?.[id] || 0;
+        if (gastadas - n > 0) h.estado.cargas[id] = gastadas - n; else if (h.estado.cargas) delete h.estado.cargas[id];
+        if (h.estado.recargaPendiente) delete h.estado.recargaPendiente[id];
+      }, `Recargado: +${n}`, `Recarga al amanecer (tirada ${n})`);
+    };
+  });
   raiz.querySelectorAll("[data-gastar]").forEach(b => {
     b.onclick = (ev) => {
       ev.preventDefault();
@@ -1194,19 +1234,52 @@ export function activarJuego(raiz, srd, hoja, aplicar, { modo = "personal", alSu
   });
   // DM: a custom trait, from the Rasgos tab
   // notes during play (phase 4, first step): players may change their sheet's historia
-  const formNotas = raiz.querySelector("#form-notas");
-  if (formNotas) formNotas.onsubmit = (ev) => {
+  // the notebook: a list of titled notes (historia.cuaderno); the old single text (historia.notas) becomes its first note
+  const guardarCuaderno = (cambiar, aviso, motivo) => aplicar(h => {
+    const lista = cuadernoDe(h).map(n => ({ ...n }));
+    cambiar(lista);
+    const { notas, ...resto } = h.historia || {};
+    h.historia = { ...resto, cuaderno: lista };
+  }, aviso, motivo);
+  const formNota = raiz.querySelector("#form-nota");
+  if (formNota) formNota.onsubmit = (ev) => {
     ev.preventDefault();
-    const notas = String(new FormData(formNotas).get("notas") || "").trim();
-    if (notas === (hoja.historia?.notas || "").trim()) return avisar("Sin cambios en las notas");
-    aplicar(h => { h.historia = { ...(h.historia || {}), notas }; }, "Notas guardadas", "Notas");
+    const f = new FormData(formNota);
+    const titulo = String(f.get("titulo") || "").trim().slice(0, 80), texto = String(f.get("texto") || "").trim().slice(0, 5000);
+    if (!titulo) return avisar("Ponle un título a la nota");
+    const id = formNota.dataset.editando;
+    guardarCuaderno(lista => {
+      const n = id && lista.find(x => x.id === id);
+      if (n) Object.assign(n, { titulo, texto, en: new Date().toISOString() });
+      else lista.unshift({ id: Math.random().toString(36).slice(2, 9), titulo, texto, en: new Date().toISOString() });
+    }, id ? "Nota guardada" : "Nota añadida", "Cuaderno");
   };
+  raiz.querySelectorAll("[data-editar-nota]").forEach(b => {
+    b.onclick = () => {
+      const n = cuadernoDe(hoja).find(x => x.id === b.dataset.editarNota);
+      if (!n || !formNota) return;
+      formNota.dataset.editando = n.id;
+      formNota.elements.titulo.value = n.titulo; formNota.elements.texto.value = n.texto || "";
+      formNota.closest("details").open = true;
+      formNota.querySelector("[type=submit]").textContent = "Guardar cambios";
+      formNota.elements.titulo.focus();
+    };
+  });
+  raiz.querySelectorAll("[data-borrar-nota]").forEach(b => {
+    b.onclick = () => {
+      if (!confirm("¿Borrar esta nota?")) return;
+      guardarCuaderno(lista => { const i = lista.findIndex(x => x.id === b.dataset.borrarNota); if (i >= 0) lista.splice(i, 1); }, "Nota borrada", "Cuaderno");
+    };
+  });
   const formRasgo = raiz.querySelector("#form-rasgo");
+  if (formRasgo) activarEfectosRasgo(formRasgo);
   if (formRasgo) formRasgo.onsubmit = (ev) => {
     ev.preventDefault();
     const d = new FormData(formRasgo);
+    const { efectos, error } = leerEfectosRasgo(srd, formRasgo);
+    if (error) return avisar(error);
     const rasgo = { nombre: d.get("nombre").trim(), texto: d.get("texto").trim(), fuente: "Rasgo del DM",
-      usos: d.get("usos") ? Number(d.get("usos")) : null, recarga: d.get("recarga") || null };
+      usos: d.get("usos") ? Number(d.get("usos")) : null, recarga: d.get("recarga") || null, ...(efectos.length ? { efectos } : {}) };
     aplicar(h => { h.rasgosPropios = h.rasgosPropios || []; h.rasgosPropios.push(rasgo); }, "Rasgo añadido");
   };
   // "+ Añadir objetos": the catalog, measuring every card against this sheet; several objects and quantities at once.

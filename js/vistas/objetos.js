@@ -1,10 +1,10 @@
 // Object card (HTML) and the object catalog: name, type, key line, chips that explain themselves when tapped, "para ti" and a "Más" fold
 // with the summary and the original SRD text. The data comes from fichaObjeto (js/objetos.js).
-import { esc } from "../ui.js?v=202612172123";
-import { lineaDe, fichaObjeto as ficha, filtrarObjetos, todosLosObjetos, GRUPOS, SUBFILTROS, ORDENES } from "../objetos.js?v=202612172123";
-import { abrirCatalogo } from "./catalogo.js?v=202612172123";
-import { TIPOS_PROPIO, DADOS, TIPOS_DANO, RAREZAS, RANURAS_ACCESORIO, PROPIEDADES_ARMA, EFECTOS_PROPIO, MUNICIONES, GRUPOS_HERRAMIENTA, FOCOS, construirDef } from "../objetosPropios.js?v=202612172123";
-import { calcular, pesoObjeto } from "../reglas.js?v=202612172123";
+import { esc } from "../ui.js?v=202612172239";
+import { lineaDe, fichaObjeto as ficha, filtrarObjetos, todosLosObjetos, GRUPOS, SUBFILTROS, ORDENES } from "../objetos.js?v=202612172239";
+import { abrirCatalogo } from "./catalogo.js?v=202612172239";
+import { TIPOS_PROPIO, DADOS, TIPOS_DANO, RAREZAS, RANURAS_ACCESORIO, PROPIEDADES_ARMA, EFECTOS_PROPIO, MUNICIONES, GRUPOS_HERRAMIENTA, FOCOS, construirDef } from "../objetosPropios.js?v=202612172239";
+import { calcular, pesoObjeto } from "../reglas.js?v=202612172239";
 
 // Options: `cantidad` (shown as ×n), `lado` (HTML at the right of the title: selection controls, a state),
 // `cuerpo` (HTML always visible under the line: charges, container picker), `mas` (extra HTML inside the fold),
@@ -24,6 +24,7 @@ export function htmlFichaObjeto(f, { cantidad = null, lado = "", cuerpo = "", ma
     ${chips.length ? `<div class="ficha-chips">${chips.map(c => c.explica
       ? `<button type="button" class="chip-ficha ${esc(c.clase || "")}" data-explica="${esc(c.explica)}" aria-expanded="false">${esc(c.t)}</button>`
       : `<span class="chip-ficha ${esc(c.clase || "")}">${esc(c.t)}</span>`).join("")}</div><p class="ficha-explica" hidden></p>` : ""}
+    ${f.texto ? `<details class="leer-nota"><summary class="btn btn-chico">Leer</summary><blockquote>${esc(f.texto).replaceAll("\n", "<br>")}</blockquote></details>` : ""}
     ${avisos.length ? `<p class="ficha-aviso">${avisos.map(l => `⚠ ${esc(l.texto)}`).join("<br>")}</p>` : ""}
     ${cuerpo}
     ${hayMas && !compacta ? `<details class="ficha-mas" ${clave ? `data-mas="${esc(clave)}"` : ""} ${abierta ? "open" : ""}>
@@ -92,6 +93,10 @@ export const camposPropio = (srd, conConsumible = true, { dm = false } = {}) => 
   </fieldset>
   <fieldset class="propio-seccion" data-para="pergamino"><legend>Pergamino</legend>
     <label>Conjuro <select name="conjuro"><option value="">Elige…</option>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<optgroup label="${n === 0 ? "Trucos" : `Nivel ${n}`}">${Object.values(srd.conjuros).filter(c => c.nivel === n).sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join("")}</optgroup>`).join("")}</select></label>
+  </fieldset>
+  <fieldset class="propio-seccion" data-para="nota"><legend>Nota</legend>
+    <label>Lo que dice (se lee con el botón «Leer») <textarea name="texto" rows="4" maxlength="4000" placeholder="El tesoro de mi tripulación se encuentra enterrado junto a la mina…"></textarea></label>
+    <small class="nota">La descripción es lo que se ve por fuera («una nota vieja hallada en un barco»).</small>
   </fieldset>
   <fieldset class="propio-seccion" data-para="contenedor"><legend>Contenedor mágico</legend>
     <label>Guarda sin pesar (lb) <input name="capacidad" type="number" min="1" value="100"></label>

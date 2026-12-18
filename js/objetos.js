@@ -2,9 +2,9 @@
 // weapon properties and masteries, and the "para ti" lines (proficiency, what it changes on a given sheet, weight).
 // Used by the inventory, the Equipo tab and the catalogs (rewards, adding to a sheet, trade, convoy).
 // The texts are AstraDungeon's own short summaries of the SRD 5.2.1 rules.
-import { calcular, competenteConArma, pesoObjeto, conSigno } from "./reglas.js?v=202612172123";
-import { registrarPropio } from "./objetosPropios.js?v=202612172123";
-import { defDe, ranurasPara, equipar, NOMBRE_RANURA, MAX_SINTONIZADOS } from "./equipo.js?v=202612172123";
+import { calcular, competenteConArma, pesoObjeto, conSigno } from "./reglas.js?v=202612172239";
+import { registrarPropio } from "./objetosPropios.js?v=202612172239";
+import { defDe, ranurasPara, equipar, NOMBRE_RANURA, MAX_SINTONIZADOS } from "./equipo.js?v=202612172239";
 
 // Weapon properties, keyed by the start of the property text in equipo.json ("versátil (1d8)", "munición 80/320 (flecha)"…).
 export const PROPIEDADES = {
@@ -73,6 +73,9 @@ export function textoEfecto(e) {
     case "ataque_conjuro": return `${conSigno(v)} ataque de conjuros`;
     case "cd_conjuro": return `${conSigno(v)} CD de conjuros`;
     case "pg_por_nivel": return `${conSigno(v)} PG por nivel`;
+    case "iniciativa": return `${conSigno(v)} iniciativa`;
+    case "habilidad": return `competencia: ${String(e.hab || "").replaceAll("_", " ")}`;
+    case "salvacion_comp": return `competencia en salvación de ${CAR_ABREV[e.car]}`;
     case "contenedor": return `guarda ${e.capacidad} lb sin peso`;
     case "carga_sin_penalizacion": return "sin penalización por carga";
     case "sin_penalizacion_armadura": return "sin penalización de Fuerza ni Sigilo";
@@ -175,6 +178,7 @@ export function fichaObjeto(srd, o, { hoja = null, r = null, indice = null, regl
     if (!base || base.tipo !== "magico") f.tipo = base?.id === "raciones" ? "Consumible · comida · provisión" : "Provisión";
     f.chips.unshift({ t: `${puntos} pts de descanso`, clase: "provision", explica: "Si la campaña pide provisiones para descansar: el descanso largo del grupo cuesta 100 puntos y el corto 25. El DM elige qué comida se gasta." });
   }
+  if (base?.nota) { f.tipo = "Nota"; f.texto = base.texto || ""; }
   if (base?.propio) { f.tipo = `${f.tipo} · propio`; f.grupo = "propio"; }
   if (f.consumible) f.chips.unshift({ t: "consumible", clase: "consumible", explica: "Se gasta al usarlo." });
   if (base?.cargas && base.tipo !== "magico") f.linea.push(`${base.cargas.max} usos`);

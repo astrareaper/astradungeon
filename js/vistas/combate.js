@@ -2,20 +2,20 @@
 // (monster HP, conditions) and everyone sees it at once. DM: list of encounters, prepare (party, bestiary monsters, quick
 // creatures), initiative, run (optional turn tracker, HP, conditions) and finish (XP, reward). Players: the public order.
 // Updates redraw only the encounter panel, never the whole page.
-import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612172123";
-import { db, doc, collection, query, where } from "../firebase.js?v=202612172123";
-import { escuchar } from "../vivo.js?v=202612172123";
-import { cargarMonstruos } from "../srd.js?v=202612172123";
-import { prepararBibliotecas, bestiarioConBiblioteca, revelarMonstruos } from "./bibliotecaCampana.js?v=202612172123";
-import { porExperiencia, repartir } from "../experiencia.js?v=202612172123";
-import { darExperiencia } from "./experiencia.js?v=202612172123";
-import { calcular } from "../reglas.js?v=202612172123";
-import { CONDICIONES, VIDA, estadoVida, ordenar, moverTurno, tirarD20, nuevoId, pxTotal, escalaIniciativa, moverEnTabla, moverEnLinea,
-  iniciales, siguienteColor, encuentros, leerEncuentro, guardarEncuentro, crearEncuentro, borrarEncuentro } from "../combate.js?v=202612172123";
-import { htmlFichaMonstruo, VD_NUM } from "./bestiario.js?v=202612172123";
-import { abrirCatalogo } from "./catalogo.js?v=202612172123";
-import { coloresDeCampana, rangoDe, RANGOS } from "../colores.js?v=202612172123";
-import { svgClase } from "./iconosClase.js?v=202612172123";
+import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612172239";
+import { db, doc, collection, query, where } from "../firebase.js?v=202612172239";
+import { escuchar } from "../vivo.js?v=202612172239";
+import { cargarMonstruos } from "../srd.js?v=202612172239";
+import { prepararBibliotecas, bestiarioConBiblioteca, revelarMonstruos } from "./bibliotecaCampana.js?v=202612172239";
+import { porExperiencia, repartir } from "../experiencia.js?v=202612172239";
+import { darExperiencia } from "./experiencia.js?v=202612172239";
+import { calcular } from "../reglas.js?v=202612172239";
+import { CONDICIONES, VIDA, estadoVida, ordenar, moverTurno, nuevoId, pxTotal, escalaIniciativa, moverEnTabla, moverEnLinea,
+  iniciales, siguienteColor, encuentros, leerEncuentro, guardarEncuentro, crearEncuentro, borrarEncuentro } from "../combate.js?v=202612172239";
+import { htmlFichaMonstruo, VD_NUM } from "./bestiario.js?v=202612172239";
+import { abrirCatalogo } from "./catalogo.js?v=202612172239";
+import { coloresDeCampana, rangoDe, RANGOS } from "../colores.js?v=202612172239";
+import { svgClase } from "./iconosClase.js?v=202612172239";
 
 const ESTADOS = { preparando: "Preparando", en_curso: "En curso", terminado: "Terminado" };
 const signo = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
@@ -198,7 +198,7 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas, c = null }) {
             </details>
           </div>` : ""}
         <div class="acciones">
-          ${e.estado !== "terminado" && e.participantes.some(p => p.tipo === "monstruo") ? `<button class="btn" id="tirar-ini">Tirar iniciativa de monstruos</button>` : ""}
+          ${e.estado !== "terminado" && e.participantes.some(p => p.tipo === "monstruo" && p.iniciativa == null) ? `<small class="nota">Tira la iniciativa de los monstruos en la mesa (un dado por tipo) y escríbela en la tabla.</small>` : ""}
           ${e.estado === "preparando" ? `<button class="btn btn-primario" id="empezar" ${e.participantes.length ? "" : "disabled"}>Empezar combate</button>` : ""}
           ${e.estado === "en_curso" ? `<button class="btn" id="turno-anterior">◀ Anterior</button><button class="btn" id="turno-siguiente">Siguiente ▶</button>` : ""}
         </div>
@@ -278,17 +278,6 @@ async function montarEncuentroDM(caja, cid, eid, { srd, hojas, c = null }) {
       return cambiar(() => {
         if (e.turnoId === p.id) Object.assign(e, moverTurno(e.participantes, e.turnoId, e.ronda));
         e.participantes = e.participantes.filter(x => x.id !== p.id);
-      });
-    }
-    if (t.id === "tirar-ini") {
-      return cambiar(() => {
-        // the same kind of monster shares one roll
-        const tiradas = {};
-        for (const p of e.participantes.filter(x => x.tipo === "monstruo")) {
-          const k = p.monstruoId || p.base || p.id;
-          tiradas[k] ??= tirarD20();
-          if (p.iniciativa == null) moverEnLinea(e.participantes, p.id, tiradas[k] + (p.bonoIni || 0));
-        }
       });
     }
     if (t.id === "empezar") {

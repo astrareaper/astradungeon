@@ -6,7 +6,8 @@
 export const TIPOS_PROPIO = [["equipo", "Equipo"], ["consumible", "Consumible"], ["provisiones", "Provisiones (comida)"], ["municion", "Munición"],
   ["arma", "Arma"], ["armadura", "Armadura"], ["escudo", "Escudo"], ["accesorio", "Accesorio mágico (anillo, capa, botas…)"],
   ["herramienta", "Herramienta o instrumento"], ["foco", "Foco de conjuros"], ["pergamino", "Pergamino de conjuro"],
-  ["contenedor", "Contenedor mágico"], ["tesoro", "Tesoro (gemas, arte, monedas raras)"], ["clave", "Objeto clave / de historia"]];
+  ["contenedor", "Contenedor mágico"], ["tesoro", "Tesoro (gemas, arte, monedas raras)"], ["clave", "Objeto clave / de historia"],
+  ["nota", "Nota (carta, mapa, diario: texto que se lee)"]];
 export const MUNICIONES = [["flecha", "Flechas"], ["virote", "Virotes"], ["bala", "Balas"], ["aguja", "Agujas"]];
 export const GRUPOS_HERRAMIENTA = [["artesano", "De artesano"], ["instrumento", "Instrumento musical"], ["juego", "Juego"], ["otras", "Otras"]];
 export const FOCOS = [["arcano", "Arcano (hechicero, brujo, mago)"], ["druidico", "Druídico (druida, explorador)"], ["sagrado", "Sagrado (clérigo, paladín)"]];
@@ -113,6 +114,12 @@ export function construirDef(datos) {
     else efectosBase.push({ tipo: "contenedor", capacidad: cap });
   }
   if (tipo === "tesoro") extra.tesoro = true;
+  // a note: its text stays behind "Leer" on the card (the description is what it looks like from outside)
+  if (tipo === "nota") {
+    const texto = String(datos.texto || "").trim().slice(0, 4000);
+    if (!texto) errores.push("Escribe lo que dice la nota.");
+    extra.nota = true; extra.texto = texto;
+  }
   if (tipo === "clave" || datos.clave) extra.clave = true;
 
   // effects from the builder (any type; on weapons and armour they add to the bonus)

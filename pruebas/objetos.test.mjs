@@ -131,5 +131,14 @@ const arco = calcular(srd, arquero).ataques.find(a => a.id === "arco_largo");
 igual(arco?.municionQueda, 25, "custom arrows count for the longbow");
 igual(fichaObjeto(srd, { id: "pan_x", ...{} }).tipo, "Objeto propio", "unknown object");
 
+// note objects: the text stays behind "Leer"; without text it's an error
+const nota = construirDef({ tipo: "nota", nombre: "Nota del capitán", descripcion: "Una nota vieja hallada en un barco", texto: "El tesoro de mi tripulación se encuentra enterrado junto a la mina." });
+igual(nota.errores.length, 0, "note: no errors");
+igual(nota.def?.texto?.startsWith("El tesoro"), true, "note keeps its text");
+const fNota = fichaObjeto(srd, { id: "propio_nota1", nombre: "Nota del capitán", def: nota.def, cantidad: 1 });
+igual(fNota.texto?.includes("junto a la mina"), true, "note card carries the text for Leer");
+igual(fNota.resumen, "Una nota vieja hallada en un barco", "note card shows the outside description");
+igual(construirDef({ tipo: "nota", nombre: "Vacía" }).errores.length > 0, true, "note without text is an error");
+
 console.log(errores ? `\n${errores} errores` : "objetos: todo bien");
 process.exit(errores ? 1 : 0);

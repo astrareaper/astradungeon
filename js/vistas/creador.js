@@ -1,14 +1,14 @@
 // Character builder: survey (or manual) → class → species → background → review → details → save.
-import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612172123";
-import { cargarSrd } from "../srd.js?v=202612172123";
-import { PREGUNTAS, puntuar, trasfondoSugerido, especieSugerida } from "../encuesta.js?v=202612172123";
+import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612172239";
+import { cargarSrd } from "../srd.js?v=202612172239";
+import { PREGUNTAS, puntuar, trasfondoSugerido, especieSugerida } from "../encuesta.js?v=202612172239";
 import {
-  construirAutomatico, calcular, cambiarPaquete, conjurosDeLista, tirarCaracteristicas, costoCompraPuntos,
+  construirAutomatico, calcular, cambiarPaquete, conjurosDeLista, costoCompraPuntos,
   conSigno, CARS, bonosAutomaticos, equiparAutomatico
-} from "../reglas.js?v=202612172123";
-import { crearPersonaje, enviarACampana, leerPersonaje, guardarPersonaje } from "../personajes.js?v=202612172123";
-import { tarjetaConjuro } from "./hoja.js?v=202612172123";
-import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612172123";
+} from "../reglas.js?v=202612172239";
+import { crearPersonaje, enviarACampana, leerPersonaje, guardarPersonaje } from "../personajes.js?v=202612172239";
+import { tarjetaConjuro } from "./hoja.js?v=202612172239";
+import { esc, toast, conCarga, cargando, mensajeError } from "../ui.js?v=202612172239";
 
 // perfil "dm": the DM creating one of their own characters (separate draft, saved to the DM's Personajes).
 let perfil = "player";
@@ -311,7 +311,7 @@ function pasoRevision() {
 
     <section class="tarjeta">
       <h2>Características</h2>
-      <p class="nota">Valores base sugeridos para un ${esc(clase.nombre.toLowerCase())}. Puedes tirar dados o escribir los tuyos; las reglas sugieren, no bloquean.</p>
+      <p class="nota">Valores base sugeridos para un ${esc(clase.nombre.toLowerCase())}. Puedes escribir los tuyos o los de tu tirada en la mesa; las reglas sugieren, no bloquean.</p>
       <div class="caracteristicas editar">
         ${CARS.map(c => `<label class="car">
           <span class="car-nombre">${c.toUpperCase()}</span>
@@ -322,8 +322,12 @@ function pasoRevision() {
       </div>
       <div class="acciones">
         <button class="btn" id="usar-matriz">Usar los sugeridos</button>
-        <button class="btn" id="tirar">Tirar dados (4d6)</button>
       </div>
+      <details class="editar-cronica" id="tirada-fisica"><summary>Usar mi tirada (dados físicos)</summary>
+        <p class="nota">Tira 4d6 seis veces, descarta el dado más bajo de cada tirada y escribe los seis totales. Los acomodamos según tu clase; luego puedes moverlos a mano.</p>
+        <div class="formulario en-linea seis">${[0, 1, 2, 3, 4, 5].map(i => `<label>Tirada ${i + 1} <input type="number" min="3" max="18" inputmode="numeric" data-tirada="${i}"></label>`).join("")}</div>
+        <button class="btn" id="usar-tirada" type="button">Acomodar mis tiradas</button>
+      </details>
       <p class="nota">${costo != null ? `Compra de puntos: ${costo} de 27.` : "Valores personalizados (fuera de la compra de puntos)."}</p>
       <h3>Bonos del trasfondo (${esc(trasfondo.nombre)})</h3>
       <div class="formulario en-linea">
@@ -375,12 +379,15 @@ function pasoRevision() {
     inp.onchange = () => { h.caracteristicas[inp.dataset.car] = Math.max(1, Math.min(20, Number(inp.value) || 10)); h.metodoCaracteristicas = "personalizado"; ajustarPg(); rehacer(); };
   });
   vista.querySelector("#usar-matriz").onclick = () => { h.caracteristicas = { ...clase.matriz }; h.metodoCaracteristicas = "matriz"; ajustarPg(); rehacer(); };
-  vista.querySelector("#tirar").onclick = () => {
-    const tiradas = tirarCaracteristicas().map(t => t.total).sort((a, b) => b - a);
+  // the player rolls at the table and types the six totals (no dice roller in the app)
+  vista.querySelector("#usar-tirada").onclick = () => {
+    const tiradas = [...vista.querySelectorAll("[data-tirada]")].map(i => Number(i.value)).filter(n => n >= 3 && n <= 18);
+    if (tiradas.length !== 6) return toast("Escribe las seis tiradas (de 3 a 18).", "error");
+    tiradas.sort((a, b) => b - a);
     const orden = [...CARS].sort((a, c) => clase.matriz[c] - clase.matriz[a]);
     orden.forEach((c, i) => { h.caracteristicas[c] = tiradas[i]; });
     h.metodoCaracteristicas = "tirada";
-    toast(`Sacaste ${tiradas.join(", ")}. Los acomodamos según tu clase.`);
+    toast(`Tiradas ${tiradas.join(", ")}: acomodadas según tu clase.`);
     ajustarPg(); rehacer();
   };
   vista.querySelector("#modo-bonos").onchange = (ev) => {

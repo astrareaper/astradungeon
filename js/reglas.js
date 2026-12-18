@@ -1,8 +1,9 @@
 // Rules engine: builds a level-1 character automatically and computes every derived value of a sheet.
 // A sheet ("hoja") stores choices and state only; everything else is calculated here.
 
-import { registrarPropios } from "./objetosPropios.js?v=202612172123";
-import { ocupacion, efectosActivos, defDe, esDosManos, dadoVersatil, municionDe, MAX_SINTONIZADOS } from "./equipo.js?v=202612172123";
+import { registrarPropios } from "./objetosPropios.js?v=202612172239";
+import { efectosDeRasgos } from "./efectos.js?v=202612172239";
+import { ocupacion, efectosActivos, defDe, esDosManos, dadoVersatil, municionDe, MAX_SINTONIZADOS } from "./equipo.js?v=202612172239";
 
 export const CARS = ["fue", "des", "con", "int", "sab", "car"];
 export const mod = (valor) => Math.floor((valor - 10) / 2);
@@ -473,6 +474,8 @@ export function calcular(srd, hoja, reglas = null) {
   // Equipment: what is in each slot and the magic effects in play (they can set or raise ability scores)
   const ocup = ocupacion(srd, hoja);
   const { efectos: magicos, sintonizados } = efectosActivos(srd, hoja, ocup);
+  // always-on numbers of homebrew traits (library feats, species, backgrounds, subclasses, DM traits) join the magic ones
+  magicos.push(...efectosDeRasgos(hoja));
   const sumaMagica = (tipo) => magicos.filter(e => e.tipo === tipo).reduce((t, e) => t + (e.valor || 0), 0);
   for (const e of magicos) {
     const c = car[e.car];
@@ -495,6 +498,7 @@ export function calcular(srd, hoja, reglas = null) {
   for (const el of especie.elecciones || []) if (el.tipo === "habilidad" && elecEsp[el.id]) competentes.add(elecEsp[el.id]);
   for (const d of dotes) (d.habilidades || []).forEach(h => competentes.add(h));
   for (const { def, valor } of elegidas) if (def.tipo === "habilidad" && Array.isArray(valor)) valor.forEach(h => competentes.add(h));
+  for (const e of magicos) if (e.tipo === "habilidad" && e.hab) competentes.add(e.hab);
   const pericia = new Set(hoja.elecciones.clase?.pericia || []);
   for (const { def, valor } of elegidas) if (def.tipo === "pericia" && Array.isArray(valor)) valor.forEach(h => pericia.add(h));
   const medioPb = efectos.some(e => e.tipo === "medio_competencia") ? Math.floor(pb / 2) : 0;
@@ -512,7 +516,7 @@ export function calcular(srd, hoja, reglas = null) {
 
   // Saving throws
   const salvTodas = efectos.some(e => e.tipo === "salvaciones_todas");
-  const salvExtra = new Set(efectos.filter(e => e.tipo === "salvacion").map(e => e.car));
+  const salvExtra = new Set([...efectos.filter(e => e.tipo === "salvacion"), ...magicos.filter(e => e.tipo === "salvacion_comp")].map(e => e.car));
   const aura = efectos.filter(e => e.tipo === "salvaciones_bono").reduce((s, e) => s + Math.max(e.minimo || 0, m(e.car)), 0);
   const salvaciones = Object.fromEntries(CARS.map(c => {
     const esComp = salvTodas || salvExtra.has(c) || clase.salvaciones.includes(c);
@@ -578,7 +582,7 @@ export function calcular(srd, hoja, reglas = null) {
   velocidad += sumaMagica("velocidad");
   for (const e of magicos) if (e.tipo === "velocidad_minima") velocidad = Math.max(velocidad, e.valor);
   for (const e of magicos) if (e.tipo === "vision") vision = e.fija ? Math.max(vision || 0, e.valor) : (vision || 0) + e.valor;
-  let iniciativa = m("des") + sumaMagica("pruebas");
+  let iniciativa = m("des") + sumaMagica("pruebas") + sumaMagica("iniciativa");
   let iniciativaComp = false;
   for (const e of efectos) if (e.tipo === "iniciativa" && e.valor === "competencia") { iniciativa += pb; iniciativaComp = true; }
   if (!iniciativaComp) iniciativa += medioPb;
@@ -799,15 +803,6 @@ export function calcular(srd, hoja, reglas = null) {
 function promedio(dado) {
   const mm = /(\d+)d(\d+)/.exec(dado || "");
   return mm ? Number(mm[1]) * (Number(mm[2]) + 1) / 2 : Number(dado) || 0;
-}
-
-// Rolls 4d6 and drops the lowest, six times.
-export function tirarCaracteristicas() {
-  const d6 = () => 1 + Math.floor(Math.random() * 6);
-  return Array.from({ length: 6 }, () => {
-    const tiradas = [d6(), d6(), d6(), d6()].sort((a, b) => a - b);
-    return { tiradas, total: tiradas[1] + tiradas[2] + tiradas[3] };
-  });
 }
 
 export function costoCompraPuntos(srd, caracteristicas) {

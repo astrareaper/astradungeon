@@ -1,18 +1,17 @@
 // Crónica tab: the campaign's front page.
 // Portada (A5 + B2): "Próxima sesión" with attendance (Asisto / No asisto / Que me cubran), "La última vez…" (the DM's
 // summary of the last session) and "La mesa" (schedule, place, minimum of players, notes).
-// Sesiones (B3): every session, newest first, with its summary or why it was cancelled. Memorial and Historia show as
-// "pronto". The DM programs, edits, closes (with a summary that becomes "La última vez") and cancels sessions; players
+// Sesiones (B3): every session, newest first, with its summary or why it was cancelled. The DM programs, edits, closes (with a summary that becomes "La última vez") and cancels sessions; players
 // answer for themselves. "Que me cubran" marks the player's characters as available for a loan until the session closes.
-import { esc, toast, conCarga, fecha } from "../ui.js?v=202612172123";
-import { guardarMesa, guardarUltimaVez, crearSesion, editarSesion, borrarSesion, responderAsistencia } from "../datos.js?v=202612172123";
-import { marcarDisponibilidad } from "../personajes.js?v=202612172123";
-import { enviarAviso } from "../avisos.js?v=202612172123";
-import { estado, nombreEnPerfil } from "../estado.js?v=202612172123";
-import { proxima, ordenadas, siguienteNumero, conteo, minimo, coberturasPendientes, fechaSesion, cuando, diasHasta, RESPUESTAS, ESTADOS } from "../sesiones.js?v=202612172123";
-import { htmlMemorial, activarMemorial, htmlMomentoPortada } from "./memorial.js?v=202612172123";
-import { visibles } from "../momentos.js?v=202612172123";
-import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612172123";
+import { esc, toast, conCarga, fecha } from "../ui.js?v=202612172239";
+import { guardarMesa, guardarUltimaVez, crearSesion, editarSesion, borrarSesion, responderAsistencia } from "../datos.js?v=202612172239";
+import { marcarDisponibilidad } from "../personajes.js?v=202612172239";
+import { enviarAviso } from "../avisos.js?v=202612172239";
+import { estado, nombreEnPerfil } from "../estado.js?v=202612172239";
+import { proxima, ordenadas, siguienteNumero, conteo, minimo, coberturasPendientes, fechaSesion, cuando, diasHasta, RESPUESTAS, ESTADOS } from "../sesiones.js?v=202612172239";
+import { htmlMemorial, activarMemorial, htmlMomentoPortada } from "./memorial.js?v=202612172239";
+import { visibles } from "../momentos.js?v=202612172239";
+import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612172239";
 
 const parrafos = (t) => esc(t || "").split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
 export const jugadoresDe = (c) => Object.entries(c.members || {}).map(([uid, m]) => ({ uid, nombre: m.name || "Jugador" }));
@@ -122,7 +121,6 @@ export function htmlCronica(c, { soyDm = false, grupo = "", sesiones = [], hojas
     <div class="cronica-pestanas">
       ${htmlSegmentos([["portada", "Portada"], ["sesiones", `Sesiones${sesiones.length ? ` <small>${sesiones.length}</small>` : ""}`],
         ["memorial", `Memorial${visibles(momentos, soyDm).length ? ` <small>${visibles(momentos, soyDm).length}</small>` : ""}`]])}
-      <span class="etiqueta-pronto">Historia — pronto</span>
     </div>
     <div data-segmento="portada">
     ${c.description ? `<p class="cronica-descripcion">${esc(c.description)}</p>` : ""}

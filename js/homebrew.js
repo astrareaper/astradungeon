@@ -109,6 +109,9 @@ export function aplicarElementoAHoja(hoja, el) {
     h.rasgosPropios = h.rasgosPropios.filter(r => r.fuente !== FUENTE.trasfondo);
   }
   if (el.tipo === "dote" || el.tipo === "subclase") h.rasgosPropios = h.rasgosPropios.filter(r => !(r.fuente === FUENTE[el.tipo] && r.nombre === el.nombre));
-  if (d.descripcion || el.tipo === "dote" || el.tipo === "subclase") h.rasgosPropios.push({ nombre: el.nombre, texto: d.descripcion || "", fuente: FUENTE[el.tipo], usos: null, recarga: null });
+  // the trait carries the always-on numbers (efectos); the engine adds them to the sheet (js/efectos.js)
+  const efectos = Array.isArray(d.efectos) ? d.efectos : [];
+  if (d.descripcion || efectos.length || el.tipo === "dote" || el.tipo === "subclase")
+    h.rasgosPropios.push({ nombre: el.nombre, texto: d.descripcion || "", fuente: FUENTE[el.tipo], usos: null, recarga: null, ...(efectos.length ? { efectos } : {}) });
   return h;
 }
