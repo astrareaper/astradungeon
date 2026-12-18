@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 52 52" width="104" height="104">
+  <title>Dragón</title>
+  <circle cx="20" cy="20" r="25" fill="#101416" stroke="#b4e7ea" stroke-opacity=".45" stroke-width="1.5"/>
+  <g fill="none" stroke="#b4e7ea" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 30 C9 25 12 22 14 19 L11 9 L18 15 L21 6 L24 15 C30 15 35 18 36 22 L30 23 L33 27 L25 26 C20 31 12 32 5 30 Z M27 19 L28.5 19 M30 23 L26 23 M15 25 C18 26 20 25 22 23"/></g>
+</svg>

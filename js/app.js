@@ -15,6 +15,8 @@ import { vistaInicioPerfil } from "./vistas/inicioPerfil.js?v=202612172250";
 import { vistaNotificaciones } from "./vistas/notificaciones.js?v=202612172250";
 import { iniciarCampana, pararCampana } from "./notificaciones.js?v=202612172250";
 import { irACampanaJugador } from "./vistas/campana.js?v=202612172250";
+import { vistaPerfil, miAvatar, miColor } from "./vistas/perfil.js?v=202612172250";
+import { htmlAvatar } from "./avatares.js?v=202612172250";
 
 const MARCA = (ruta) => `<a href="${ruta}" class="marca" aria-label="Astra Dungeon, inicio"><img src="img/astra-estrella.png" alt=""><span>Dungeon</span></a>`;
 const vista = document.getElementById("vista");
@@ -45,9 +47,10 @@ function dibujarBarra() {
         <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6 C14 6 11 10 11 16 V23 L8 28 H32 L29 23 V16 C29 10 26 6 20 6 Z M16 31 C16 34 18 35 20 35 C22 35 24 34 24 31"/></svg>
         <span class="cuenta-campana" hidden></span><span class="punto-campana" hidden></span></a>
       <details class="menu-perfil">
-        <summary><span class="modo modo-${actual}">${PERFILES[actual].nombre}</span><span class="usuario-nombre">${esc(nombreEnPerfil())}</span></summary>
+        <summary>${htmlAvatar(miAvatar(), miColor(), { tamano: "chico" })}<span class="modo modo-${actual}">${PERFILES[actual].nombre}</span><span class="usuario-nombre">${esc(nombreEnPerfil())}</span></summary>
         <div class="menu-perfil-lista">
           <small title="${esc(estado.user.email || "")}">${esc(estado.user.email || "")}</small>
+          <a href="#/perfil" class="btn btn-chico" id="ir-perfil">Mi perfil</a>
           <button id="cambiar" class="btn btn-chico">${esc(textoCambio)}</button>
           <button id="salir" class="btn btn-chico btn-fantasma">Salir</button>
         </div>
@@ -101,6 +104,7 @@ async function render() {
 
   try {
     if (partes[0] === "unirse" && partes[1]) return await vistaUnirse(vista, partes[1]);
+    if (partes[0] === "perfil") return await vistaPerfil(vista);
     if (partes[0] === "dm") {
       if (!(await asegurarPerfil("dm"))) return;
       if (partes[1] === "c" && partes[2] && partes[3] === "h" && partes[4]) return await vistaHojaDM(vista, partes[2], partes[4]);

@@ -1321,3 +1321,28 @@ details.conjuro > summary { display: flex; flex-wrap: wrap; align-items: center;
 .efectos-rasgo { margin: .4rem 0; }
 .efectos-rasgo > summary { cursor: pointer; color: var(--acento); min-height: 44px; display: flex; align-items: center; }
 .efectos-calculados { font-size: .9rem; color: var(--suave); }
+
+/* Profile avatars (default drawings, stroke in the accent colour) */
+.avatar { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; flex: none;
+  background: var(--panel-2); border: 1.5px solid color-mix(in srgb, var(--pj, var(--acento)) 55%, transparent); color: var(--pj, var(--acento)); }
+.avatar svg { width: 70%; height: 70%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.avatar-chico { width: 28px; height: 28px; }
+.avatar-grande { width: 96px; height: 96px; border-width: 2px; box-shadow: 0 0 24px color-mix(in srgb, var(--pj, var(--acento)) 25%, transparent); }
+.menu-perfil > summary { display: flex; align-items: center; gap: .4rem; }
+.perfil-cabecera { display: flex; gap: 1rem; align-items: center; margin: .5rem 0 1rem; }
+.perfil-cabecera h1 { margin: 0; }
+.perfil-acerca { margin: .4rem 0 0; color: var(--suave); white-space: pre-line; }
+.perfil-clases { display: flex; flex-wrap: wrap; gap: .3rem; margin: .4rem 0 0; }
+.perfil-clases .chip-ficha { color: var(--clase, var(--acento)); }
+.rejilla-avatares { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: .5rem; margin-bottom: .6rem; }
+.opcion-avatar { display: grid; justify-items: center; gap: .2rem; padding: .4rem .2rem; border-radius: 10px; border: 1px solid transparent; cursor: pointer; text-align: center; }
+.opcion-avatar input { position: absolute; opacity: 0; pointer-events: none; }
+.opcion-avatar small { font-size: .72rem; color: var(--tenue); line-height: 1.1; }
+.opcion-avatar:has(input:checked) { border-color: var(--acento); background: var(--acento-fondo); }
+.opcion-avatar:has(input:focus-visible) { outline: 2px solid var(--acento); }
+.lista-perfil li { display: flex; flex-direction: column; gap: .1rem; }
+.lista-perfil small { color: var(--tenue); }
+.lista-perfil { list-style: none; padding: 0; margin: 0; }
+.lista-perfil li { align-items: flex-start; text-align: left; padding: .55rem 0; border-bottom: 1px solid var(--borde); }
+.lista-perfil li:last-child { border-bottom: 0; }
+.lista-perfil a { font-weight: 600; text-decoration: none; }

@@ -117,6 +117,17 @@ export async function vistaPersonaje(vista, id) {
 }
 
 // Player: campaign space for one character (bottom bar: Hoja · Grupo · Convoy · Avisos).
+let colorPendienteDe = null;
+document.addEventListener("change", (ev) => {
+  if (!ev.target.closest?.("#form-color-pendiente") || !colorPendienteDe) return;
+  guardarColorPendiente(Number(ev.target.value));
+});
+document.addEventListener("click", (ev) => { if (ev.target.closest?.("#color-ok") && colorPendienteDe) guardarColorPendiente(colorPendienteDe.actual); });
+function guardarColorPendiente(color) {
+  const { cid, sid } = colorPendienteDe;
+  ponerColor(cid, sid, color).then(() => { toast("Color guardado"); estado.render(); }).catch(e => toast(mensajeError(e), "error"));
+}
+
 export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja") {
   cargando(vista);
   let srd, h, c, avisos, hojas;
@@ -154,12 +165,18 @@ export async function vistaHojaCampanaJugador(vista, cid, sid, seccion = "hoja")
   const cabecera = `${htmlCabeceraCampana({ etiqueta: "Campaña", nombre: c.name, ajustes: `${base}/ajustes`, activo: enAjustes, tituloAjustes: "Mi personaje en esta campaña",
     atras: enAjustes ? { href: base, texto: c.name } : { href: "#/jugador/campanas", texto: "Campañas" },
     ruta: [{ texto: "Campañas", href: "#/jugador/campanas" }, { texto: c.name, href: base }, { texto: NOMBRE_SECCION[seccion] || "Hoja" }],
-    cambiar: await cambiarCampanaJugador(cid, seccion) })}${selector}`;
+    cambiar: await cambiarCampanaJugador(cid, seccion) })}${selector}
+    ${h.colorPendiente && h.ownerUid === yo && seccion !== "ajustes" ? `<section class="tarjeta aviso-color color-pj-${colores[sid]}">
+      <h2>Tu color ya lo usa alguien</h2><p class="nota">El color de tu perfil está ocupado en ${esc(c.name)}. Te dimos uno libre; elige el que prefieras.</p>
+      <form id="form-color-pendiente">${htmlSelectorColor(colores[sid], ocupados(activas, sid), { nombre: "colorPend" })}</form>
+      <button class="btn btn-chico" type="button" id="color-ok">Me quedo con este</button></section>` : ""}`;
   recordarVisita("player", location.hash, `${c.name} · ${h.name} · ${NOMBRE_SECCION[seccion] || "Hoja"}`);
   // Loans, companions or a new character given to me change the switch.
   escuchar(collection(db, "campaigns", cid, "sheets"), () => refrescarVista(vista),
     (l) => l.filter(x => x.status === "activo" && (loJuega(x, yo) || cubierta(x))).map(x => [x.id, x.asignacion || "", x.name]).sort().join("|"));
 
+  // the profile colour was taken when the DM approved: pick one (or keep the free one given); one listener for the page
+  colorPendienteDe = { cid, sid, actual: colores[sid] };
   // A fight going on shows a quiet banner on every tab (the order is in the Combate tab; actions happen at the table).
   const misIds = new Set(mias.map(x => x.id));
   const banda = () => vigilarCombate(vista, cid, misIds, `#/jugador/c/${cid}/h/${sid}/combate`);

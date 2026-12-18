@@ -6,7 +6,7 @@ import { COSTE_DESCANSO, puntosProvision } from "../provisiones.js?v=20261217225
 import { abrirCatalogo } from "./catalogo.js?v=202612172250";
 import { htmlFichaObjeto } from "./objetos.js?v=202612172250";
 import { fichaObjeto } from "../objetos.js?v=202612172250";
-import { coloresDeCampana, colorLibre, ocupados } from "../colores.js?v=202612172250";
+import { coloresDeCampana, colorLibre, colorParaHoja, ocupados } from "../colores.js?v=202612172250";
 import { montarModoLibre } from "./modoLibre.js?v=202612172250";
 import { htmlSegmentos, activarSegmentos } from "./segmentos.js?v=202612172250";
 import { descargarPersonaje, htmlImportar, montarImportar } from "./importar.js?v=202612172250";
@@ -858,7 +858,8 @@ export async function vistaHojaDM(vista, cid, sid) {
     // a character sent together with the join request: approving it lets the player in too
     const entrada = (await solicitudesPendientes(cid)).find(x => x.type === "unirse" && x.fromUid === h.ownerUid);
     if (entrada) await responderSolicitud(cid, entrada, true);
-    await responderPersonaje(cid, { id: solicitudId, sheetId: sid }, true, vista.querySelector("#nota").value, colorLibre(activas));
+    const { color, pendiente } = colorParaHoja(activas.filter(x => x.id !== sid), h.colorPreferido);
+    await responderPersonaje(cid, { id: solicitudId, sheetId: sid }, true, vista.querySelector("#nota").value, color, pendiente);
     const prog = vista.querySelector("#progresion-aprobar")?.value || "grupo";
     if (prog !== "grupo") { // A9: approved with its own levelling rule
       const hoja = structuredClone(h.sheet);

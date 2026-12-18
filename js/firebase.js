@@ -5,7 +5,7 @@ import { getAuth, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/
 import { getFirestore } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
 export {
-  signInWithPopup, signOut, onAuthStateChanged
+  signInWithPopup, signOut, onAuthStateChanged, deleteUser, reauthenticateWithPopup
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 export {
   doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs,

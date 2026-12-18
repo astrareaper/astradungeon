@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 52 52" width="104" height="104">
+  <title>Brujo</title>
+  <circle cx="20" cy="20" r="25" fill="#101416" stroke="#b4e7ea" stroke-opacity=".45" stroke-width="1.5"/>
+  <g fill="none" stroke="#b4e7ea" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 C10 11 30 11 36 20 C30 29 10 29 4 20 Z M20 15 A5 5 0 1 0 20.01 15 Z"/></g>
+</svg>

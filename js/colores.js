@@ -30,6 +30,13 @@ export function colorLibre(hojas, excepto = null) {
   const i = PALETA_PJ.findIndex((_, k) => !usados.has(k));
   return i < 0 ? 0 : i;
 }
+// The colour a sheet gets when it is approved: the owner's profile colour if it's free, otherwise the first free one
+// (and the player is asked to pick: `pendiente`).
+export function colorParaHoja(hojas, preferido) {
+  const usados = new Set(Object.values(coloresDeCampana(hojas)));
+  if (Number.isInteger(preferido) && !usados.has(preferido)) return { color: preferido, pendiente: false };
+  return { color: colorLibre(hojas), pendiente: Number.isInteger(preferido) };
+}
 // Who already has each colour (for the picker: taken ones show greyed out with the name).
 export function ocupados(hojas, excepto) {
   const cols = coloresDeCampana(hojas);

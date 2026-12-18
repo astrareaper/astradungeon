@@ -1261,6 +1261,30 @@ with sync_playwright() as p:
     como(None, "Erik")
     paso("Histories fold (and stay open once opened); a campaign is deleted only with its name typed; players' characters drop it")
 
+    # ---- Profile page: avatar, colour, about, favourite classes; lists; delete an account
+    pag.goto(URL + "#/perfil"); pag.wait_for_selector("#form-perfil")
+    pag.click(".opcion-avatar:has(input[value='criatura:dragon'])"); pag.click(".muestra-color.color-pj-3")
+    pag.fill("#form-perfil textarea[name=acerca]", "DM de Icewind Dale.")
+    for c in ("mago", "picaro"): pag.check(f"#form-perfil input[name=clasesFav][value={c}]")
+    pag.click("#form-perfil button[type=submit]"); pag.wait_for_timeout(1200)
+    u = pag.evaluate("() => { const x = window.__db.get('users/u_prueba'); return { avatar: x.avatar, color: x.colorPerfil, acerca: x.acerca, clases: x.clasesFav }; }")
+    if u != {"avatar": "criatura:dragon", "color": 3, "acerca": "DM de Icewind Dale.", "clases": sorted(u.get("clases") or []) and u["clases"]} or sorted(u["clases"]) != ["mago", "picaro"]: errores.append(f"profile not saved: {u}")
+    pag.set_viewport_size({"width": 390, "height": 900}); pag.screenshot(path="/tmp/ad_perfil.png", full_page=True); pag.set_viewport_size({"width": 420, "height": 900})
+    if not pag.locator(".menu-perfil summary .avatar.color-pj-3").count(): errores.append("top bar doesn't show the profile avatar in its colour")
+    t = pag.inner_text("#vista")
+    if "Mis campañas" not in t or "Diriges" not in t: errores.append("profile doesn't list the campaigns I run")
+    # a throwaway account with a character and a library, deleted from its profile
+    pag.evaluate("""() => { const db = window.__db, ts = { seconds: 1, toMillis: () => 1000 };
+      db.set('users/u_borrar', { displayName: 'Borra', activeProfile: 'player', profiles: { player: { name: 'Borra', active: true } }, privacidad: { version: 'x' }, guias: { player: 'hecha', dm: 'hecha' } });
+      db.set('characters/pj_borrar', { ownerUid: 'u_borrar', name: 'Efímero', sheet: { historia: { nombre: 'Efímero' }, identidad: { clase: 'mago', nivel: 1 } }, campaigns: [], updatedAt: ts });
+      db.set('bibliotecas/bib_borrar', { autorUid: 'u_borrar', nombre: 'Mía', perfil: 'player', visibilidad: 'privada' }); }""")
+    como("u_borrar", "Borra"); pag.goto(URL + "#/perfil"); pag.wait_for_selector("#form-eliminar")
+    pag.fill("#form-eliminar input[name=confirmar]", "ELIMINAR"); pag.click("#form-eliminar button[type=submit]"); pag.wait_for_timeout(2500)
+    quedan = pag.evaluate("() => ['users/u_borrar', 'characters/pj_borrar', 'bibliotecas/bib_borrar'].filter(k => window.__db.has(k))")
+    if quedan or not pag.evaluate("() => !!window.__cuentaBorrada"): errores.append(f"account not fully deleted: {quedan} {pag.inner_text('#avisos')}")
+    como(None, "Erik")
+    paso("Profile: avatar, colour, about, favourite classes saved; top bar avatar; lists; an account deleted with all its data")
+
     nav.close()
 srv.shutdown()
 print(f"\n{len(pasos)} pasos OK, {len(errores)} errores")

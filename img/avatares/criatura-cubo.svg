@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 52 52" width="104" height="104">
+  <title>Cubo gelatinoso</title>
+  <circle cx="20" cy="20" r="25" fill="#101416" stroke="#b4e7ea" stroke-opacity=".45" stroke-width="1.5"/>
+  <g fill="none" stroke="#b4e7ea" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13 L20 7 L32 13 V27 L20 33 L8 27 Z M8 13 L20 19 L32 13 M20 19 V33 M14 22 A1.5 1.5 0 1 0 14.01 22 Z M25 24 A2.5 2.5 0 1 0 25.01 24 Z M13 15 A1 1 0 1 0 13.01 15 Z"/></g>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 52 52" width="104" height="104">
+  <title>Calavera</title>
+  <circle cx="20" cy="20" r="25" fill="#101416" stroke="#b4e7ea" stroke-opacity=".45" stroke-width="1.5"/>
+  <g fill="none" stroke="#b4e7ea" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5 C11 5 7 11 7 17 C7 22 10 25 12 26 V32 H28 V26 C30 25 33 22 33 17 C33 11 29 5 20 5 Z M13.5 17 A3 3 0 1 0 13.51 17 Z M26.5 17 A3 3 0 1 0 26.51 17 Z M20 21 L18 25 H22 Z M16 32 V29 M20 32 V29 M24 32 V29"/></g>
+</svg>

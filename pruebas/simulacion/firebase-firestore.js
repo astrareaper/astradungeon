@@ -77,7 +77,7 @@ export async function getDocs(q) {
   for (const [path, d] of datos) {
     if (!path.startsWith(pref) || path.slice(pref.length).includes("/")) continue;
     const ok = (q.filtros || []).every(f => f.op === "==" ? d[f.campo] === f.valor : f.op === "array-contains" ? (d[f.campo] || []).includes(f.valor) : f.op === "in" ? (f.valor || []).includes(d[f.campo]) : true);
-    if (ok) docs.push({ id: path.slice(pref.length), data: () => copia(d) });
+    if (ok) docs.push({ id: path.slice(pref.length), ref: { path, id: path.slice(pref.length) }, data: () => copia(d) });
   }
   return { docs };
 }

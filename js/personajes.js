@@ -1,6 +1,6 @@
 // Firestore reads and writes for characters and their campaign copies.
 import {
-  db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, writeBatch, runTransaction, serverTimestamp
+  db, doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, writeBatch, runTransaction, serverTimestamp, deleteField
 } from "./firebase.js?v=202612172250";
 import { estado, nombreEnPerfil } from "./estado.js?v=202612172250";
 import { ms, toast } from "./ui.js?v=202612172250";
@@ -76,6 +76,8 @@ export async function enviarACampana(personaje, campana) {
     characterId: personaje.id, ownerUid: uid(), ownerName: nombreEnPerfil("player"),
     name: personaje.sheet.historia.nombre || "Sin nombre",
     mode: "principal", status: "pendiente", sheet: limpiar(personaje.sheet),
+    // the profile's accent colour: used on approval if nobody in the campaign has it
+    ...(Number.isInteger(estado.usuario?.colorPerfil) ? { colorPreferido: estado.usuario.colorPerfil } : {}),
     createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   });
   lote.set(doc(db, "campaigns", campana.id, "requests", solicitudId), {
@@ -155,20 +157,21 @@ export async function leerHojaCampana(cid, sid) {
 }
 
 // `color`: the accent colour the sheet gets when approved (the first one nobody uses).
-export async function responderPersonaje(cid, solicitud, aprobar, nota = "", color = null) {
+export async function responderPersonaje(cid, solicitud, aprobar, nota = "", color = null, colorPendiente = false) {
   const lote = writeBatch(db);
   lote.update(doc(db, "campaigns", cid, "requests", solicitud.id), {
     status: aprobar ? "aprobada" : "rechazada", dmResponse: nota, resolvedAt: serverTimestamp()
   });
   lote.update(doc(db, "campaigns", cid, "sheets", solicitud.sheetId), {
-    status: aprobar ? "activo" : "rechazado", ...(aprobar && Number.isInteger(color) ? { color } : {}), updatedAt: serverTimestamp()
+    status: aprobar ? "activo" : "rechazado", ...(aprobar && Number.isInteger(color) ? { color } : {}),
+    ...(aprobar && colorPendiente ? { colorPendiente: true } : {}), updatedAt: serverTimestamp()
   });
   await lote.commit();
 }
 
 // The accent colour of a campaign sheet (its owner, whoever plays it or the DM).
 export async function ponerColor(cid, sid, color) {
-  await updateDoc(doc(db, "campaigns", cid, "sheets", sid), { color, updatedAt: serverTimestamp() });
+  await updateDoc(doc(db, "campaigns", cid, "sheets", sid), { color, colorPendiente: deleteField(), updatedAt: serverTimestamp() });
 }
 
 // Saves a campaign sheet together with its history entry (the security rules require both).

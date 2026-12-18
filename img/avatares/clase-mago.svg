@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 52 52" width="104" height="104">
+  <title>Mago</title>
+  <circle cx="20" cy="20" r="25" fill="#101416" stroke="#b4e7ea" stroke-opacity=".45" stroke-width="1.5"/>
+  <g fill="none" stroke="#b4e7ea" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10 C16 7 10 7 5 8 V31 C10 30 16 30 20 33 C24 30 30 30 35 31 V8 C30 7 24 7 20 10 Z M20 10 V33"/></g>
+</svg>

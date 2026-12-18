@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 52 52" width="104" height="104">
+  <title>Serpiente</title>
+  <circle cx="20" cy="20" r="25" fill="#101416" stroke="#b4e7ea" stroke-opacity=".45" stroke-width="1.5"/>
+  <g fill="none" stroke="#b4e7ea" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M30 8 C25 6 19 9 21 14 C23 19 31 18 31 24 C31 31 21 33 15 31 C10 29 7 25 8 22 C11 25 15 27 19 26 C23 25 24 22 20 20 C14 17 11 12 15 8 C19 4 26 4 30 8 Z M27 8 L27.5 8 M32 9 L35 8 M32 9 L35 11"/></g>
+</svg>
