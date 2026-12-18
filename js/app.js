@@ -101,7 +101,7 @@ async function render() {
   if (!estado.user) { quitarAvisoPrivacidad(); return vistaLogin(vista); }
   if (!estado.usuario) return vistaBienvenida(vista);
   // first sign-in finished (or a new version of the notice): accept the privacy notice once
-  if (!privacidadAceptada()) pedirPrivacidad();
+  if (!privacidadAceptada()) pedirPrivacidad(() => render());
 
   const ruta = location.hash || "#/";
   // "#/dm/c/x/h/y#quien": what follows a second "#" is an anchor inside the page, not part of the route

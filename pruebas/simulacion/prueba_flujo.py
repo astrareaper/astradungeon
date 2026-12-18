@@ -58,8 +58,13 @@ with sync_playwright() as p:
     # first sign-in finished: the privacy notice pops up once and must be accepted
     pag.wait_for_selector("#aviso-privacidad #aceptar-privacidad"); pag.click("#aceptar-privacidad"); pag.wait_for_timeout(500)
     if pag.locator("#aviso-privacidad").count() or not pag.evaluate("() => !!window.__db.get('users/u_prueba').privacidad?.version"): errores.append("privacy notice not accepted/saved")
-    pag.goto(URL + "#/jugador"); pag.wait_for_timeout(400)
-    if pag.locator("#aviso-privacidad").count(): errores.append("privacy notice asked again after accepting")
+    # first-time guide (player): "later" goes straight to how the site works; "Entendido" finishes it
+    pag.wait_for_selector("#guia-inicio #guia-despues"); pag.click("#guia-despues"); pag.wait_for_selector("#guia-entendido")
+    if "El juego de verdad pasa en la mesa" not in pag.inner_text("#guia-inicio"): errores.append("guide's closing text missing")
+    pag.click("#guia-entendido"); pag.wait_for_timeout(400)
+    if pag.evaluate("() => window.__db.get('users/u_prueba').guias?.player") != "hecha": errores.append("player guide not marked done")
+    pag.goto(URL + "#/jugador/personajes"); pag.goto(URL + "#/jugador"); pag.wait_for_timeout(500)
+    if pag.locator("#aviso-privacidad").count() or pag.locator("#guia-inicio").count(): errores.append("privacy notice or guide shown again after finishing them")
     pag.wait_for_selector(".inicio-perfil"); paso("welcome → privacy notice accepted once → player home")
 
     # ---- builder with survey
@@ -197,7 +202,9 @@ with sync_playwright() as p:
 
     # ---- DM: create campaign, invite code
     pag.goto(URL + "#/dm"); pag.wait_for_selector("#activar")
-    pag.click("#activar"); pag.wait_for_selector(".inicio-perfil"); pag.screenshot(path="/tmp/ad_dm_portada.png", full_page=True); pag.goto(URL + "#/dm/personajes"); pag.wait_for_selector("#pregenerar")
+    pag.click("#activar"); pag.wait_for_selector(".inicio-perfil")
+    pag.wait_for_selector("#guia-inicio #guia-campana"); pag.click("#guia-despues"); pag.click("#guia-entendido"); pag.wait_for_timeout(400)
+    pag.screenshot(path="/tmp/ad_dm_portada.png", full_page=True); pag.goto(URL + "#/dm/personajes"); pag.wait_for_selector("#pregenerar")
     # DM pregenerated character: class + level, opens in the player's characters
     pag.click("#pregenerar"); pag.wait_for_selector("#form-pregenerado select[name=clase] option[value=brujo]", state="attached")
     pag.select_option("#form-pregenerado select[name=clase]", "brujo"); pag.select_option("#form-pregenerado select[name=nivel]", "11")
@@ -541,6 +548,8 @@ with sync_playwright() as p:
     convoy = lambda: pag.evaluate("(cid) => JSON.parse(JSON.stringify(window.__db.get(`campaigns/${cid}/convoy/estado`) || null))", cid)
     cant = lambda inv, id: sum(o["cantidad"] for o in inv["objetos"] if o["id"] == id)
     def como(uid, nombre):
+        # people set up straight in the stub have accepted the notice and seen the guides
+        pag.evaluate("(id) => { const k = 'users/' + id, u = window.__db.get(k); if (u) window.__db.set(k, { privacidad: { version: '2026-12-17' }, guias: { player: 'hecha', dm: 'hecha' }, ...u }); }", uid or "u_prueba")
         pag.evaluate("(u) => window.__cambiarUsuario(u)", {"uid": uid, "displayName": nombre, "email": f"{uid}@prueba.test"} if uid else None)
         pag.wait_for_timeout(300)
         # people set up straight in the stub haven't seen the first-time pop-ups yet
@@ -1291,6 +1300,23 @@ with sync_playwright() as p:
     if quedan or not pag.evaluate("() => !!window.__cuentaBorrada"): errores.append(f"account not fully deleted: {quedan} {pag.inner_text('#avisos')}")
     como(None, "Erik")
     paso("Profile: avatar, colour, about, favourite classes saved; top bar avatar; lists; an account deleted with all its data")
+
+    # ---- First-time guides with a brand-new person: DM makes the first campaign inside the guide; player goes to the builder
+    pag.evaluate("() => window.__db.set('users/u_nuevo', { displayName: 'Nueva', activeProfile: 'dm', privacidad: { version: '2026-12-17' }, profiles: { dm: { name: 'Nueva', active: true }, player: { name: 'Nueva', active: true } } })")
+    pag.evaluate("(u) => window.__cambiarUsuario(u)", {"uid": "u_nuevo", "displayName": "Nueva", "email": "nueva@prueba.test"}); pag.wait_for_timeout(300)
+    pag.goto(URL + "#/dm"); pag.wait_for_selector("#guia-campana")
+    pag.fill("#guia-campana input[name=nombre]", "Primera de Nueva"); pag.click("#guia-campana button[type=submit]"); pag.wait_for_timeout(1500)
+    if not pag.evaluate("() => [...window.__db.entries()].some(([k, v]) => k.startsWith('campaigns/') && k.split('/').length === 2 && v.dmUid === 'u_nuevo' && v.name === 'Primera de Nueva')"): errores.append("guide didn't create the first campaign")
+    if "/ajustes/jugadores" not in pag.url or not pag.locator("#guia-entendido").count(): errores.append(f"after the first campaign: invite screen + how it works expected ({pag.url})")
+    if pag.locator("#guia-entendido").count(): pag.click("#guia-entendido"); pag.wait_for_timeout(300)
+    pag.goto(URL + "#/jugador"); pag.wait_for_selector("#guia-crear"); pag.click("#guia-crear"); pag.wait_for_timeout(800)
+    if "#/jugador/crear" not in pag.url or pag.evaluate("() => window.__db.get('users/u_nuevo').guias?.player") != "creando": errores.append("player guide didn't open the builder")
+    pag.evaluate("() => window.__db.set('characters/pj_nueva', { ownerUid: 'u_nuevo', name: 'Primera', sheet: { historia: { nombre: 'Primera' }, identidad: { clase: 'mago', nivel: 1 } }, campaigns: [], updatedAt: { seconds: 1, toMillis: () => 1000 } })")
+    pag.goto(URL + "#/jugador"); pag.wait_for_selector("#guia-entendido")
+    pag.click("#guia-entendido"); pag.wait_for_timeout(400)
+    if pag.evaluate("() => window.__db.get('users/u_nuevo').guias") != {"dm": "hecha", "player": "hecha"}: errores.append(f"guides not finished: {pag.evaluate('() => window.__db.get(`users/u_nuevo`).guias')}")
+    como(None, "Erik")
+    paso("First-time guides: the DM creates the first campaign inside the guide; the player is taken to the builder; then how it works, once")
 
     nav.close()
 srv.shutdown()

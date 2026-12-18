@@ -41,7 +41,7 @@ export function vistaPrivacidad(vista) {
 }
 
 // The pop-up: shown over the current screen until accepted. "No acepto" signs out.
-export function pedirPrivacidad() {
+export function pedirPrivacidad(alAceptar = () => {}) {
   if (document.getElementById("aviso-privacidad")) return;
   const capa = document.createElement("div");
   capa.id = "aviso-privacidad";
@@ -59,7 +59,7 @@ export function pedirPrivacidad() {
   capa.querySelector("#aceptar-privacidad").focus();
   const cerrar = () => { capa.remove(); document.body.classList.remove("con-modal"); };
   capa.querySelector("#aceptar-privacidad").onclick = (ev) => conCarga(ev.currentTarget, async () => {
-    try { await aceptarPrivacidad(); cerrar(); } catch (e) { toast(mensajeError(e), "error"); }
+    try { await aceptarPrivacidad(); cerrar(); alAceptar(); } catch (e) { toast(mensajeError(e), "error"); }
   });
   capa.querySelector("#rechazar-privacidad").onclick = () => { cerrar(); signOut(auth); };
 }

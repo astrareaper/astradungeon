@@ -1357,3 +1357,6 @@ body.con-modal { overflow: hidden; }
 .texto-legal ul { padding-left: 1.2rem; }
 .texto-legal li { margin: .25rem 0; }
 body.con-modal .avisos { z-index: 950; }
+.guia h1 { font-size: 1.35rem; margin: .2rem 0 .6rem; }
+.guia p { line-height: 1.5; }
+.guia .acciones { flex-wrap: wrap; }

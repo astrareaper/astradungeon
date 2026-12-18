@@ -1,6 +1,7 @@
 // The home of each profile (block A3): "Continuar donde lo dejaste", one big door to the main section (DM: Campañas,
 // Jugador: Personajes), two smaller ones, and a "Pendiente" list of what waits for you. The section pages
 // (Personajes, Campañas, Biblioteca) hold the full lists; the bottom bar moves between them.
+import { guiaInicio } from "./guia.js?v=202612172250";
 import { esc, cargando, mensajeError } from "../ui.js?v=202612172250";
 import { nombreEnPerfil } from "../estado.js?v=202612172250";
 import { misCampanasDM, misCampanasJugador, misSolicitudes, solicitudesPendientes } from "../datos.js?v=202612172250";
@@ -69,6 +70,7 @@ export async function vistaInicioPerfil(vista, perfil) {
           { href: r.biblioteca, icono: "biblioteca", titulo: "Biblioteca", detalle: "SRD, bestiario y tu homebrew" }
         ], pendientes
       }) + htmlBarraSecciones("dm", "inicio", { campanas: totalSol });
+      guiaInicio("dm", { tiene: campanas.length > 0 });
       return;
     }
     const [campanas, personajes, solicitudes, srd] = await Promise.all([misCampanasJugador(), misPersonajes(), misSolicitudes(), cargarSrd()]);
@@ -97,6 +99,7 @@ export async function vistaInicioPerfil(vista, perfil) {
         { href: r.biblioteca, icono: "biblioteca", titulo: "Biblioteca", detalle: "Hechizos, objetos y bestiario del SRD" }
       ], pendientes
     }) + htmlBarraSecciones("player", "inicio", { personajes: subidas.length + nOfertas });
+    guiaInicio("player", { tiene: personajes.length > 0 });
   } catch (e) {
     vista.innerHTML = `<p class="error">${esc(mensajeError(e))}</p>`;
   }
