@@ -1,10 +1,10 @@
 // The person's own account: profile page data (avatar, accent colour, about, favourite classes), privacy acceptance,
 // first-time guides, "download my data" and deleting the account. Everything lives on users/{uid} (owner-only rule).
 import { auth, proveedorGoogle, deleteUser, reauthenticateWithPopup, signOut,
-  db, doc, getDocs, updateDoc, collection, query, where, writeBatch, serverTimestamp } from "./firebase.js?v=202612172250";
-import { estado } from "./estado.js?v=202612172250";
-import { leerUsuario, misCampanasDM, misCampanasJugador, borrarCampana, salirDeCampana } from "./datos.js?v=202612172250";
-import { misBibliotecas, borrarBiblioteca } from "./bibliotecas.js?v=202612172250";
+  db, doc, getDocs, updateDoc, collection, query, where, writeBatch, serverTimestamp } from "./firebase.js?v=202612180009";
+import { estado } from "./estado.js?v=202612180009";
+import { leerUsuario, misCampanasDM, misCampanasJugador, borrarCampana, salirDeCampana } from "./datos.js?v=202612180009";
+import { misBibliotecas, borrarBiblioteca } from "./bibliotecas.js?v=202612180009";
 
 const uid = () => estado.user.uid;
 export const VERSION_PRIVACIDAD = "2026-12-17";

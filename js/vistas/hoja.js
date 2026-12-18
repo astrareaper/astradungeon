@@ -1,19 +1,19 @@
 // Character sheet rendering (read-only view used by players and DMs).
-import { htmlEfectosRasgo, leerEfectosRasgo, activarEfectosRasgo, textoEfectos } from "./efectos.js?v=202612172250";
-import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612172250";
-import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612172250";
-import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612172250";
-import { esc, mensajeError } from "../ui.js?v=202612172250";
-import { fichaObjeto, lineaDe } from "../objetos.js?v=202612172250";
-import { tarjetaConjuro } from "./conjuros.js?v=202612172250";
-import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612172250";
-import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612172250";
-import { firmaDe } from "../vivo.js?v=202612172250";
-import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612172250";
-import { nivelesPendientes } from "../subida.js?v=202612172250";
-import { claseDeClase, claseRareza, claseEscuela, ESCUELAS } from "../colores.js?v=202612172250";
-import { svgClase } from "./iconosClase.js?v=202612172250";
-import { htmlBarraXp } from "./experiencia.js?v=202612172250";
+import { htmlEfectosRasgo, leerEfectosRasgo, activarEfectosRasgo, textoEfectos } from "./efectos.js?v=202612180009";
+import { espaciosLibres, nivelParaLanzar, nivelesPotenciar, efectoPotenciado, valorTruco, componenteConsumido, cdConcentracion, puedeRitual, RECUPERACIONES, recuperaPacto, usosParaEspacio } from "../lanzar.js?v=202612180009";
+import { RANURAS, NOMBRE_RANURA, MAX_SINTONIZADOS, ranurasPara, equipar, desequipar, reacomodar, defDe, necesitaBase, dadoVersatil, esDosManos } from "../equipo.js?v=202612180009";
+import { calcular, pesoObjeto, conSigno, CARS, especieDe, trasfondoDe } from "../reglas.js?v=202612180009";
+import { esc, mensajeError } from "../ui.js?v=202612180009";
+import { fichaObjeto, lineaDe } from "../objetos.js?v=202612180009";
+import { tarjetaConjuro } from "./conjuros.js?v=202612180009";
+import { htmlFiltros, activarFiltros, atributosFiltro } from "./filtros.js?v=202612180009";
+import { htmlFichaObjeto, activarFichas, abrirCatalogoObjetos, objetoDeCesta } from "./objetos.js?v=202612180009";
+import { firmaDe } from "../vivo.js?v=202612180009";
+import { htmlAvisoSubida, htmlSubida, activarSubida } from "./subida.js?v=202612180009";
+import { nivelesPendientes } from "../subida.js?v=202612180009";
+import { claseDeClase, claseRareza, claseEscuela, ESCUELAS } from "../colores.js?v=202612180009";
+import { svgClase } from "./iconosClase.js?v=202612180009";
+import { htmlBarraXp } from "./experiencia.js?v=202612180009";
 
 const PESTANAS = [
   ["estadisticas", "Estadísticas"], ["combate", "Combate"], ["equipo", "Equipo"], ["conjuros", "Conjuros"],

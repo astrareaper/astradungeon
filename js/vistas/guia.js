@@ -2,10 +2,10 @@
 // DM: make the first campaign right here. Then a short text on how the site works: an organiser and assistant, while the
 // real game happens at the table. users.guias[perfil]: unset = not seen, "creando" = went to make the first thing,
 // "hecha". Someone who already has characters / campaigns only sees the closing text once.
-import { estado, PERFILES } from "../estado.js?v=202612172250";
-import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612172250";
-import { crearCampana } from "../datos.js?v=202612172250";
-import { marcarGuia } from "../cuenta.js?v=202612172250";
+import { estado, PERFILES } from "../estado.js?v=202612180009";
+import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612180009";
+import { crearCampana } from "../datos.js?v=202612180009";
+import { marcarGuia } from "../cuenta.js?v=202612180009";
 
 const COMO_FUNCIONA = (perfil) => `
   <h1>Cómo funciona Astra Dungeon</h1>

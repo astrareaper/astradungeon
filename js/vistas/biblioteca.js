@@ -1,17 +1,17 @@
 // Biblioteca (block A3): a profile section for the player and the DM. Today it holds the SRD (spells, objects, bestiary)
 // to browse; "Mis bibliotecas" (create, import, use, share) is phase D and shows as "pronto".
-import { esc, cargando, mensajeError } from "../ui.js?v=202612172250";
-import { cargarSrd } from "../srd.js?v=202612172250";
-import { fichaObjeto, GRUPOS, grupoDe } from "../objetos.js?v=202612172250";
-import { htmlFichaObjeto, activarFichas } from "./objetos.js?v=202612172250";
-import { tarjetaConjuro } from "./conjuros.js?v=202612172250";
-import { escuelasDe } from "./hoja.js?v=202612172250";
-import { htmlFiltros, atributosFiltro, activarFiltros } from "./filtros.js?v=202612172250";
-import { claseEscuela } from "../colores.js?v=202612172250";
-import { icono } from "./campana.js?v=202612172250";
-import { htmlNav, htmlBarraSecciones, baseDe } from "./navegacion.js?v=202612172250";
-import { vistaBestiario } from "./bestiario.js?v=202612172250";
-import { htmlMisBibliotecas, activarMisBibliotecas, vistaLibreria, vistaElemento, vistaExplorar, vistaPublica, vistaKit, vistaDeCampanas } from "./misBibliotecas.js?v=202612172250";
+import { esc, cargando, mensajeError } from "../ui.js?v=202612180009";
+import { cargarSrd } from "../srd.js?v=202612180009";
+import { fichaObjeto, GRUPOS, grupoDe } from "../objetos.js?v=202612180009";
+import { htmlFichaObjeto, activarFichas } from "./objetos.js?v=202612180009";
+import { tarjetaConjuro } from "./conjuros.js?v=202612180009";
+import { escuelasDe } from "./hoja.js?v=202612180009";
+import { htmlFiltros, atributosFiltro, activarFiltros } from "./filtros.js?v=202612180009";
+import { claseEscuela } from "../colores.js?v=202612180009";
+import { icono } from "./campana.js?v=202612180009";
+import { htmlNav, htmlBarraSecciones, baseDe } from "./navegacion.js?v=202612180009";
+import { vistaBestiario } from "./bestiario.js?v=202612180009";
+import { htmlMisBibliotecas, activarMisBibliotecas, vistaLibreria, vistaElemento, vistaExplorar, vistaPublica, vistaKit, vistaDeCampanas } from "./misBibliotecas.js?v=202612180009";
 
 const filtros = {}; // pills and search survive redraws
 

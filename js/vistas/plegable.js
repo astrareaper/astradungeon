@@ -1,6 +1,6 @@
 // Collapsible blocks for long logs (convoy history, a sheet's change history): closed by default, the open/closed
 // choice is remembered for the browser session so redraws and live updates don't fold it again.
-import { esc } from "../ui.js?v=202612172250";
+import { esc } from "../ui.js?v=202612180009";
 
 const CLAVE = "astra:plegable:";
 const abierto = (clave) => { try { return sessionStorage.getItem(CLAVE + clave) === "1"; } catch { return false; } };

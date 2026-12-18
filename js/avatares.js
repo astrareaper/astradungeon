@@ -1,8 +1,8 @@
 // Default profile avatars (pure): one per class (the class icons) and a few easy creatures, all own line drawings on a
 // 40×40 grid, stroke only, drawn in the profile's accent colour. No uploaded images (owner's decision).
 // `herramientas/generar_avatares.mjs` writes them as files to img/avatares/ (same drawings).
-import { ICONOS_CLASE } from "./vistas/iconosClase.js?v=202612172250";
-import { PALETA_PJ } from "./colores.js?v=202612172250";
+import { ICONOS_CLASE } from "./vistas/iconosClase.js?v=202612180009";
+import { PALETA_PJ } from "./colores.js?v=202612180009";
 
 const NOMBRES_CLASE = { barbaro: "Bárbaro", bardo: "Bardo", clerigo: "Clérigo", druida: "Druida", guerrero: "Guerrero", monje: "Monje",
   paladin: "Paladín", explorador: "Explorador", picaro: "Pícaro", hechicero: "Hechicero", brujo: "Brujo", mago: "Mago" };

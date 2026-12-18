@@ -1,9 +1,9 @@
 // Privacy notice (#/privacidad, readable signed out too) and the one-time acceptance pop-up after the first sign-in
 // (or when the notice's version changes: VERSION_PRIVACIDAD in js/cuenta.js). Owner's rule: the data is used only to
 // provide the service and to develop it; nothing else.
-import { auth, signOut } from "../firebase.js?v=202612172250";
-import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612172250";
-import { VERSION_PRIVACIDAD, aceptarPrivacidad } from "../cuenta.js?v=202612172250";
+import { auth, signOut } from "../firebase.js?v=202612180009";
+import { esc, toast, conCarga, mensajeError } from "../ui.js?v=202612180009";
+import { VERSION_PRIVACIDAD, aceptarPrivacidad } from "../cuenta.js?v=202612180009";
 
 const FECHA = "17 de diciembre de 2026";
 

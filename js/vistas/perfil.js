@@ -1,15 +1,15 @@
 // "Mi perfil" (#/perfil, both profiles): default avatar (class or creature) and accent colour, names, about me, favourite
 // classes, my characters and campaigns, Memorial moments my characters took part in, privacy and data, delete account.
 // Only the person sees this page (users/{uid} is owner-only); the accent colour is offered first in every campaign joined.
-import { estado, PERFILES, perfilActivo, nombreEnPerfil } from "../estado.js?v=202612172250";
-import { esc, toast, conCarga, cargando, mensajeError, fecha } from "../ui.js?v=202612172250";
-import { misCampanasDM, misCampanasJugador, momentosDe } from "../datos.js?v=202612172250";
-import { misPersonajes } from "../personajes.js?v=202612172250";
-import { AVATARES, htmlAvatar, avatarDe, AVATAR_POR_DEFECTO } from "../avatares.js?v=202612172250";
-import { PALETA_PJ, CLASES } from "../colores.js?v=202612172250";
-import { nombreTipo } from "../momentos.js?v=202612172250";
-import { guardarPerfil, misDatos, eliminarCuenta, repetirGuias } from "../cuenta.js?v=202612172250";
-import { htmlNav } from "./navegacion.js?v=202612172250";
+import { estado, PERFILES, perfilActivo, nombreEnPerfil } from "../estado.js?v=202612180009";
+import { esc, toast, conCarga, cargando, mensajeError, fecha } from "../ui.js?v=202612180009";
+import { misCampanasDM, misCampanasJugador, momentosDe } from "../datos.js?v=202612180009";
+import { misPersonajes } from "../personajes.js?v=202612180009";
+import { AVATARES, htmlAvatar, avatarDe, AVATAR_POR_DEFECTO } from "../avatares.js?v=202612180009";
+import { PALETA_PJ, CLASES } from "../colores.js?v=202612180009";
+import { nombreTipo } from "../momentos.js?v=202612180009";
+import { guardarPerfil, misDatos, eliminarCuenta, repetirGuias } from "../cuenta.js?v=202612180009";
+import { htmlNav } from "./navegacion.js?v=202612180009";
 
 const NOMBRE_CLASE = { barbaro: "Bárbaro", bardo: "Bardo", clerigo: "Clérigo", druida: "Druida", guerrero: "Guerrero", monje: "Monje",
   paladin: "Paladín", explorador: "Explorador", picaro: "Pícaro", hechicero: "Hechicero", brujo: "Brujo", mago: "Mago" };
